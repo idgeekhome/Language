@@ -382,6 +382,15 @@ function speak(text,slow){
 /* ---------- speech in ---------- */
 let DICT=null,rec=null;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+/* Big-mic speech recognition where the browser allows it; otherwise the keyboard's own dictation key. */
+function micPossible(){
+ const inFrame=!!window.claude;
+ if(inFrame)return !!DICT;
+ if(!SR)return false;
+ if(isIOS&&standalone())return false; /* iOS home-screen apps block speech recognition */
+ return true;
+}
+function toKbd(ex,msg){ex.mode='kbd';ex.live=false;ex.err=msg||'';ex.partial='';}
 function startListening(){
  if(!L)return;const ex=L.ex;
  if(ex.live){stopListening();return}
@@ -389,20 +398,26 @@ function startListening(){
  const inFrame=!!window.claude;
  if(DICT&&(inFrame||!SR)){
   ex.live=true;renderLesson();
-  DICT.start().catch(e=>{ex.live=false;ex.err=String(e&&e.message||e).includes('not_granted')?'Microphone access was declined. You can skip speaking for now.':'Could not start the microphone.';renderLesson()});
+  DICT.start().catch(e=>{toKbd(ex,String(e&&e.message||e).includes('not_granted')?'Microphone access was declined, so use your keyboard’s microphone instead.':'The microphone could not start, so use your keyboard’s microphone instead.');renderLesson()});
   return;
  }
- if(SR){
+ if(SR&&micPossible()){
+  let started=false;
   try{
-   rec=new SR();rec.lang=lang().tts;rec.interimResults=true;rec.maxAlternatives=1;
-   rec.onresult=e=>{let fin='',part='';for(const r of e.results)(r.isFinal?(fin+=r[0].transcript+' '):(part+=r[0].transcript));ex.heard=fin.trim();ex.partial=part;renderHeard()};
-   rec.onerror=e=>{ex.err=e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone access is blocked here. You can skip speaking for now.':'Did not catch that. Try again.'};
-   rec.onend=()=>{ex.live=false;if(ex.partial&&!ex.heard)ex.heard=ex.partial;ex.partial='';renderLesson()};
+   rec=new SR();rec.lang=lang().tts;rec.interimResults=true;rec.maxAlternatives=1;rec.continuous=false;
+   rec.onstart=rec.onaudiostart=()=>{started=true};
+   rec.onresult=e=>{started=true;let fin='',part='';for(const r of e.results)(r.isFinal?(fin+=r[0].transcript+' '):(part+=r[0].transcript));ex.heard=fin.trim();ex.partial=part;renderHeard()};
+   rec.onerror=e=>{
+    if(e.error==='no-speech'||e.error==='aborted'&&started){ex.err='Did not catch that. Tap the mic and try again.';return}
+    toKbd(ex,e.error==='not-allowed'||e.error==='service-not-allowed'?'Speech recognition is turned off for this browser, so use your keyboard’s microphone instead.':'Speech recognition stopped, so use your keyboard’s microphone instead.');
+   };
+   rec.onend=()=>{ex.live=false;if(ex.partial&&!ex.heard)ex.heard=ex.partial;ex.partial='';if(L&&L.ex===ex)renderLesson()};
    ex.live=true;rec.start();renderLesson();
-  }catch(e){ex.live=false;ex.err='Speech recognition could not start in this browser.';renderLesson()}
+   setTimeout(()=>{if(L&&L.ex===ex&&ex.live&&!started){try{rec.abort()}catch(e){}toKbd(ex,'The microphone did not start, so use your keyboard’s microphone instead.');renderLesson()}},4000);
+  }catch(e){toKbd(ex,'Speech recognition could not start here, so use your keyboard’s microphone instead.');renderLesson()}
   return;
  }
- ex.err='Speaking practice needs Chrome, Edge or Safari with a microphone. You can skip it for now.';renderLesson();
+ toKbd(ex);renderLesson();
 }
 function stopListening(){
  if(!L)return;
@@ -650,9 +665,15 @@ function exBody(){
   return head(ex.type==='build'?`Translate into ${lg.name}`:'Translate into English')+p+`<div class="answer" aria-label="Your answer">${ex.chosen.map((ti,pos)=>`<button class="tile" data-act="untile" data-v="${pos}" ${locked?'disabled':''}>${esc(ex.tiles[ti].t)}</button>`).join('')}</div><div class="bank">${ex.tiles.map((x,ti)=>`<button class="tile ${ex.chosen.includes(ti)?'used':''}" data-act="tile" data-v="${ti}" ${locked||ex.chosen.includes(ti)?'disabled':''}>${esc(x.t)}</button>`).join('')}</div>`;
  }
  case 'dict':return head('Type what you hear')+`<div class="big-say">${say(ex.a)}${say(ex.a,1)}</div><textarea id="ans" class="field" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in ${lg.name}" ${locked?'disabled':''}>${esc(ex.val)}</textarea>`+keys()+`<p class="note"><button class="link" data-act="skip">Can’t listen now</button></p>`;
- case 'speak':return head('Say this out loud')+`<div class="prompt">${say(ex.a)}<div class="bubble">${esc(ex.a)}<div style="font-size:15px;color:var(--mute);font-weight:700">${esc(ex.en)}</div></div></div>
-  <button class="mic ${ex.live?'live':''}" data-act="mic" aria-label="${ex.live?'Stop recording':'Tap and speak'}" ${locked?'disabled':''}>${I.mic}</button>
-  <div class="heard" id="heard" aria-live="polite">${heardText()}</div><p class="note"><button class="link" data-act="skip">Can’t speak now</button></p>`;
+ case 'speak':{
+  if(!ex.mode)ex.mode=micPossible()?'mic':'kbd';
+  const top=head('Say this out loud')+`<div class="prompt">${say(ex.a)}<div class="bubble">${esc(ex.a)}<div style="font-size:15px;color:var(--mute);font-weight:700">${esc(ex.en)}</div></div></div>`;
+  if(ex.mode==='kbd')return top+`${ex.err?`<p class="note" style="color:var(--bad);text-align:start">${esc(ex.err)}</p>`:''}<textarea id="ans" class="field" style="min-height:90px" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tap here, then the microphone on your keyboard" ${locked?'disabled':''}>${esc(ex.heard||'')}</textarea>
+  <p class="note" style="text-align:start">Tap the box, press the <b>microphone key</b> on your keyboard and read the sentence aloud. For the best match, switch to a ${lg.name} keyboard first with the globe key.</p>
+  <p class="note">${micPossible()?'<button class="link" data-act="usemic">Use the big microphone</button>':''}<button class="link" data-act="skip">Can’t speak now</button></p>`;
+  return top+`<button class="mic ${ex.live?'live':''}" data-act="mic" aria-label="${ex.live?'Stop recording':'Tap and speak'}" ${locked?'disabled':''}>${I.mic}</button>
+  <div class="heard" id="heard" aria-live="polite">${heardText()}</div><p class="note"><button class="link" data-act="usekbd">Use keyboard dictation</button><button class="link" data-act="skip">Can’t speak now</button></p>`;
+ }
  }
 }
 function heardText(){const ex=L.ex;if(ex.err)return `<span style="color:var(--bad)">${esc(ex.err)}</span>`;const t=((ex.heard||'')+' '+(ex.partial||'')).trim();return t?esc(t):ex.live?'Listening…':'Tap the microphone and read the sentence.'}
@@ -662,7 +683,7 @@ function canCheck(){
  if(['pick','pickT','listen'].includes(ex.type))return !!L.sel;
  if(ex.type==='type'||ex.type==='dict')return !!(ex.val||'').trim();
  if(ex.type==='build'||ex.type==='buildE')return ex.chosen.length>0;
- if(ex.type==='speak')return !!(ex.heard||ex.partial)&&!ex.live;
+ if(ex.type==='speak')return !!((ex.heard||'').trim()||ex.partial)&&!ex.live;
  return false;
 }
 function renderLesson(){
@@ -673,7 +694,7 @@ function renderLesson(){
  else if(L.ex.type==='match')foot=`<div class="foot"><p class="note" style="margin:0">Tap an English word, then its match.</p></div>`;
  else foot=`<div class="foot"><button class="btn" data-act="check" id="checkbtn" ${canCheck()?'':'disabled'}>Check</button></div>`;
  $('#app').innerHTML=`<div class="screen"><div class="lhead"><button data-act="quit" aria-label="Quit lesson">${I.x}</button><div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>${L.practice?'':`<span class="hearts">${I.heart}${S.plus?I.inf.replace('<svg','<svg style="width:20px"'):S.hearts}</span>`}</div><div class="ex">${exBody()}</div>${foot}</div>${modalHTML()}`;
- const a=$('#ans');if(a&&!fb){a.addEventListener('input',()=>{L.ex.val=a.value;$('#checkbtn').disabled=!canCheck()});a.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(canCheck())check()}})}
+ const a=$('#ans');if(a&&!fb){a.addEventListener('input',()=>{if(L.ex.type==='speak')L.ex.heard=a.value;else L.ex.val=a.value;$('#checkbtn').disabled=!canCheck()});a.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(canCheck())check()}})}
  const c=$('#contbtn');if(c)c.focus();
 }
 function modalHTML(){
@@ -743,6 +764,8 @@ document.addEventListener('click',e=>{
  case 'cont':cont();break;
  case 'skip':skipEx();break;
  case 'mic':startListening();break;
+ case 'usekbd':stopListening();toKbd(L.ex);renderLesson();setTimeout(()=>$('#ans')&&$('#ans').focus(),50);break;
+ case 'usemic':L.ex.mode='mic';L.ex.err='';renderLesson();break;
  }
 });
 function speakTile(ti){const ex=L&&L.ex;if(ex&&ex.type==='build')speak(ex.tiles[ti].t)}
