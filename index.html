@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tilde</title>
-<meta name="claude:search" content="Tilde is a mobile-first language learning app with short game-like lessons in Spanish, French, German, Italian and Portuguese. Learners match words, translate sentences, type answers, listen to spoken phrases and speak aloud, earning points, keeping a daily streak and collecting lesson stamps in a passport-style course map. It has a free tier with hearts and a mocked Plus subscription.">
+<meta name="claude:search" content="Tilde is a mobile-first language learning app with short game-like lessons in Spanish, French, German, Italian and Portuguese. Learners match words, translate sentences, type answers, listen to spoken phrases and speak aloud, earning points, keeping a daily streak and collecting lesson stamps in a passport-style course map. Real-life scenarios cover coffee, groceries, gas, restaurants, shopping, the movies and street chats, with conversation replies. It has a free tier with hearts and a mocked Plus subscription.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f2553d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -223,7 +223,7 @@ const UNITS=[
   ['How are you?','¿Cómo estás?','Comment ça va ?','Wie geht es dir?','Come stai?','Como você está?'],
   ['I am well','Estoy bien','Je vais bien','Mir geht es gut','Sto bene','Estou bem'],
   ['Good night, friend','Buenas noches, amigo','Bonne nuit, mon ami','Gute Nacht, mein Freund','Buona notte, amico','Boa noite, amigo']]},
- {t:'At the café',d:'Food and drink',w:[
+ {t:'Food and drink',d:'Everyday food words',w:[
   ['water','agua','eau','Wasser','acqua','água'],
   ['bread','pan','pain','Brot','pane','pão'],
   ['coffee','café','café','Kaffee','caffè','café'],
@@ -269,7 +269,120 @@ const UNITS=[
   ['I have two tickets','Tengo dos billetes',"J'ai deux billets",'Ich habe zwei Fahrkarten','Ho due biglietti','Tenho dois bilhetes'],
   ['Three coffees, please','Tres cafés, por favor',"Trois cafés, s'il vous plaît",'Drei Kaffee, bitte','Tre caffè, per favore','Três cafés, por favor'],
   ['It is ten euros','Son diez euros',"C'est dix euros",'Das kostet zehn Euro','Sono dieci euro','São dez euros'],
-  ['I have five friends','Tengo cinco amigos',"J'ai cinq amis",'Ich habe fünf Freunde','Ho cinque amici','Tenho cinco amigos']]}
+  ['I have five friends','Tengo cinco amigos',"J'ai cinq amis",'Ich habe fünf Freunde','Ho cinque amici','Tenho cinco amigos']]},
+ /* ---- real-life scenarios: w words, s phrases, dl = [what they say, what you say back] ---- */
+ {sc:1,t:'Getting coffee',d:'Order your drink at a café',w:[
+  ['cup','taza','tasse','Tasse','tazza','xícara'],
+  ['sugar','azúcar','sucre','Zucker','zucchero','açúcar'],
+  ['large','grande','grand','groß','grande','grande'],
+  ['small','pequeño','petit','klein','piccolo','pequeno'],
+  ['hot','caliente','chaud','heiß','caldo','quente'],
+  ['to go','para llevar','à emporter','zum Mitnehmen','da portare via','para viagem']],
+ s:[
+  ['A large coffee, please','Un café grande, por favor',"Un grand café, s'il vous plaît",'Einen großen Kaffee, bitte','Un caffè grande, per favore','Um café grande, por favor'],
+  ['With milk and sugar','Con leche y azúcar','Avec du lait et du sucre','Mit Milch und Zucker','Con latte e zucchero','Com leite e açúcar'],
+  ['To go, please','Para llevar, por favor',"À emporter, s'il vous plaît",'Zum Mitnehmen, bitte','Da portare via, per favore','Para viagem, por favor'],
+  ['How much is it?','¿Cuánto cuesta?',"C'est combien ?",'Wie viel kostet das?','Quanto costa?','Quanto custa?']],
+ dl:[
+  [['What would you like?','¿Qué desea?',"Qu'est-ce que vous désirez ?",'Was möchten Sie?','Cosa desidera?','O que você deseja?'],['A coffee with milk, please.','Un café con leche, por favor.',"Un café au lait, s'il vous plaît.",'Einen Kaffee mit Milch, bitte.','Un caffè con latte, per favore.','Um café com leite, por favor.']],
+  [['For here or to go?','¿Para tomar aquí o para llevar?','Sur place ou à emporter ?','Zum Hiertrinken oder zum Mitnehmen?','Da bere qui o da portare via?','Para tomar aqui ou para viagem?'],['To go, please.','Para llevar, por favor.',"À emporter, s'il vous plaît.",'Zum Mitnehmen, bitte.','Da portare via, per favore.','Para viagem, por favor.']],
+  [['That is three euros.','Son tres euros.','Ça fait trois euros.','Das macht drei Euro.','Sono tre euro.','São três euros.'],['Here you go. Thank you!','Aquí tiene. ¡Gracias!','Voilà. Merci !','Bitte schön. Danke!','Ecco a lei. Grazie!','Aqui está. Obrigado!']]]},
+ {sc:1,t:'At the grocery store',d:'Find things and pay',w:[
+  ['supermarket','supermercado','supermarché','Supermarkt','supermercato','supermercado'],
+  ['basket','cesta','panier','Korb','cestino','cesta'],
+  ['bag','bolsa','sac','Tüte','busta','sacola'],
+  ['fruit','fruta','fruits','Obst','frutta','fruta'],
+  ['vegetables','verduras','légumes','Gemüse','verdura','legumes'],
+  ['price','precio','prix','Preis','prezzo','preço']],
+ s:[
+  ['Where is the milk?','¿Dónde está la leche?','Où est le lait ?','Wo ist die Milch?',"Dov'è il latte?",'Onde está o leite?'],
+  ['I need a bag','Necesito una bolsa',"J'ai besoin d'un sac",'Ich brauche eine Tüte','Ho bisogno di una busta','Preciso de uma sacola'],
+  ['The fruit is fresh','La fruta está fresca','Les fruits sont frais','Das Obst ist frisch','La frutta è fresca','A fruta está fresca'],
+  ['Can I pay by card?','¿Puedo pagar con tarjeta?','Je peux payer par carte ?','Kann ich mit Karte zahlen?','Posso pagare con la carta?','Posso pagar com cartão?']],
+ dl:[
+  [['Do you need a bag?','¿Necesita una bolsa?','Vous voulez un sac ?','Brauchen Sie eine Tüte?','Le serve una busta?','Precisa de sacola?'],['Yes, please.','Sí, por favor.',"Oui, s'il vous plaît.",'Ja, bitte.','Sì, per favore.','Sim, por favor.']],
+  [['Cash or card?','¿Efectivo o tarjeta?','Espèces ou carte ?','Bar oder mit Karte?','Contanti o carta?','Dinheiro ou cartão?'],['By card.','Con tarjeta.','Par carte.','Mit Karte.','Con la carta.','No cartão.']],
+  [['Can I help you?','¿Le puedo ayudar?','Je peux vous aider ?','Kann ich Ihnen helfen?','Posso aiutarla?','Posso ajudar?'],['Where are the apples?','¿Dónde están las manzanas?','Où sont les pommes ?','Wo sind die Äpfel?','Dove sono le mele?','Onde estão as maçãs?']]]},
+ {sc:1,t:'Filling up with gas',d:'At the gas station',w:[
+  ['gas station','gasolinera','station-service','Tankstelle','distributore','posto de gasolina'],
+  ['gas','gasolina','essence','Benzin','benzina','gasolina'],
+  ['car','coche','voiture','Auto','macchina','carro'],
+  ['tank','tanque','réservoir','Tank','serbatoio','tanque'],
+  ['full','lleno','plein','voll','pieno','cheio'],
+  ['pump','surtidor','pompe','Zapfsäule','pompa','bomba']],
+ s:[
+  ['Fill it up, please','Lleno, por favor',"Le plein, s'il vous plaît",'Volltanken, bitte','Il pieno, per favore','Enche o tanque, por favor'],
+  ['Pump number four','El surtidor número cuatro','La pompe numéro quatre','Zapfsäule Nummer vier','La pompa numero quattro','A bomba número quatro'],
+  ['Where is the gas station?','¿Dónde está la gasolinera?','Où est la station-service ?','Wo ist die Tankstelle?',"Dov'è il distributore?",'Onde fica o posto de gasolina?'],
+  ['My car needs gas','Mi coche necesita gasolina',"Ma voiture a besoin d'essence",'Mein Auto braucht Benzin','La mia macchina ha bisogno di benzina','Meu carro precisa de gasolina']],
+ dl:[
+  [['Which pump?','¿Qué surtidor?','Quelle pompe ?','Welche Zapfsäule?','Quale pompa?','Qual bomba?'],['Number two.','El número dos.','La numéro deux.','Nummer zwei.','La numero due.','A número dois.']],
+  [['How much gas?','¿Cuánta gasolina?',"Combien d'essence ?",'Wie viel Benzin?','Quanta benzina?','Vai abastecer quanto?'],['Fill it up, please.','Lleno, por favor.',"Le plein, s'il vous plaît.",'Volltanken, bitte.','Il pieno, per favore.','Enche o tanque, por favor.']],
+  [['Anything else?','¿Algo más?','Autre chose ?','Sonst noch etwas?','Altro?','Mais alguma coisa?'],['No, thank you.','No, gracias.','Non, merci.','Nein, danke.','No, grazie.','Não, obrigado.']]]},
+ {sc:1,t:'At the restaurant',d:'Get a table, order and pay',w:[
+  ['table','mesa','table','Tisch','tavolo','mesa'],
+  ['menu','carta','carte','Speisekarte','menù','cardápio'],
+  ['waiter','camarero','serveur','Kellner','cameriere','garçom'],
+  ['check','cuenta','addition','Rechnung','conto','conta'],
+  ['chicken','pollo','poulet','Hähnchen','pollo','frango'],
+  ['fish','pescado','poisson','Fisch','pesce','peixe']],
+ s:[
+  ['A table for two, please','Una mesa para dos, por favor',"Une table pour deux, s'il vous plaît",'Einen Tisch für zwei, bitte','Un tavolo per due, per favore','Uma mesa para dois, por favor'],
+  ['The menu, please','La carta, por favor',"La carte, s'il vous plaît",'Die Speisekarte, bitte','Il menù, per favore','O cardápio, por favor'],
+  ['I would like the fish','Quisiera el pescado','Je voudrais le poisson','Ich möchte den Fisch','Vorrei il pesce','Eu queria o peixe'],
+  ['The check, please','La cuenta, por favor',"L'addition, s'il vous plaît",'Die Rechnung, bitte','Il conto, per favore','A conta, por favor']],
+ dl:[
+  [['How many people?','¿Cuántas personas?','Combien de personnes ?','Wie viele Personen?','Quante persone?','Quantas pessoas?'],['Two people.','Dos personas.','Deux personnes.','Zwei Personen.','Due persone.','Duas pessoas.']],
+  [['Are you ready to order?','¿Están listos para pedir?','Vous avez choisi ?','Möchten Sie bestellen?','Siete pronti per ordinare?','Posso anotar o pedido?'],['Yes, the chicken, please.','Sí, el pollo, por favor.',"Oui, le poulet, s'il vous plaît.",'Ja, das Hähnchen, bitte.','Sì, il pollo, per favore.','Sim, o frango, por favor.']],
+  [['Something to drink?','¿Algo de beber?','Quelque chose à boire ?','Etwas zu trinken?','Qualcosa da bere?','Algo para beber?'],['Water, please.','Agua, por favor.',"De l'eau, s'il vous plaît.",'Wasser, bitte.','Acqua, per favore.','Água, por favor.']]]},
+ {sc:1,t:'Going shopping',d:'Clothes, sizes and prices',w:[
+  ['shirt','camisa','chemise','Hemd','camicia','camisa'],
+  ['shoes','zapatos','chaussures','Schuhe','scarpe','sapatos'],
+  ['size','talla','taille','Größe','taglia','tamanho'],
+  ['expensive','caro','cher','teuer','costoso','caro'],
+  ['cheap','barato','bon marché','billig','economico','barato'],
+  ['store','tienda','magasin','Geschäft','negozio','loja']],
+ s:[
+  ['I am just looking','Solo estoy mirando','Je regarde seulement','Ich schaue nur','Sto solo guardando','Estou só olhando'],
+  ['Can I try it on?','¿Puedo probármelo?','Je peux l\'essayer ?','Kann ich es anprobieren?','Posso provarlo?','Posso experimentar?'],
+  ['It is too expensive','Es demasiado caro',"C'est trop cher",'Das ist zu teuer','È troppo caro','É muito caro'],
+  ['Do you have a smaller size?','¿Tiene una talla más pequeña?','Vous avez une taille plus petite ?','Haben Sie eine kleinere Größe?','Ha una taglia più piccola?','Tem um tamanho menor?']],
+ dl:[
+  [['Are you looking for something?','¿Busca algo?','Vous cherchez quelque chose ?','Suchen Sie etwas?','Cerca qualcosa?','Está procurando alguma coisa?'],["I'm just looking, thanks.",'Solo estoy mirando, gracias.','Je regarde seulement, merci.','Ich schaue nur, danke.','Sto solo guardando, grazie.','Estou só olhando, obrigado.']],
+  [['What size?','¿Qué talla?','Quelle taille ?','Welche Größe?','Che taglia?','Qual tamanho?'],['Size forty.','La cuarenta.','Du quarante.','Größe vierzig.','La quaranta.','Quarenta.']],
+  [['How does it fit?','¿Qué tal le queda?','Ça vous va ?','Passt es?','Come le sta?','Como ficou?'],["It fits well. I'll take it.",'Me queda bien. Me lo llevo.','Ça me va bien. Je le prends.','Es passt gut. Ich nehme es.','Mi sta bene. Lo prendo.','Ficou bom. Vou levar.']]]},
+ {sc:1,t:'Going to the movies',d:'Tickets, seats and snacks',w:[
+  ['movie','película','film','Film','film','filme'],
+  ['movie theater','cine','cinéma','Kino','cinema','cinema'],
+  ['seat','asiento','place','Platz','posto','lugar'],
+  ['popcorn','palomitas','pop-corn','Popcorn','popcorn','pipoca'],
+  ['tonight','esta noche','ce soir','heute Abend','stasera','hoje à noite'],
+  ['screen','pantalla','écran','Leinwand','schermo','tela']],
+ s:[
+  ['Two tickets for tonight','Dos entradas para esta noche','Deux billets pour ce soir','Zwei Karten für heute Abend','Due biglietti per stasera','Dois ingressos para hoje à noite'],
+  ['What time does the movie start?','¿A qué hora empieza la película?','À quelle heure commence le film ?','Wann beginnt der Film?','A che ora inizia il film?','Que horas começa o filme?'],
+  ['A large popcorn, please','Unas palomitas grandes, por favor',"Un grand pop-corn, s'il vous plaît",'Ein großes Popcorn, bitte','Un popcorn grande, per favore','Uma pipoca grande, por favor'],
+  ['The movie was great','La película fue genial','Le film était génial','Der Film war toll','Il film era bellissimo','O filme foi ótimo']],
+ dl:[
+  [['Which movie?','¿Qué película?','Quel film ?','Welcher Film?','Quale film?','Qual filme?'],['The comedy, please.','La comedia, por favor.',"La comédie, s'il vous plaît.",'Die Komödie, bitte.','La commedia, per favore.','A comédia, por favor.']],
+  [['Where would you like to sit?','¿Dónde quiere sentarse?','Où voulez-vous vous asseoir ?','Wo möchten Sie sitzen?','Dove vuole sedersi?','Onde você quer sentar?'],['In the middle, please.','En el centro, por favor.',"Au milieu, s'il vous plaît.",'In der Mitte, bitte.','In centro, per favore.','No meio, por favor.']],
+  [['Did you like the movie?','¿Te gustó la película?','Tu as aimé le film ?','Hat dir der Film gefallen?','Ti è piaciuto il film?','Você gostou do filme?'],['Yes, it was great!','¡Sí, fue genial!',"Oui, c'était génial !",'Ja, er war toll!','Sì, era bellissimo!','Sim, foi ótimo!']]]},
+ {sc:1,t:'Bumping into someone',d:'Quick chats on the street',w:[
+  ['excuse me','disculpe','excusez-moi','Verzeihung','mi scusi','com licença'],
+  ['surprise','sorpresa','surprise','Überraschung','sorpresa','surpresa'],
+  ['careful','cuidado','attention','Vorsicht','attenzione','cuidado'],
+  ['see you soon','hasta pronto','à bientôt','bis bald','a presto','até logo'],
+  ['nice to meet you','mucho gusto','enchanté','freut mich','piacere','prazer'],
+  ["how's it going?",'¿qué tal?','ça va ?',"wie geht's?",'come va?','tudo bem?']],
+ s:[
+  ['Oh, sorry! Are you okay?','¡Ay, perdón! ¿Estás bien?','Oh, pardon ! Ça va ?','Oh, Entschuldigung! Alles in Ordnung?','Oh, scusa! Tutto bene?','Ai, desculpa! Você está bem?'],
+  ['What a surprise to see you!','¡Qué sorpresa verte!','Quelle surprise de te voir !','Was für eine Überraschung, dich zu sehen!','Che sorpresa vederti!','Que surpresa te ver!'],
+  ['Long time no see','Cuánto tiempo sin verte','Ça fait longtemps','Lange nicht gesehen','Quanto tempo che non ci vediamo','Quanto tempo sem te ver'],
+  ["Let's get coffee soon",'Tomemos un café pronto','On prend un café bientôt ?','Lass uns bald einen Kaffee trinken','Prendiamo un caffè presto','Vamos tomar um café em breve']],
+ dl:[
+  [["Sorry! I didn't see you.",'¡Perdón! No te vi.',"Pardon ! Je ne t'ai pas vu.",'Entschuldigung! Ich habe dich nicht gesehen.','Scusa! Non ti ho visto.','Desculpa! Não te vi.'],['No problem.','No pasa nada.','Pas de problème.','Kein Problem.','Nessun problema.','Sem problema.']],
+  [['Hi! How are you?','¡Hola! ¿Cómo estás?','Salut ! Comment vas-tu ?',"Hallo! Wie geht's?",'Ciao! Come stai?','Oi! Tudo bem?'],['Very well, and you?','Muy bien, ¿y tú?','Très bien, et toi ?','Sehr gut, und dir?','Molto bene, e tu?','Tudo ótimo, e você?']],
+  [['Nice to see you!','¡Qué bueno verte!','Ça fait plaisir de te voir !','Schön, dich zu sehen!','Che bello vederti!','Que bom te ver!'],['You too! See you soon.','¡Igualmente! Hasta pronto.','Moi aussi ! À bientôt.','Gleichfalls! Bis bald.','Anche a me! A presto.','Igualmente! Até logo.']]]}
 ];
 const LESSONS=4; /* per unit; the 4th is a unit review */
 const PLANS=[
@@ -278,7 +391,13 @@ const PLANS=[
  ['build','buildE','dict','speak','build','match','listen','type'],
  ['match','build','dict','speak','type','buildE','listen','pickT','speak','build']
 ];
-const SKILL={match:'Reading',pick:'Reading',pickT:'Reading',buildE:'Reading',listen:'Listening',dict:'Listening',type:'Writing',build:'Writing',speak:'Speaking'};
+const SC_PLANS=[
+ ['match','reply','pickT','listen','build','reply','type','speak'],
+ ['reply','buildE','type','dict','reply','pick','build','speak'],
+ ['reply','build','dict','speak','reply','buildE','listen','type'],
+ ['match','reply','build','dict','speak','reply','buildE','type','reply','speak']
+];
+const SKILL={reply:'Conversation',match:'Reading',pick:'Reading',pickT:'Reading',buildE:'Reading',listen:'Listening',dict:'Listening',type:'Writing',build:'Writing',speak:'Speaking'};
 const HEART_MS=60*60*1000, MAXH=5;
 
 /* ---------- icons ---------- */
@@ -299,7 +418,7 @@ const I={
  eye:'<svg viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="currentColor"/><circle cx="12" cy="12" r="3.2" fill="var(--bg)"/></svg>',
  ice:'<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
 };
-const SKICON={Reading:I.eye,Listening:I.spk,Writing:I.pen,Speaking:I.mic};
+const SKICON={Conversation:'<svg viewBox="0 0 24 24"><path d="M3 5h13v9H8l-4 3.5V14H3zM18 8h3v9h-1v3l-3.5-3H10v-1.5" fill="currentColor"/></svg>',Reading:I.eye,Listening:I.spk,Writing:I.pen,Speaking:I.mic};
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -357,7 +476,7 @@ function addXP(x){
 function loseHeart(){if(S.plus)return;if(S.hearts>=MAXH)S.heartAt=Date.now();S.hearts=Math.max(0,S.hearts-1)}
 function nextHeartIn(){const ms=S.heartAt+HEART_MS-Date.now();return Math.max(1,Math.ceil(ms/60000))}
 function unlocked(u,l){
- if(u===0&&l===0)return true;
+ if(l===0&&(u===0||UNITS[u].sc))return true;
  const pu=l===0?u-1:u,pl=l===0?LESSONS-1:l-1;
  return !!doneMap()[pu+'-'+pl];
 }
@@ -437,7 +556,7 @@ function makeEx(type,u,pools){
  const allW=UNITS.slice(0,u+1).flatMap(x=>x.w);
  const takeW=()=>pools.w.length?pools.w.pop():W[Math.floor(Math.random()*W.length)];
  const takeS=()=>pools.s.length?pools.s.pop():Sx[Math.floor(Math.random()*Sx.length)];
- const others=(w,f)=>pick(allW.filter(x=>f(x)!==f(w)),3).map(f);
+ const others=(w,f)=>pick([...new Set(allW.map(f))].filter(x=>norm(x,1)!==norm(f(w),1)),3);
  const ex={type,skill:SKILL[type],u};
  if(type==='match'){const ws=pick(W,5);ex.pairs=ws.map(w=>[w[0],w[li]]);ex.left=shuffle(ex.pairs.map(p=>p[0]));ex.right=shuffle(ex.pairs.map(p=>p[1]));ex.got=[];ex.item=ws}
  else if(type==='pick'){const w=takeW();ex.item=w;ex.q=w[li];ex.a=w[0];ex.opts=shuffle([w[0],...others(w,x=>x[0])])}
@@ -450,6 +569,9 @@ function makeEx(type,u,pools){
   const pool=[...new Set(UNITS.slice(0,u+1).flatMap(x=>x.s).flatMap(x=>tokens(x[col])))].filter(t=>!ans.some(a=>a.toLowerCase()===t.toLowerCase()));
   ex.tiles=shuffle([...ans,...pick(pool,Math.min(3,pool.length))]).map((t,i)=>({t,i}));ex.chosen=[];
  }
+ else if(type==='reply'){const D=unit.dl||[];const dd=pools.d&&pools.d.length?pools.d.pop():D[Math.floor(Math.random()*D.length)];ex.item=dd;ex.q=dd[0][li];ex.qe=dd[0][0];ex.a=dd[1][li];ex.ae=dd[1][0];
+  const alt=[...new Set([...D.filter(x=>x!==dd).map(x=>x[1][li]),...UNITS.filter(x=>x.dl&&x!==unit).flatMap(x=>x.dl.map(y=>y[1][li]))])].filter(x=>x!==ex.a);
+  ex.opts=shuffle([ex.a,...shuffle(alt.slice(0,D.length-1)),...pick(alt.slice(D.length-1),1)].slice(0,3))}
  else if(type==='dict'){const s=takeS();ex.item=s;ex.a=s[li];ex.en=s[0];ex.val=''}
  else if(type==='speak'){const s=takeS();ex.item=s;ex.a=s[li];ex.en=s[0];ex.heard=''}
  if(type==='type')ex.val='';
@@ -468,30 +590,30 @@ function startLesson(u,l,practice){
    list=pick(['match','pickT','listen','type','build','dict','buildE','speak'],7).map(t=>makeEx(t,Math.floor(Math.random()*(doneU+1)),{w:[],s:[]}));
   }
  }else{
-  const unit=UNITS[u],pools={w:shuffle(unit.w),s:shuffle(unit.s)};
-  list=PLANS[l].map(t=>makeEx(t,u,pools));
+  const unit=UNITS[u],pools={w:shuffle(unit.w),s:shuffle(unit.s),d:shuffle(unit.dl||[])};
+  list=(unit.sc?SC_PLANS:PLANS)[l].map(t=>makeEx(t,u,pools));
  }
  L={u,l,practice,queue:list,n:list.length,doneN:0,wrong:0,ex:null,fb:null,start:Date.now()};
  nextEx();view='lesson';render();
 }
-function nextEx(){L.ex=L.queue.shift();L.fb=null;L.sel=null;if(L.ex&&L.ex.type==='listen')setTimeout(()=>L&&L.ex&&L.ex.type==='listen'&&speak(L.ex.a),350)}
+function nextEx(){L.ex=L.queue.shift();L.fb=null;L.sel=null;if(L.ex&&(L.ex.type==='listen'||L.ex.type==='reply')){const e=L.ex;setTimeout(()=>L&&L.ex===e&&speak(e.type==='reply'?e.q:e.a),350)}}
 
 function recordMiss(ex){
- if(!ex.item||ex.type==='match')return;
+ if(!ex.item||ex.type==='match'||ex.type==='reply')return;
  const u=ex.u,isW=UNITS[u].w.includes(ex.item),k=isW?'w':'s',i=(isW?UNITS[u].w:UNITS[u].s).indexOf(ex.item);
  const arr=S.miss[S.lang]||(S.miss[S.lang]=[]);
  if(!arr.some(m=>m.k===k&&m.u===u&&m.i===i))arr.push({k,u,i});
  if(arr.length>30)arr.shift();
 }
 function clearMiss(ex){
- if(!ex.item||!S.miss[S.lang])return;
+ if(!ex.item||ex.type==='reply'||!S.miss[S.lang])return;
  const u=ex.u,isW=UNITS[u].w.includes(ex.item),i=(isW?UNITS[u].w:UNITS[u].s).indexOf(ex.item);
  S.miss[S.lang]=S.miss[S.lang].filter(m=>!(m.u===u&&m.k===(isW?'w':'s')&&m.i===i));
 }
 
 function check(){
  const ex=L.ex;let ok=false,msg='',ans=ex.a;
- if(['pick','pickT','listen'].includes(ex.type)){ok=L.sel===ex.a}
+ if(['pick','pickT','listen','reply'].includes(ex.type)){ok=L.sel===ex.a;if(ex.type==='reply')msg=`They said “${ex.qe}” and you answer “${ex.ae}”`}
  else if(ex.type==='type'||ex.type==='dict'){
   const v=ex.val||'';
   if(norm(v)===norm(ex.a))ok=true;
@@ -570,7 +692,7 @@ function topBar(){
 function learnHTML(){
  const lg=lang(),dt=S.days[today()]||0,cur=current(),dm=doneMap();
  const greet=S.streak>1?`${S.streak} days in a row. Keep it going!`:dt?'Nice work today.':'A few minutes a day adds up.';
- let units=UNITS.map((un,u)=>{
+ const cards=UNITS.map((un,u)=>{
   const st=Array.from({length:LESSONS},(_,l)=>{
    const k=u+'-'+l,d=dm[k],open=unlocked(u,l),isCur=cur&&cur[0]===u&&cur[1]===l;
    const lab=l===LESSONS-1?'Review':'Lesson '+(l+1);
@@ -579,14 +701,16 @@ function learnHTML(){
    return `<button class="stamp ${cls}" data-act="start" data-u="${u}" data-l="${l}" ${open?'':'disabled'} aria-label="${un.t}, ${lab}${d?', done with '+d+' stars':open?'':', locked'}">${inner}</button>`;
   }).join('');
   const n=Array.from({length:LESSONS},(_,l)=>dm[u+'-'+l]?1:0).reduce((a,b)=>a+b,0);
-  return `<section class="unit"><header><h3>${un.t}</h3><span class="tag">${n}/${LESSONS}</span></header><p class="sub">Unit ${u+1} · ${un.d} · ${un.w.length} words, ${un.s.length} phrases</p><div class="stamps">${st}</div></section>`;
- }).join('');
- const cta=cur?`<button class="btn" data-act="start" data-u="${cur[0]}" data-l="${cur[1]}">${dt?'Keep going':'Start'}: ${cur[1]===LESSONS-1?'unit review':'lesson '+(cur[0]*LESSONS+cur[1]+1)}</button>`:`<button class="btn sun" data-act="practice">Course complete. Practise</button>`;
+  return `<section class="unit"><header><h3>${un.t}</h3><span class="tag">${n}/${LESSONS}</span></header><p class="sub">${un.sc?'':`Unit ${u+1} · `}${un.d} · ${un.w.length} words, ${un.s.length} phrases${un.dl?`, ${un.dl.length} conversations`:''}</p><div class="stamps">${st}</div></section>`;
+ });
+ const units=cards.filter((_,u)=>!UNITS[u].sc).join(''),scen=cards.filter((_,u)=>UNITS[u].sc).join('');
+ const cta=cur?`<button class="btn" data-act="start" data-u="${cur[0]}" data-l="${cur[1]}">${dt?'Keep going':'Start'}: ${UNITS[cur[0]].sc?UNITS[cur[0]].t.toLowerCase():cur[1]===LESSONS-1?'unit review':'lesson '+(cur[0]*LESSONS+cur[1]+1)}</button>`:`<button class="btn sun" data-act="practice">Course complete. Practise</button>`;
  return `<div class="top">${topBar()}<div class="hello"><div><h1>${esc(lg.nat)}</h1><p>${greet}</p></div></div></div>
  <div class="today">${ring(dt,S.goal)}<div><b>Daily goal</b>${weekHTML()}${cta}</div></div>
  ${S.froze?`<p class="note" style="margin:12px 16px 0">${I.ice.replace('<svg','<svg style="display:inline;width:16px;vertical-align:-3px"')} A streak freeze saved your streak.</p>`:''}
  ${canInstall()&&!S.noInstall?`<div class="promo" style="background:var(--card);color:var(--ink);border:2px solid var(--line);margin-top:16px"><div><h3>Get the app</h3><p style="color:var(--mute);opacity:1">Add Tilde to your home screen for one-tap lessons, even offline.</p></div><div style="display:grid;gap:4px"><button class="btn" data-act="install">Install</button><button class="link" data-act="noinstall" style="font-size:14px">Not now</button></div></div>`:''}
  <div class="sec"><h2>Your passport</h2>${units}</div>
+ <div class="sec"><h2>Real-life scenarios</h2><p style="margin:-6px 0 14px;color:var(--mute)">Practise what you would actually say out there. Each one is open from day one, so start wherever you like.</p>${scen}</div>
  ${S.plus?'':`<div class="promo"><div><h3>Try Tilde Plus</h3><p>Unlimited hearts, mistake review and streak freezes.</p></div><button class="btn sun" data-act="nav" data-v="plus">See plans</button></div>`}`;
 }
 function practiceHTML(){
@@ -657,6 +781,7 @@ function exBody(){
  switch(ex.type){
  case 'match':return head('Tap the matching pairs')+`<div class="row" style="gap:12px"><div class="opts">${ex.left.map(w=>`<button class="opt ${ex.got.includes(w)?'ok':''} ${L.sel===w?'':''}" data-act="ml" data-v="${esc(w)}" aria-pressed="${L.sel===w}" ${ex.got.includes(w)?'disabled':''}>${esc(w)}</button>`).join('')}</div><div class="opts">${ex.right.map(w=>{const p=ex.pairs.find(p=>p[1]===w);const g=ex.got.includes(p[0]);return `<button class="opt ${g?'ok':''} ${ex.bad===w?'shake':''}" data-act="mr" data-v="${esc(w)}" ${g?'disabled':''}>${esc(w)}</button>`}).join('')}</div></div>`;
  case 'pick':return head('What does this mean?')+`<div class="prompt">${say(ex.q)}<div class="bubble">${esc(ex.q)}</div></div>`+opts(ex.opts,1);
+ case 'reply':return head('What do you say back?')+`<div class="prompt">${say(ex.q)}<div class="bubble">${esc(ex.q)}</div></div>`+opts(ex.opts)+(L.fb?'':`<p class="note"><button class="link" data-act="hint">Show English</button></p>${ex.hint?`<p class="note">“${esc(ex.qe)}”</p>`:''}`);
  case 'pickT':return head(`Which one is “${esc(ex.q)}”?`)+opts(ex.opts,1);
  case 'listen':return head('What do you hear?')+`<div class="big-say">${say(ex.a)}${say(ex.a,1)}</div>`+opts(ex.opts,1)+`<p class="note"><button class="link" data-act="skip">Can’t listen now</button></p>`;
  case 'type':return head(`Write this in ${lg.name}`)+`<div class="prompt"><div class="bubble">${esc(ex.q)}</div></div><textarea id="ans" class="field" style="min-height:64px" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in ${lg.name}" ${locked?'disabled':''}>${esc(ex.val)}</textarea>`+keys();
@@ -680,7 +805,7 @@ function heardText(){const ex=L.ex;if(ex.err)return `<span style="color:var(--ba
 function renderHeard(){const h=$('#heard');if(h)h.innerHTML=heardText();const b=$('#checkbtn');if(b)b.disabled=!canCheck()}
 function canCheck(){
  const ex=L.ex;
- if(['pick','pickT','listen'].includes(ex.type))return !!L.sel;
+ if(['pick','pickT','listen','reply'].includes(ex.type))return !!L.sel;
  if(ex.type==='type'||ex.type==='dict')return !!(ex.val||'').trim();
  if(ex.type==='build'||ex.type==='buildE')return ex.chosen.length>0;
  if(ex.type==='speak')return !!((ex.heard||'').trim()||ex.partial)&&!ex.live;
@@ -706,7 +831,7 @@ function modalHTML(){
  if(modal==='goal')return `<div class="modal" data-act="close"><div><h2>Daily goal</h2>${goalPicker()}</div></div>`;
  if(modal==='reset')return `<div class="modal" data-act="close"><div><h2>Reset all progress?</h2><p>Points, streak and finished lessons in every language will be cleared. This cannot be undone.</p><div class="row"><button class="btn alt" data-act="close">Cancel</button><button class="btn bad" data-act="doreset">Reset</button></div></div></div>`;
  if(modal==='trial')return `<div class="modal" data-act="close"><div><h2>Welcome to Plus!</h2><p>Unlimited hearts, mistake review and 2 streak freezes are on. In the real app this is where the store checkout would open.</p><button class="btn sun" data-act="close">Let’s go</button></div></div>`;
- if(modal&&modal.startsWith('words')){const u=+modal.slice(5),li=LI(),un=UNITS[u];return `<div class="modal" data-act="close"><div style="max-height:80vh;overflow:auto"><h2>${un.t}</h2><div class="list">${[...un.w,...un.s].map(w=>`<button data-act="say" data-t="${esc(w[li])}"><span>${esc(w[li])}</span><span style="color:var(--mute);font-weight:600;text-align:end">${esc(w[0])}</span></button>`).join('')}</div><button class="btn alt" style="margin-top:14px" data-act="close">Close</button></div></div>`}
+ if(modal&&modal.startsWith('words')){const u=+modal.slice(5),li=LI(),un=UNITS[u];return `<div class="modal" data-act="close"><div style="max-height:80vh;overflow:auto"><h2>${un.t}</h2><div class="list">${[...un.w,...un.s,...(un.dl||[]).flat()].map(w=>`<button data-act="say" data-t="${esc(w[li])}"><span>${esc(w[li])}</span><span style="color:var(--mute);font-weight:600;text-align:end">${esc(w[0])}</span></button>`).join('')}</div><button class="btn alt" style="margin-top:14px" data-act="close">Close</button></div></div>`}
  return '';
 }
 function render(){
@@ -751,7 +876,7 @@ document.addEventListener('click',e=>{
  case 'quit':modal='quit';renderLesson();break;
  case 'doquit':stopListening();modal=null;L=null;view='learn';render();break;
  case 'say':speak(b.dataset.t,!!b.dataset.slow);break;
- case 'sel':L.sel=v;if(L.ex.type==='pickT'||L.ex.type==='listen')speak(v);renderLesson();break;
+ case 'sel':L.sel=v;if(['pickT','listen','reply'].includes(L.ex.type))speak(v);renderLesson();break;
  case 'ml':L.sel=v;L.ex.bad=null;renderLesson();break;
  case 'mr':{const ex=L.ex;speak(v);if(!L.sel){break}const p=ex.pairs.find(p=>p[0]===L.sel);
   if(p&&p[1]===v){ex.got.push(L.sel);L.sel=null;ex.bad=null;if(ex.got.length===ex.pairs.length){L.doneN++;L.fb={ok:true,msg:'All pairs matched.'};}}
@@ -764,6 +889,7 @@ document.addEventListener('click',e=>{
  case 'cont':cont();break;
  case 'skip':skipEx();break;
  case 'mic':startListening();break;
+ case 'hint':L.ex.hint=!L.ex.hint;renderLesson();break;
  case 'usekbd':stopListening();toKbd(L.ex);renderLesson();setTimeout(()=>$('#ans')&&$('#ans').focus(),50);break;
  case 'usemic':L.ex.mode='mic';L.ex.err='';renderLesson();break;
  }

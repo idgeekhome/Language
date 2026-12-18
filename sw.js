@@ -1,5 +1,5 @@
 // Tilde service worker: app shell offline, fonts cached on first use.
-const VERSION = 'tilde-v2';
+const VERSION = 'tilde-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
