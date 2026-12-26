@@ -312,10 +312,8 @@ summary{min-height:50px;display:flex;align-items:center;justify-content:space-be
 
 /* opening animation */
 #intro{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:linear-gradient(135deg,#ff8516 9%,#ff4c0e 48%,#ff0003 88%);transition:opacity .38s ease-out,transform .38s ease-out}#intro.bye{opacity:0;transform:scale(1.06);pointer-events:none}
-.iw{position:relative;width:min(70%,620px);aspect-ratio:1395/511}.ir{position:absolute;inset:0;overflow:hidden;transform:translateX(97.9%)}.ir img{display:block;width:100%;height:100%;transform:translateX(-97.9%)}.ij{position:absolute;left:0;top:0;width:18.853%;transform:translate(430.4%,9.3%)}
-#intro:not(.go) .ij{opacity:0}
-.go .ir{animation:ir .64s cubic-bezier(.45,.05,.35,1) .04s forwards,full .01s linear .69s forwards}.go .ir img{animation:irm .64s cubic-bezier(.45,.05,.35,1) .04s forwards,full .01s linear .69s forwards}.go .ij{animation:ij .64s cubic-bezier(.45,.05,.35,1) .04s forwards,gone .01s linear .69s forwards}.go .iw{animation:hop .22s ease-out .68s}
-@keyframes ir{to{transform:translateX(16.8%)}}@keyframes irm{to{transform:translateX(-16.8%)}}@keyframes ij{to{transform:none}}@keyframes full{to{transform:none}}@keyframes gone{to{opacity:0}}@keyframes hop{40%{transform:scale(1.05)}}
+.iw{position:relative;width:min(74%,680px);aspect-ratio:2790/1022}.iw svg{position:absolute;display:block;overflow:visible;transform-origin:50% 70%;will-change:transform,opacity}
+.edge{fill:#fff;stroke:#fff;stroke-width:56;stroke-linejoin:round}.let .fill{fill:#fff}.let .ink{fill:#0b0a0a;fill-rule:evenodd}
 
 /* friends */
 .count{min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font:800 13px/22px Nunito,sans-serif;text-align:center;flex:none}#pfriends{margin-inline-start:auto;min-height:44px;padding:6px 14px}#pfriends+.mycoins{margin-inline-start:10px}
