@@ -10,10 +10,10 @@ const TOP_WORD = [0, 48, 72, 96, 96, 120, 120]; // how many of the words each st
 const HARD = [...Array(12).fill(1), ...Array(10).fill(2), ...Array(11).fill(3), ...Array(11).fill(4), ...Array(8).fill(5), ...PHRASE_LEVELS];
 const phrasesFor = (st, lo = 1) => HARD.map((h, i) => i).filter(i => HARD[i] <= st && HARD[i] >= lo);
 const SECS = { new: 9, pic: 6, choose: 7, back: 7, match: 15, listen: 8, spell: 13, build: 15, blank: 10, talk: 11 };
-// Easy levels stay with words and short sentences, and one-star levels have no spelling. Their replies are short, with two to pick from.
+// Easy levels stay with words and short sentences, and spelling starts at three stars. Their replies are short, with two to pick from.
 const MIX = {
   1: ['pic', 'choose', 'match', 'back', 'listen', 'talk'],
-  2: ['pic', 'choose', 'build', 'match', 'listen', 'talk', 'spell', 'back', 'choose'],
+  2: ['pic', 'choose', 'build', 'match', 'listen', 'talk', 'back', 'choose'],
   3: ['talk', 'build', 'listen', 'blank', 'spell', 'match', 'back', 'build', 'choose'],
   4: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'back', 'match', 'blank'],
   5: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'blank', 'spell', 'match'],

@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-26', items: ['c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-26', items: ['c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -143,12 +143,17 @@ function look() {
 for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { gaze.x = e.clientX; gaze.y = e.clientY; gaze.on = true; look(); }, { passive: true });
 setInterval(look, 400); // characters that appeared since the last move
 
-// A pet that is tapped shows a heart for a moment, on every character that has one.
+// A pet that is tapped gets petted by its character, and then shows a heart for a moment.
 document.addEventListener('click', e => {
-  const p = e.target.closest?.('.mypet'), svg = p && p.ownerSVGElement; if (!svg || $('.love', svg)) return; const r = p.getBBox(), g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const p = e.target.closest?.('.mypet'), svg = p && p.ownerSVGElement; if (!svg || svg.petting || $('.love', svg)) return; const r = p.getBBox(); svg.petting = true; Sound.play('tap');
+  if (!Rig.pat(svg, r) && animOn()) { svg.classList.add('pats'); setTimeout(() => svg.classList.remove('pats'), 1500); }
+  setTimeout(() => { svg.petting = false; if (svg.isConnected) heart(svg, r); }, animOn() ? 1150 : 0);
+});
+function heart(svg, r) {
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('transform', `translate(${r.x + r.width / 2} ${r.y - 13})`); g.innerHTML = `<path class="love" d="${EMBLEM.heart}" transform="scale(1.500)" fill="#ff3d6e" stroke="#fff" stroke-width="1.800" stroke-linejoin="round" paint-order="stroke"/>`.replace(' transform="scale(1.500)"', ''); g.setAttribute('transform', g.getAttribute('transform') + ' scale(1.5)');
   svg.append(g); svg.style.overflow = 'visible'; Sound.play('pop'); setTimeout(() => g.remove(), 3000);
-});
+}
 
 /* ---------- Scroll bars that always show when something is cut off ---------- */
 const BARRED = '.strip,.edopts,.passes,.mlangs,.wchips,.langs,.haul,#pbody,.popup,#modal .box,#lbody,.results', bars = new Map();

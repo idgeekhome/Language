@@ -32,10 +32,11 @@ svg .cb,svg .cf{transition:fill .8s}
 
 /* map */
 .cont.lit .shore,.shore.lit{fill:#ffee1f}.cont.lit>path:first-child{fill:#e0a800}
-#world .cloud svg{animation:none}
+#ring .cloud svg{animation:none}
 #map{position:fixed;inset:0;overflow:hidden;background:var(--sea);transition:background .8s,transform 1.25s cubic-bezier(.6,0,.25,1);touch-action:none}
 #world{position:absolute;left:0;top:0;width:1900px;height:1250px;transform-origin:0 0}
 #world.moving{will-change:transform}
+#world .far{visibility:hidden}
 .land{position:absolute;left:0;top:0;width:1900px;height:1250px;pointer-events:none;overflow:visible}
 
 .spr{position:absolute;padding:0;outline-offset:6px}
@@ -63,7 +64,7 @@ svg .cb,svg .cf{transition:fill .8s}
 /* clouds */
 #clouds{position:absolute;inset:0;pointer-events:none}
 .drift{height:100%;animation:drift 11s ease-in-out infinite alternate}.top .drift{animation-duration:14s}.left .drift{animation-duration:9s}
-#ring{pointer-events:none;transition:opacity .7s}[data-view=cont] #ring{opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}#near{pointer-events:none;opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .28s}#near.on{opacity:1;visibility:visible;transition:opacity .8s}#near .drift{animation-name:none;transform:translateY(16%);transition:transform .5s}#near.on .drift{transform:none;transition:transform 1.5s cubic-bezier(.3,.6,.3,1)}.wbank{position:absolute;transform-origin:0 0}.wbank .drift{will-change:transform}
+#ring{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none}#pins{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}.wbank{position:absolute;left:0;top:0;transform-origin:50% 0}.wbank .drift{will-change:transform}
 @keyframes drift{from{transform:translate(-1.4%,0)}to{transform:translate(1.4%,5%)}}
 #bolt{position:absolute;top:8%;height:52cqh;opacity:0}#bolt path{fill:#fff6b8;stroke:#ffd23f;stroke-width:5}
 .strike #bolt{animation:bolt 1.1s}.strike #map::after{content:"";position:absolute;inset:0;background:#fff;animation:flash 1.1s forwards;pointer-events:none}
@@ -168,6 +169,8 @@ summary{min-height:50px;display:flex;align-items:center;justify-content:space-be
 .talking .arm-r{animation:gest .5s ease-in-out infinite alternate}@keyframes gest{to{transform:rotate(-16deg)}}
 .cheer .av-all,.jump .av-all{animation:cheer .65s ease}@keyframes cheer{30%{transform:translateY(-26px) scale(.97,1.04)}60%{transform:scale(1.05,.94)}}.cheer .arm-l{animation:armup .7s}.cheer .arm-r{animation:armup2 .7s}@keyframes armup{40%{transform:rotate(120deg)}}@keyframes armup2{40%{transform:rotate(-120deg)}}
 .shake .av-head{transform-origin:100px 134px;animation:nope .5s}@keyframes nope{25%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}75%{transform:rotate(-5deg)}}
+/* a still character pets its animal */
+.av.pats .arm-r{animation:pats 1.5s ease-in-out}.av.pats .av-top{transform-origin:100px 210px;animation:patlean 1.5s ease-in-out}@keyframes pats{25%,45%,65%{transform:rotate(-34deg)}35%,55%,75%{transform:rotate(-20deg)}}@keyframes patlean{25%,75%{transform:rotate(7deg) translateY(3px)}}
 /* the jointed character (js/rig.js) is moved by script; it can be dragged around */
 .av.rig{overflow:visible}.rig.jump{animation:cheer .65s ease}.edview .rig,.hero .rig,.try .rig,.model .rig{touch-action:pan-y;cursor:grab}.edview .rig:active,.hero .rig:active,.try .rig:active,.model .rig:active{cursor:grabbing}
 .turner{position:absolute;z-index:3;inset-inline-end:8px;bottom:8px;width:38px;height:38px;border-radius:50%;background:#fffd;color:#33415f;display:grid;place-items:center;padding:0;border:0;box-shadow:0 2px 0 #0003;cursor:pointer}.turner .ic{width:24px;height:24px}
@@ -314,7 +317,7 @@ summary{min-height:50px;display:flex;align-items:center;justify-content:space-be
 .cloud{position:relative;width:100%;height:100%}.cloud>div{position:absolute;inset:0 -9%;animation:puffs 16s ease-in-out infinite alternate;will-change:transform}.cloud>.cl2{animation:puffs2 11s ease-in-out infinite alternate}.cloud svg{display:block;width:100%;height:100%;transform-origin:50% 100%;animation:swell 5.5s ease-in-out infinite alternate}.cloud>.cl2 svg{animation-duration:4.2s;animation-direction:alternate-reverse}
 .seam .cloud svg,.sky>.ptop .cloud svg{animation-name:swell2}
 @keyframes puffs{from{transform:translateX(-5%)}to{transform:translateX(5%)}}@keyframes puffs2{from{transform:translateX(5.5%)}to{transform:translateX(-5.5%)}}@keyframes swell{from{transform:translateY(0)}to{transform:translateY(3.5%)}}@keyframes swell2{from{transform:translateY(0)}to{transform:translateY(4px)}}
-#near:not(.on) .cloud *,.panel-open #world .cloud *,body:not(.panel-open) .ptop .cloud *{animation-play-state:paused}
+#world .far,#world .far *,#world.hold *,.panel-open #world *,.panel-open #ring *,body:not(.panel-open) .ptop .cloud *{animation-play-state:paused}
 
 /* opening animation */
 #intro{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:linear-gradient(135deg,#ff8516 9%,#ff4c0e 48%,#ff0003 88%);transition:opacity .38s ease-out,transform .38s ease-out}#intro.bye{opacity:0;transform:scale(1.06);pointer-events:none}

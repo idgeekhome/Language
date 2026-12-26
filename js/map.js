@@ -101,33 +101,43 @@ const World = {
     h += [['arctic', 1722, 212, 12], ['atlantic', 635, 720, 62], ['pacific', 1735, 690, 62], ['pacific', 205, 800, 62], ['indian', 1290, 880, 14]].map(([k, x, y, a]) => `<span class="ocean" data-t="${k}" style="left:${x}px;top:${y}px;--a:${a}deg"></span>`).join('');
     h += Object.entries(CONTS).map(([k, c]) => `<button class="clabel" data-cont="${k}" data-t="${k}" style="left:${c.at[0]}px;top:${c.at[1]}px"></button>`).join('');
     for (const n of ['plane', 'plane2']) { const s = SPRITES[n]; h += img(n, 0, 0, s[2] - s[0], s[3] - s[1], s[4], i++); } // below the clouds
-    const banks = (id, bh, bw) => `<div id="${id}">` + ['top', 'bottom', 'left', 'right'].map(p => `<div class="wbank ${p}"><div class="drift">${cloudBank(id + p, bh, bw)}</div></div>`).join('') + '</div>'; h += banks('ring', 420) + banks('near', 1400, 3000) + '<div id="pins"></div>';
-    $('#world').innerHTML = h;
+    $('#world').innerHTML = h; $('#world').insertAdjacentHTML('afterend', '<div id="ring">' + ['top', 'bottom', 'left', 'right'].map(p => `<div class="wbank ${p}"><div class="drift"></div></div>`).join('') + '</div><div id="pins"></div>');
     $('#clouds').innerHTML = '<svg id="bolt" viewBox="0 0 120 400" aria-hidden="true"><path d="M70 0 30 150H64L20 280H58L40 400 104 220H68L108 100H74L96 0Z"/></svg>';
-    this.ring(); this.texts(); this.events(); addEventListener('resize', () => { this.ring(); if (this.mode === 'cont') this.nearRing(); if (!this.busy) this.jump(this.frame()); });
+    this.ring(); this.texts(); this.events(); addEventListener('resize', () => { this.ring(); if (!this.busy) this.jump(this.frame()); });
     this.jump(this.frame());
   },
-  // Clouds around the edge of the world. They are part of the map, so they move and zoom with it.
+  // The clouds. There is one set of four banks: they lie around the edge of the world, and gather around the spot where a language is learned.
+  // They are measured in screen pixels as seen from the frame of the current view, and follow the camera from there.
   ring() {
-    const f = this.home(), vw = View.w / f.z, vh = View.h / f.z, L = f.x - vw / 2, T = f.y - vh / 2, m = Math.min(vw, vh) * .5;
-    const e = this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95), t: Math.min(10, T + vh * .08), b: Math.max(1330, T + vh * .88), m }, D = m + 420, w = e.r - e.l + 2 * m, h = e.b - e.t + 2 * m;
-    this.banks('ring', e, D, w, h);
+    const f = this.home(), W = View.w, H = View.h, vw = W / f.z, vh = H / f.z, L = f.x - vw / 2, T = f.y - vh / 2, m = Math.min(vw, vh) * .5;
+    const e = this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95), t: Math.min(10, T + vh * .08), b: Math.max(1330, T + vh * .88), m };
+    const tall = H > W, px = tall ? .03 : .095, D = (m + 420) * f.z, s = clamp(Math.min(W, H) / 440, .7, 2); // s: how big the puffs are
+    this.lay = { world: { l: Math.max(W * .035, W / 2 + (e.l - f.x) * f.z), r: Math.min(W * .965, W / 2 + (e.r - f.x) * f.z), t: Math.max(H * .05, H / 2 + (e.t - f.y) * f.z), b: Math.min(H * .95, H / 2 + (e.b - f.y) * f.z) }, cont: { l: W * px, r: W * (1 - px), t: H * (tall ? .14 : .165), b: H * (tall ? .83 : .81) }, open: { l: -W * .3, r: W * 1.3, t: -H * .3, b: H * 1.3 } };
+    for (const p of ['top', 'bottom', 'left', 'right']) {
+      const flat = p === 'top' || p === 'bottom', el = $(`#ring .${p}`), long = Math.max(flat ? W * 2 : H * 2, (flat ? e.r - e.l : e.b - e.t) * f.z + 2 * D), deep = Math.max(D, flat ? H * .58 : W * .5), w = Math.ceil(long / s / 100) * 100, h = Math.ceil(deep / s / 100) * 100, key = w + ',' + h;
+      el.style.width = w * s + 'px'; el.style.height = h * s + 'px'; el.style.marginLeft = -w * s / 2 + 'px'; if (el.dataset.key !== key) { el.dataset.key = key; $('.drift', el).innerHTML = cloudBank('ring' + p, h, w); }
+    }
     const st = $('#world').style; st.setProperty('--fx0', e.l - 420 + 'px'); st.setProperty('--fx1', e.r + 420 + 'px'); // planes come from behind the clouds and leave behind them
   },
-  // The clouds around the part of the map where a language is learned. They belong to that spot, so they move and zoom with the map too.
-  nearRing() {
-    const f = this.frame(), vw = View.w / f.z, vh = View.h / f.z, m = Math.max(vw, vh) * 1.05, tall = vh > vw;
-    const e = this.clear = { l: f.x - vw * (tall ? .47 : .425), r: f.x + vw * (tall ? .47 : .425), t: f.y - vh * .36, b: f.y + vh * .33, m };
-    this.banks('near', e, m, e.r - e.l + 2 * m, e.b - e.t + 2 * m);
+  // Lays the four banks along the sides of a rectangle on the screen.
+  put(r) {
+    const cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, at = (p, x, y, rot) => { (this.bank ||= {})[p] ||= $(`#ring .${p}`); this.bank[p].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rot}deg)`; };
+    at('top', cx, r.t, 180); at('bottom', cx, r.b, 0); at('left', r.l, cy, 90); at('right', r.r, cy, -90);
   },
-  banks(id, e, D, w, h) {
-    const put = (p, x, y, len, rot) => { $(`#${id} .${p}`).style.cssText = `left:${x}px;top:${y}px;width:${len}px;height:${D}px;transform:rotate(${rot}deg)`; }, m = e.m;
-    put('top', e.r + m, e.t, w, 180); put('bottom', e.l - m, e.b, w, 0); put('left', e.l, e.t - m, h, 90); put('right', e.r, e.b + m, h, -90);
+  // How far the camera has moved away from the frame the clouds belong to.
+  off(c) { const f = this.base ||= this.frame(), k = c.z / f.z; return { k, x: View.w / 2 * (1 - k) + (f.x - c.x) * c.z, y: View.h / 2 * (1 - k) + (f.y - c.y) * c.z }; },
+  shift({ k, x, y }) { $('#ring').style.transform = `translate3d(${x}px,${y}px,0) scale(${k})`; },
+  // Freezes what is behind the clouds, or past them. On the world map everything is in view.
+  freeze(on) {
+    if (!on) { this.clear = null; $$('#world .far').forEach(e => e.classList.remove('far')); return; }
+    const f = this.frame(), q = this.lay.cont, X = v => f.x + (v - View.w / 2) / f.z, Y = v => f.y + (v - View.h / 2) / f.z, e = this.clear = { l: X(q.l), r: X(q.r), t: Y(q.t), b: Y(q.b) }, g = 70 / f.z, z = View.rect($('#world')), c = this.cam.z;
+    const far = $$('#world .spr, #world .wave, #world .ocean').map(x => { const r = View.rect(x), l = (r.left - z.left) / c, t = (r.top - z.top) / c, w = r.width / c, h = r.height / c; return [x, l > e.r + g || l + w < e.l - g || t > e.b + g || t + h < e.t - g]; });
+    for (const [x, o] of far) x.classList.toggle('far', o && !x.classList.contains('hot'));
   },
   // Planes fade away as they fly into a cloud and appear again on the other side.
   planes() {
-    const e = this.mode === 'cont' ? this.clear : this.edge, c = this.cam, z = View.rect($('#world')); if (!e || !animOn()) return $$('#world .plane').forEach(p => p.classList.remove('veiled'));
-    for (const p of $$('#world .plane')) { const q = View.rect(p), x = (q.left + q.width / 2 - z.left) / c.z, y = (q.top + q.height / 2 - z.top) / c.z, k = 70; p.classList.toggle('veiled', !p.classList.contains('hot') && (x < e.l + k || x > e.r - k || y < e.t + k / 2 || y > e.b - k / 2)); }
+    if (this.busy) return; const e = this.mode === 'cont' ? this.clear : this.edge, c = this.cam, z = View.rect($('#world')); if (!e || !animOn()) return $$('#world .plane').forEach(p => p.classList.remove('veiled'));
+    for (const p of $$('#world .plane')) { const q = View.rect(p), x = (q.left + q.width / 2 - z.left) / c.z, y = (q.top + q.height / 2 - z.top) / c.z, k = 70; if (!p.classList.contains('far')) p.classList.toggle('veiled', !p.classList.contains('hot') && (x < e.l + k || x > e.r - k || y < e.t + k / 2 || y > e.b - k / 2)); }
   },
   // Keeps the camera where there is something to see: the map and a good stretch of the clouds around it.
   limit(c) {
@@ -141,7 +151,7 @@ const World = {
   texts() { $$('#world [data-t]').forEach(e => e.textContent = t(e.dataset.t)); if ($('#langBtn .cl-text')) { this.langButton(); $('#boardBtn .cl-text').textContent = t('board'); this.diffButton(); $('#backBtn').setAttribute('aria-label', t('map')); } },
   apply() {
     const c = this.cam, W = View.w, H = View.h, w = $('#world');
-    w.style.transform = `translate3d(${W / 2 - c.x * c.z}px,${H / 2 - c.y * c.z}px,0) scale(${c.z})`; if (c.z !== this.iz) { this.iz = c.z; for (const e of this.steady ||= [$('#pins'), ...$$('#world .clabel')]) e.style.setProperty('--iz', 1 / c.z); const h = $('#world .hot'); if (h) h.style.setProperty('--iz', 1 / c.z); }
+    w.style.transform = $('#pins').style.transform = `translate3d(${W / 2 - c.x * c.z}px,${H / 2 - c.y * c.z}px,0) scale(${c.z})`; if (!this.flying) this.shift(this.off(c)); if (c.z !== this.iz) { this.iz = c.z; for (const e of this.steady ||= [$('#pins'), ...$$('#world .clabel')]) e.style.setProperty('--iz', 1 / c.z); const h = $('#world .hot'); if (h) h.style.setProperty('--iz', 1 / c.z); }
   },
   // While the map moves, the browser only stretches the picture it already has. It is drawn sharply again right after.
   moving() { const w = $('#world'); w.classList.add('moving'); clearTimeout(this.still); this.still = setTimeout(() => { if (!this.busy) { w.classList.remove('moving'); this.ink(); } }, 180); },
@@ -149,13 +159,23 @@ const World = {
   ink() { const w = Math.min(2.4, 5 / this.cam.z); if (w !== this.inked) { this.inked = w; $$('#world .shore').forEach(e => e.style.strokeWidth = w); } },
   // Fingers and mice report more often than the screen can show, so the map is moved once per picture.
   soon() { this.moving(); this.next ||= requestAnimationFrame(() => { this.next = 0; this.apply(); }); },
-  jump(c) { cancelAnimationFrame(this.raf); this.cam = { ...c }; this.apply(); this.ink(); },
+  // Puts the camera and the clouds down where they belong.
+  jump(c) { cancelAnimationFrame(this.raf); this.flying = false; this.base = this.frame(); this.put(this.now = this.lay[this.sky || this.mode]); this.cam = { ...c }; this.apply(); this.ink(); this.freeze(this.mode === 'cont' && !this.sky); },
+  // Flies to another view. The clouds part on the way, and gather again around the new place.
   fly(to, ms = 1300) {
     cancelAnimationFrame(this.raf); if (!animOn()) { this.jump(to); return Promise.resolve(); }
-    const a = { ...this.cam }, t0 = performance.now(), la = Math.log(a.z), lb = Math.log(to.z); this.busy = true; $('#world').classList.add('moving');
+    const a = { ...this.cam }, t0 = performance.now(), la = Math.log(a.z), lb = Math.log(to.z), w = $('#world'), A = this.now, B = this.lay[this.sky || this.mode], o = this.off(a), W = View.w, H = View.h, mid = (x, y, u) => x + (y - x) * u; this.busy = this.flying = true; this.freeze(false); w.classList.add('hold');
+    // On the way out the browser redraws the map until most of it is in view. After that, and on the way in, it only stretches one picture.
+    const top = this.home().z * 2.2, smooth = () => w.classList.toggle('moving', lb >= la || this.cam.z < top); smooth();
+    // While zooming, the place that is flown to moves in a straight line across the screen.
+    const pan = Math.abs(lb - la) < .05, at = e => { const z = Math.exp(mid(la, lb, e)), u = pan ? e : (1 / z - 1 / a.z) / (1 / to.z - 1 / a.z); return { x: mid(a.x, to.x, u), y: mid(a.y, to.y, u), z }; };
     return new Promise(ok => {
-      const done = () => { clearTimeout(guard); this.busy = false; $('#world').classList.remove('moving'); this.jump(to); ok(); }, guard = setTimeout(done, ms + 400);
-      const step = now => { const p = clamp((now - t0) / ms, 0, 1), e = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2; this.cam = { x: a.x + (to.x - a.x) * e, y: a.y + (to.y - a.y) * e, z: Math.exp(la + (lb - la) * e) }; this.apply(); p < 1 ? this.raf = requestAnimationFrame(step) : done(); };
+      const done = () => { clearTimeout(guard); this.busy = false; w.classList.remove('moving', 'hold'); this.jump(to); ok(); }, guard = setTimeout(done, ms + 1500);
+      const step = now => {
+        const p = clamp((now - t0) / ms, 0, 1), e = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2, v = this.sky ? 0 : Math.sin(p * Math.PI) ** 2 * .2; this.cam = at(e); smooth(); this.apply();
+        this.put({ l: mid(A.l, B.l, e) - v * W, r: mid(A.r, B.r, e) + v * W, t: mid(A.t, B.t, e) - v * H, b: mid(A.b, B.b, e) + v * H }); this.shift({ k: mid(o.k, 1, e), x: mid(o.x, 0, e), y: mid(o.y, 0, e) });
+        if (p < 1) this.raf = requestAnimationFrame(step); else done();
+      };
       this.raf = requestAnimationFrame(step);
     });
   },
@@ -180,16 +200,18 @@ const World = {
     const l = this.lang(); if (!l) return []; const d = DIFF[S.set.level].stars, p = d.map((s, i) => [...PINS[l][this.cont][i].slice(0, 2), s]);
     return endlessOpen(l) ? [...p, [...GOLD_PINS[l][this.cont], 0]] : p;
   },
-  clouds(m) { const on = m === 'close'; if (on) this.nearRing(); $('#near').classList.toggle('on', on); },
+  // 'part' opens the sky for a flight into a level. Otherwise the clouds belong to the view: the world or a continent.
+  clouds(m) { this.sky = m === 'part' ? 'open' : null; if (!this.sky && !this.busy) this.jump(this.cam); },
   diffButton() { const b = $('#diffBtn'), k = S ? S.set.level : 'easy'; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
   async toWorld(quiet) {
     if (this.busy) return; this.mode = 'world'; this.cont = null; Device.set({ cont: null }); document.body.dataset.view = 'world'; $('#pins').innerHTML = ''; this.langButton(); if (!quiet) Sound.play('down');
-    this.clouds('hide'); await this.fly(this.frame());
+    this.sky = null; await this.fly(this.frame());
   },
   // Flies to a continent to learn one of its languages. Without a continent, the one that fits the language best (listed first in PINS).
   async choose(code, k = Object.keys(PINS[code])[0]) {
-    if (this.busy) return; this.dark(); Sound.play('whoosh'); S.learn = { lang: code }; save(); this.mode = 'cont'; this.cont = k; Device.set({ cont: k }); document.body.dataset.view = 'cont'; $('#pins').innerHTML = '';
-    this.langButton(); if ($('#near.on')) { this.clouds('hide'); await wait(280); } this.clouds('close'); await Promise.all([loadLang(code).catch(() => { }), this.fly(this.frame())]); this.dropPins();
+    if (this.busy) return; this.dark(); const text = loadLang(code).catch(() => { }); if (this.mode === 'cont') { await this.toWorld(); await wait(animOn() ? 120 : 0); } // from one language to the next by way of the whole world
+    Sound.play('whoosh'); S.learn = { lang: code }; save(); this.mode = 'cont'; this.cont = k; Device.set({ cont: k }); document.body.dataset.view = 'cont'; $('#pins').innerHTML = '';
+    this.langButton(); this.sky = null; await Promise.all([text, this.fly(this.frame())]); this.dropPins();
   },
   langButton() { const l = this.lang(); $('#langBtn .cl-text').textContent = l ? langName(l) : t('pickLang'); },
   dropPins() {
