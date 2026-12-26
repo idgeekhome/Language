@@ -84,7 +84,7 @@ function landArt() {
   const put = ([n, x, y, h]) => { const [w0, h0] = ART[n], k = h / h0, w = w0 * k; return `<g transform="translate(${(x - w / 2).toFixed(1)} ${(y - h).toFixed(1)}) scale(${k.toFixed(3)})" stroke-width="${(1.7 / k).toFixed(2)}">${ART[n][2]}</g>`; };
   const ks = Object.keys(LAND);
   return `<svg class="land" viewBox="0 0 1900 1250" aria-hidden="true"><g fill="none" stroke-linejoin="round"><g stroke="#8feaea" stroke-width="44">${ks.map(k => `<path d="${LAND[k]}"/>`).join('')}</g><g stroke="#d3fafa" stroke-width="30">${ks.map(k => `<path d="${LAND[k]}"/>`).join('')}</g></g>
-${ISLETS.map(([x, y, r, k]) => `<ellipse cx="${x}" cy="${y}" rx="${r + 12}" ry="${r * .4 + 8}" fill="#d3fafa"/><ellipse cx="${x}" cy="${y + 4}" rx="${r}" ry="${r * .4}" fill="${LAND_COL[k][1]}"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .4}" fill="${LAND_COL[k][0]}" class="shore"/>`).join('')}
+${ISLETS.map(([x, y, r, k]) => `<ellipse cx="${x}" cy="${y}" rx="${r + 12}" ry="${r * .4 + 8}" fill="#d3fafa"/><ellipse cx="${x}" cy="${y + 4}" rx="${r}" ry="${r * .4}" fill="${LAND_COL[k][1]}"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .4}" fill="${LAND_COL[k][0]}" class="shore" data-c="${k}"/>`).join('')}
 ${ks.map(k => `<g class="cont" data-c="${k}"><path d="${LAND[k]}" fill="${LAND_COL[k][1]}" transform="translate(0 5)"/><path d="${LAND[k]}" fill="${LAND_COL[k][0]}" class="shore"/></g>`).join('')}
 <g fill="#000" opacity=".13" id="shadows">${SCENERY.map(([n, x, y, h]) => `<ellipse cx="${x + 3}" cy="${y - 1}" rx="${(ART[n][0] * h / ART[n][1] * .5).toFixed(1)}" ry="${(3 + h * .05).toFixed(1)}"/>`).join('')}</g>
 <g stroke="#2b2733" stroke-linejoin="round" id="scenery">${SCENERY.map(put).join('')}</g></svg>`;
