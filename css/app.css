@@ -217,5 +217,6 @@ summary{min-height:50px;display:flex;align-items:center;justify-content:space-be
 .holds .prop{animation:show .6s .5s cubic-bezier(.3,1.6,.5,1) backwards}@keyframes show{from{transform:scale(0)}}
 @media(min-width:700px){.s-talk .opts{grid-template-columns:repeat(3,1fr)}}
 .where{display:inline-block;padding:4px 14px;border-radius:12px;background:var(--sel);color:var(--selb);margin-bottom:8px}
-#rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#4b6b9040;animation:shower 11s both}[data-theme=dark] #rain{display:none}#rain i{position:absolute;top:-60px;width:4px;height:34px;border-radius:4px;background:linear-gradient(#fff0,#e9f8ff);rotate:12deg;animation:drop var(--t) var(--d) linear infinite}
-@keyframes shower{0%,100%{opacity:0}10%,85%{opacity:1}}@keyframes drop{to{transform:translateY(calc(100vh + 120px))}}
+#rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#4b6b9040;animation:shower 11s both}[data-theme=dark] #rain{display:none}#rain i{position:absolute;top:-60px;width:4px;height:34px;border-radius:4px;background:linear-gradient(#fff0,#e9f8ff);rotate:12deg;animation:raindrop var(--t) var(--d) linear infinite}
+@keyframes shower{0%,100%{opacity:0}10%,85%{opacity:1}}@keyframes raindrop{to{transform:translateY(calc(100vh + 120px))}}
+.match .pic{font-size:34px;height:auto;line-height:1.2}.match .num{font-size:30px;line-height:1.2}
