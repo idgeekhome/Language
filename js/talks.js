@@ -23,6 +23,27 @@ const PROPS = (() => {
     umbrella: '<path d="M0 -74V2Q0 12 9 10" fill="none" stroke-width="5"/><path d="M-62 -66Q-56 -112 0 -114 56 -112 62 -66 51 -76 41 -66 31 -76 20 -66 10 -76 0 -66 -10 -76 -20 -66 -31 -76 -41 -66 -51 -76 -62 -66Z" fill="#e02d3c"/>',
     abc: '<rect x="-29" y="-56" width="58" height="62" rx="6" fill="#1c9cea"/><path d="M-20 -56V6" fill="none"/>' + T(5, -26, 'ABC', 20, '#fff') + T(5, -6, 'EN', 17, '#ffd23f'),
     plate: '<ellipse cx="0" cy="0" rx="42" ry="10" fill="#fff"/><path d="M-27 -4Q-24 -30 0 -30T27 -4Q0 4 -27 -4Z" fill="#ffcf5c"/><circle cx="-8" cy="-19" r="6" fill="#e0493c"/><circle cx="9" cy="-15" r="6" fill="#6cc04a"/>',
+    dog: '<path d="M0 0Q14 14 22 30" fill="none" stroke="#e02d3c" stroke-width="4"/><g transform="translate(30 50)"><path d="M-26 22V-2Q-26 -14 -12 -14H12Q22 -14 22 -4V22H12V8H-14V22Z" fill="#d99a55"/><path d="M22 -8Q34 -16 32 -28" fill="none" stroke-width="5"/><circle cx="-24" cy="-18" r="16" fill="#d99a55"/><path d="M-38 -28Q-46 -14 -38 -6ZM-12 -30Q-2 -18 -10 -8Z" fill="#8a5a34"/><circle cx="-29" cy="-20" r="2.500" fill="#2b2733"/><circle cx="-18" cy="-20" r="2.500" fill="#2b2733"/><ellipse cx="-24" cy="-11" rx="5" ry="3.500" fill="#2b2733"/><path d="M-36 0H-10" stroke="#e02d3c" stroke-width="5"/></g>',
+    gift: '<rect x="-28" y="-44" width="56" height="48" rx="5" fill="#7a4fe0"/><path d="M-5 -44H5V4H-5ZM-28 -26H28V-16H-28Z" fill="#ffd23f" ' + N + '/><path d="M0 -44Q-24 -64 -20 -48 -14 -42 0 -44 24 -64 20 -48 14 -42 0 -44Z" fill="#ffd23f"/>',
+    photo: '<g transform="rotate(6)"><rect x="-32" y="-60" width="64" height="66" rx="4" fill="#fff"/><rect x="-25" y="-53" width="50" height="42" fill="#9ad8f5"/><path d="M-17 -11Q-16 -26 0 -26T17 -11Z" fill="#f06bb0"/><path d="M-13 -22V-38Q-13 -50 0 -50T13 -38V-22Z" fill="#5a3218"/><circle cx="0" cy="-35" r="10" fill="#ffd9b0"/><path d="M-4 -32Q0 -28 4 -32" fill="none" stroke-width="2"/></g>',
+    ache: '<path d="M-9 -74 4 -58 -5 -56 7 -38" fill="none" stroke="#e02d3c" stroke-width="6"/><path d="M14 -72 20 -58 13 -55 24 -42" fill="none" stroke="#e02d3c" stroke-width="6"/><rect x="-16" y="-30" width="32" height="36" rx="6" fill="#ff8a3c"/><rect x="-13" y="-40" width="26" height="12" rx="3" fill="#fff"/><path d="M0 -22V-4M-9 -13H9" fill="none" stroke="#fff" stroke-width="6"/>',
+    shoe: '<path d="M-22 0V-22L-8 -20 6 -10 20 -8Q26 -6 25 2V6H-22Z" fill="#e6394a"/><path d="M-23 4H26V11H-23Z" fill="#fff"/><path d="M-4 -16 0 -21M4 -12 8 -17" fill="none" stroke="#fff"/><path d="M-22 -34H-40M-40 -34 -33 -40M-40 -34 -33 -28M22 -34H40M40 -34 33 -40M40 -34 33 -28" fill="none" stroke="#1f9d4d" stroke-width="5"/>',
+    shoebox: '<rect x="-36" y="-26" width="72" height="34" rx="3" fill="#ff8a3c"/><rect x="-40" y="-36" width="80" height="14" rx="3" fill="#ffb066"/>' + T(0, 0, '42', 20, '#fff'),
+    nights: '<rect x="-38" y="-52" width="76" height="52" rx="9" fill="#2b3a72"/><path d="M-14 -44a13 13 0 1 0 8 22 15 15 0 0 1 -8 -22ZM20 -44a13 13 0 1 0 8 22 15 15 0 0 1 -8 -22Z" fill="#ffe27a"/>',
+    key: '<g transform="rotate(20)"><circle cx="0" cy="-32" r="14" fill="#f7c21f"/><circle cx="0" cy="-34" r="5" fill="#fff"/><path d="M-4 -19H4V6H-4ZM4 -8H13V-2H4ZM4 2H11V7H4Z" fill="#f7c21f"/></g>',
+    passport: '<g transform="rotate(-8)"><rect x="-23" y="-56" width="46" height="62" rx="5" fill="#8e1b2f"/><circle cx="0" cy="-32" r="12" fill="none" stroke="#ffd76a"/><path d="M-12 -32H12M0 -44Q-9 -32 0 -20 9 -32 0 -44" fill="none" stroke="#ffd76a" stroke-width="1.800"/><path d="M-12 -10H12M-8 -4H8" stroke="#ffd76a" stroke-width="3"/></g>',
+    lionbook: '<rect x="-29" y="-62" width="58" height="68" rx="5" fill="#2fb457"/><path d="M-21 -62V6" fill="none"/><circle cx="6" cy="-34" r="18" fill="#c9701f"/><circle cx="6" cy="-33" r="12" fill="#ffc552"/><circle cx="2" cy="-35" r="1.800" fill="#2b2733"/><circle cx="10" cy="-35" r="1.800" fill="#2b2733"/><path d="M3 -28Q6 -25 9 -28" fill="none" stroke-width="2"/>',
+    coldsea: '<path d="M-6 -16V-62Q-6 -70 0 -70T6 -62V-16A13 13 0 1 1 -6 -16Z" fill="#fff"/><path d="M0 -6V-22" stroke="#1c9cea" stroke-width="7"/><circle cx="0" cy="-5" r="7" fill="#1c9cea" ' + N + '/><path d="M28 -62V-34M16 -55 40 -41M40 -55 16 -41" fill="none" stroke="#1c9cea" stroke-width="4.500"/>',
+    ring: '<circle cx="0" cy="-26" r="25" fill="none" stroke-width="20"/><circle cx="0" cy="-26" r="25" fill="none" stroke="#fff" stroke-width="15"/><circle cx="0" cy="-26" r="25" fill="none" stroke="#ff5a7a" stroke-width="15" stroke-dasharray="19.600"/>',
+    three: '<path d="M0 8V-10" fill="none" stroke="#8a5a34" stroke-width="7"/><rect x="-26" y="-60" width="52" height="50" rx="8" fill="#fff"/>' + T(0, -21, '3', 40, '#e02d3c'),
+    apple: '<path d="M0 -32Q-28 -44 -27 -16 -24 8 -9 8 0 4 9 8 24 8 27 -16 28 -44 0 -32Z" fill="#e6334a"/><path d="M0 -32Q0 -46 8 -50" fill="none" stroke="#6b3f22" stroke-width="5"/><path d="M4 -40Q14 -54 26 -46 18 -34 4 -40Z" fill="#5cb85a"/>',
+    soup: '<path d="M-14 -52Q-20 -60 -13 -67M0 -52Q-6 -60 1 -67M14 -52Q8 -60 15 -67" fill="none" stroke="#fff" stroke-width="4"/><path d="M-38 -34H38Q36 4 0 4T-38 -34Z" fill="#fff"/><ellipse cx="0" cy="-34" rx="38" ry="10" fill="#ff8a3c"/><circle cx="-12" cy="-35" r="4" fill="#5cb85a" ' + N + '/><circle cx="10" cy="-33" r="4" fill="#ffd23f" ' + N + '/>',
+    notepad: '<rect x="-22" y="-52" width="44" height="56" rx="4" fill="#fff"/><path d="M-22 -44H22" stroke="#e02d3c" stroke-width="6"/><path d="M-13 -32H12M-13 -22H12M-13 -12H4" fill="none"/><path d="M20 -6 36 -36 42 -32 26 -3 19 0Z" fill="#ffd23f"/>',
+    teach: '<rect x="-42" y="-64" width="84" height="54" rx="5" fill="#2f6b4a"/><path d="M-42 -64H42V-10H-42Z" fill="none" stroke="#a86a2f" stroke-width="5"/>' + T(0, -28, '1+1=2', 22, '#fff') + '<path d="M0 -10V8" stroke="#a86a2f" stroke-width="6"/>',
+    ball: '<circle cx="0" cy="-22" r="26" fill="#fff"/><path d="M0 -34 11 -26 7 -13H-7L-11 -26Z" fill="#2b2733"/><path d="M0 -34V-48M11 -26 25 -30M7 -13 15 -1M-7 -13 -15 -1M-11 -26 -25 -30" fill="none"/>',
+    movie: '<rect x="-32" y="-34" width="64" height="40" rx="4" fill="#2b3147"/><path d="M-32 -34H32V-48L-32 -44Z" fill="#fff"/><path d="M-22 -45 -14 -34M-4 -46 4 -34M14 -47 22 -35" stroke-width="7"/>' + T(0, -6, '8:00', 22, '#ffd23f'),
+    coat: '<path d="M0 -60Q8 -66 4 -72" fill="none" stroke-width="4"/><path d="M-12 -56H12L36 -44 32 -10 22 -12V8H-22V-12L-32 -10 -36 -44Z" fill="#2f62d8"/><path d="M0 -56V8M-10 -56 0 -44 10 -56" fill="none"/><path d="M-22 -2H22" stroke="#fff" stroke-width="4"/>',
+    taken: '<path d="M-24 34V-26Q-24 -36 -14 -36H14Q24 -36 24 -26V34Z" fill="#c22a43"/><path d="M-30 34V12H30V34Z" fill="#e6394a"/><path d="M-10 -8V-16Q-10 -22 0 -22T10 -16V-8" fill="none" stroke-width="4"/><rect x="-19" y="-9" width="38" height="24" rx="5" fill="#ffb21f"/>',
   };
   for (const k in A) A[k] = `<g class="prop" ${K}>${A[k]}</g>`; return A;
 })();
@@ -39,24 +60,63 @@ const PLACES = (() => {
     home: sky('#ffeccf') + floor('#d9a066') + R(150, 50, 100, 84, '#fff', 8) + R(157, 57, 86, 70, '#9ad8f5', 4) + R(197, 57, 6, 70, '#fff') + R(20, 150, 90, 66, '#8fb7e8', 14) + R(12, 176, 106, 40, '#6f9bd6', 12) + R(300, 96, 74, 120, '#e9eef5', 8) + R(300, 142, 74, 4, '#b8c3d2') + R(308, 112, 6, 20, '#8f9aad', 3) + R(308, 156, 6, 28, '#8f9aad', 3),
     rain: sky('#93a9c4') + cloud(40, 74, '#dfe6ef') + cloud(170, 60, '#cdd7e3') + cloud(300, 76, '#dfe6ef') + tree(150) + tree(250) + floor('#6fae62') + '<ellipse cx="200" cy="262" rx="70" ry="12" fill="#a9d3ee"/><path d="' + [...Array(26).keys()].map(i => `M${(i * 61) % 400} ${70 + (i * 47) % 170}l-5 16`).join('') + '" stroke="#e3f4ff" stroke-width="3" stroke-linecap="round" class="drops"/>',
     night: sky('#2b3a72') + '<circle cx="196" cy="112" r="28" fill="#ffe9a3"/><circle cx="208" cy="104" r="24" fill="#2b3a72"/><g fill="#fff">' + [[40, 40], [90, 80], [140, 36], [200, 70], [240, 30], [360, 110], [60, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.500"/>`).join('') + '</g>' + house(20, '#6a6fa8', '#474b85') + house(302, '#5d6299', '#3d4178') + floor('#35605a') + '<path d="M150 216H250L330 300H70Z" fill="#5a648c"/>',
+    park: sky('#bfe9ff') + cloud(150, 66) + tree(30) + tree(372) + tree(206) + floor('#8fd66e') + '<ellipse cx="200" cy="262" rx="84" ry="16" fill="#7fd3f5"/><path d="M118 196H176M118 184H176" stroke="#a86a2f" stroke-width="7"/><path d="M126 196V220M168 196V220" stroke="#5a4636" stroke-width="5"/>',
+    party: sky('#ffe0f0') + floor('#c98f5c') + '<path d="M0 34Q100 76 200 40T400 34" fill="none" stroke="#fff" stroke-width="3"/>' + [30, 80, 130, 180, 230, 280, 330, 376].map((x, i) => `<path d="M${x - 11} ${[46, 56, 54, 46, 39, 36, 35, 35][i]}h22l-11 24Z" fill="${['#e6394a', '#ffcf3a', '#1c9cea', '#2fb457'][i % 4]}"/>`).join('') + '<g stroke="#fff" stroke-width="2"><path d="M146 214 134 128M254 214 268 132"/></g><ellipse cx="132" cy="112" rx="17" ry="21" fill="#7a4fe0"/><ellipse cx="270" cy="114" rx="17" ry="21" fill="#ff8a3c"/>' + R(150, 206, 100, 46, '#8a5a34', 5) + R(164, 176, 72, 32, '#fff', 6) + '<path d="M164 184q9 14 18 0t18 0 18 0 18 0v-4q0-4-4-4h-64q-4 0-4 4Z" fill="#ff7ab0"/>' + [180, 200, 220].map(x => R(x - 2, 160, 4, 16, '#1c9cea') + `<path d="M${x} 148q6 8 0 12q-6-4 0-12Z" fill="#ffb21f"/>`).join(''),
+    clinic: sky('#e3f6f3') + floor('#b9d9d6') + R(170, 44, 60, 60, '#fff', 10) + '<path d="M192 54H208V66H220V82H208V94H192V82H180V66H192Z" fill="#e6394a"/>' + R(128, 180, 144, 20, '#fff', 8) + R(128, 196, 144, 12, '#7fc8c0', 3) + R(138, 208, 6, 30, '#8f9aad') + R(256, 208, 6, 30, '#8f9aad') + R(134, 168, 44, 16, '#dff1ff', 7) + R(330, 60, 46, 60, '#fff', 4) + '<path d="M338 74H368M338 88H368M338 102H356" stroke="#8fb7c8" stroke-width="4"/>',
+    shoes: sky('#fbe7d2') + floor('#c08a5c') + [70, 122, 174].map((y, j) => R(110, y, 180, 7, '#a06a3c', 3) + [124, 170, 216, 260].map((x, i) => `<path d="M${x} ${y}v-15l9 2 8 7 9 2q4 1 4 4Z" fill="${['#e6394a', '#1c9cea', '#2fb457', '#7a4fe0', '#ffb21f', '#2b3147'][(i + j * 2) % 6]}"/>`).join('')).join('') + R(150, 214, 100, 20, '#e8743b', 9) + R(160, 232, 8, 18, '#5a4636') + R(232, 232, 8, 18, '#5a4636'),
+    hotel: sky('#f3e3f7') + floor('#a5564f') + R(128, 40, 144, 84, '#8a5a34', 5) + [0, 1, 2, 3, 4, 5, 6, 7].map(i => R(138 + i % 4 * 33, 48 + (i >> 2) * 38, 25, 30, '#c98f5c', 3) + `<circle cx="${150.500 + i % 4 * 33}" cy="${60 + (i >> 2) * 38}" r="4" fill="#ffd23f"/>` + R(149 + i % 4 * 33, 63 + (i >> 2) * 38, 3, 10, '#ffd23f')).join('') + R(104, 172, 192, 14, '#c98148', 5) + R(112, 184, 176, 66, '#7a4a2c', 5) + '<path d="M186 172Q186 158 200 158T214 172Z" fill="#ffd23f"/><circle cx="200" cy="156" r="3" fill="#a87300"/>',
+    library: sky('#f4e4c9') + floor('#8a5a34') + R(88, 30, 224, 186, '#a06a3c', 5) + [40, 100, 160].map((y, j) => R(98, y, 204, 48, '#6b3f22') + [...Array(12).keys()].map(i => R(101 + i * 16.500, y + 6 + (i * 7 + j * 5) % 11, 14, 42 - (i * 7 + j * 5) % 11, ['#e6394a', '#1c9cea', '#ffcf3a', '#2fb457', '#7a4fe0', '#fff'][(i * 5 + j) % 6], 1)).join('')).join(''),
+    beach: sky('#bfe9ff') + cloud(60, 66) + cloud(280, 80) + R(0, 128, 400, 92, '#2fa8d6') + '<path d="M0 214q25-14 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0V300H0Z" fill="#ffe0a0"/><path d="M200 116V236" stroke="#8a5a34" stroke-width="6"/><path d="M130 126Q140 72 200 70T270 126Q235 112 200 126 165 112 130 126Z" fill="#e6394a"/><path d="M176 119Q178 80 200 70 222 80 224 119 212 118 200 126 188 118 176 119Z" fill="#fff"/>',
+    market: sky('#cdeeff') + cloud(40, 60) + floor('#c9b28a') + R(116, 66, 7, 150, '#8a5a34') + R(277, 66, 7, 150, '#8a5a34') + '<path d="M100 40H300L312 82H88Z" fill="#2fb457"/><path d="M133 40H167L163 82H126ZM200 40H233L238 82H200ZM267 40H300L312 82H275Z" fill="#fff"/>' + R(104, 176, 192, 70, '#a86a2f', 5) + [122, 146, 170, 194, 218, 242, 266].map(x => `<circle cx="${x + 6}" cy="170" r="12" fill="#e6334a"/>`).join('') + [134, 158, 182, 206, 230, 254].map(x => `<circle cx="${x + 6}" cy="153" r="12" fill="#f04a5e"/>`).join(''),
+    cinema: sky('#3a2440') + floor('#5a1f2e') + R(90, 34, 220, 116, '#fff', 5) + R(98, 42, 204, 100, '#9ad8f5', 3) + '<path d="M98 142V118L150 82 190 116 230 92 302 134V142Z" fill="#5cb85a"/><circle cx="262" cy="68" r="12" fill="#ffd23f"/>' + [0, 1, 2, 3, 4, 5, 6].map(i => R(2 + i * 58, 176, 48, 50, '#c22a43', 12)).join('') + '<path d="M0 0H64Q60 100 24 190H0ZM400 0H336Q340 100 376 190H400Z" fill="#8e1b2f"/>',
+    snow: sky('#dcecf8') + '<path d="M0 216 90 120 160 200 240 110 340 216Z" fill="#b5cfe3"/><path d="M90 120 112 146 96 142 84 150 70 142ZM240 110 266 140 246 134 230 146 214 140Z" fill="#fff"/>' + [140, 262].map(x => R(x - 5, 200, 10, 20, '#8a5a34') + `<path d="M${x} 120 ${x + 32} 204H${x - 32}Z" fill="#3f8f6a"/><path d="M${x} 120 ${x + 14} 158 ${x + 4} 152 ${x - 4} 160 ${x - 14} 156Z" fill="#fff"/>`).join('') + floor('#f7fbff') + [...Array(24).keys()].map(i => `<circle cx="${(i * 71) % 400}" cy="${20 + (i * 53) % 190}" r="${3 + i % 3}" fill="#fff"/>`).join(''),
+    table: sky('#ffeccf') + floor('#d9a066') + R(40, 50, 92, 78, '#fff', 8) + R(47, 57, 78, 64, '#9ad8f5', 4) + R(83, 57, 6, 64, '#fff') + '<path d="M200 0V60" stroke="#5a4636" stroke-width="4"/><path d="M172 80Q174 58 200 58T228 80Z" fill="#7a4fe0"/>' + R(124, 178, 152, 14, '#a86a2f', 6) + R(136, 190, 10, 62, '#8a5426') + R(254, 190, 10, 62, '#8a5426') + '<g fill="none" stroke="#c98a00" stroke-width="5"><circle cx="186" cy="163" r="10"/><path d="M195 168 228 173M214 171V180M222 172V180"/></g><circle cx="186" cy="163" r="10" fill="none" stroke="#ffd23f" stroke-width="2.500"/>',
     morning: sky('#ffe2b0') + '<circle cx="200" cy="200" r="62" fill="#ffc233"/>' + cloud(60, 80) + cloud(280, 70) + tree(60) + tree(340) + floor('#8fd66e'),
   };
 })();
-// One line: [they say, you reply, what you hold, what they hold, other replies that could also fit (never offered), another place].
+// One line: [they say, you reply, what you hold, what they hold, another place, what you hold in the other hand].
 // Numbers are phrases, counted from 0. The player always gives the reply.
 const CHATS = [
-  { at: 'cafe', say: [[16, 17, 'coffee', '', [28, 19, 8, 9, 40, 21, 38]], [18, 19, 'price', 'coffee', [17, 15, 38]], [8, 9, '', 'coffee', [28, 17, 40, 6, 8, 43]]] },
-  { at: 'station', say: [[22, 23, 'clock', '', [43]], [24, 17, 'ticket', '', [28, 19, 21, 9, 40, 8, 38]], [8, 9, '', 'ticket', [28, 17, 40, 6, 8, 43]]] },
-  { at: 'morning', say: [[1, 1, '', '', [3, 6, 8, 9, 43, 28]], [2, 3, '', '', [8, 9, 15]], [4, 5, 'badge', '', [6]]] },
-  { at: 'street', say: [[5, 6, '', 'badge', [5, 8, 1, 9, 43, 28]], [12, 13, 'canada', '', [21, 15, 26]], [14, 15, 'abc', '', [28, 42]]] },
-  { at: 'street', say: [[27, 28, '', 'boxes', [15, 17, 40, 35, 9]], [20, 21, 'toilet', '', [35, 28, 17, 26]], [8, 9, '', '', [28, 17, 40, 6, 8, 43]]] },
-  { at: 'home', say: [[29, 17, 'sandwich', '', [28, 38, 40, 42, 21, 15, 9]], [30, 8, 'pan', 'sandwich', [9, 28, 6, 38, 17, 15, 3]], [7, 43, '', '', [8, 6, 9, 28, 3, 40], 'night']] },
-  { at: 'rain', say: [[2, 3, '', '', [8, 9, 15]], [31, 32, 'umbrella', '', [38]], [25, 26, 'suitcase', '', [42, 21, 35]]] },
-  { at: 'street', hard: 1, say: [[14, 15, 'abc', '', [28, 42]], [34, 35, 'map', '', [21, 28, 26]], [8, 9, '', 'map', [28, 17, 40, 6, 8, 43]]] },
-  { at: 'diner', hard: 1, say: [[36, 28, 'calendar', 'phone', [17, 40, 43, 23, 21, 19, 8, 15, 9]], [37, 38, 'fish', '', [17, 42, 28, 19]], [30, 8, 'pan', 'plate', [9, 28, 6, 38, 17, 15, 3]]] },
-  { at: 'home', hard: 1, say: [[2, 3, '', '', [8, 9, 15]], [41, 42, 'book', '', [26, 38], '', 'pan'], [7, 43, '', '', [8, 6, 9, 28, 3, 40], 'night']] },
-  { at: 'station', hard: 1, say: [[2, 3, 'phone', 'phone', [8, 9, 15]], [39, 40, 'phone', 'phone', [43, 28, 17, 23, 26]], [8, 9, 'phone', 'phone', [28, 17, 40, 6, 8, 43]]] },
+  { at: 'cafe', say: [[16, 17, 'coffee', ''], [18, 19, 'price', 'coffee'], [8, 9, '', 'coffee']] },
+  { at: 'station', say: [[22, 23, 'clock', ''], [24, 17, 'ticket', ''], [8, 9, '', 'ticket']] },
+  { at: 'morning', say: [[1, 1, '', ''], [2, 3, '', ''], [4, 5, 'badge', '']] },
+  { at: 'street', say: [[5, 6, '', 'badge'], [12, 13, 'canada', ''], [14, 15, 'abc', '']] },
+  { at: 'street', say: [[27, 28, '', 'boxes'], [20, 21, 'toilet', ''], [8, 9, '', '']] },
+  { at: 'home', say: [[29, 17, 'sandwich', ''], [30, 8, 'pan', 'sandwich'], [7, 43, '', '', 'night']] },
+  { at: 'rain', say: [[2, 3, '', ''], [31, 32, 'umbrella', ''], [25, 26, 'suitcase', '']] },
+  { at: 'park', say: [[1, 1, '', ''], [52, 53, 'dog', ''], [75, 76, 'ball', '']] },
+  { at: 'party', say: [[54, 8, '', 'gift'], [71, 72, 'photo', ''], [7, 43, '', '', 'night']] },
+  { at: 'clinic', say: [[55, 56, 'ache', ''], [4, 5, 'badge', 'notepad'], [8, 9, '', 'notepad']] },
+  { at: 'shoes', say: [[57, 58, 'shoe', 'shoebox'], [8, 9, '', 'shoebox']] },
+  { at: 'hotel', say: [[59, 60, 'nights', 'key'], [77, 17, 'passport', 'key'], [4, 5, 'badge', 'key']] },
+  { at: 'library', say: [[61, 62, 'lionbook', ''], [69, 70, '', 'umbrella'], [8, 9, '', 'lionbook']] },
+  { at: 'beach', say: [[2, 3, '', 'ring'], [63, 64, 'coldsea', 'ring']] },
+  { at: 'market', say: [[65, 66, 'three', 'apple'], [18, 19, 'price', 'apple'], [8, 9, '', 'apple']] },
+  { at: 'diner', say: [[67, 68, 'soup', 'notepad'], [8, 9, '', 'notepad']] },
+  { at: 'cinema', say: [[80, 81, 'movie', ''], [84, 85, 'taken', '']] },
+  { at: 'snow', say: [[82, 83, 'coat', ''], [25, 26, 'suitcase', '']] },
+  { at: 'table', say: [[78, 79, '', ''], [71, 72, 'photo', '', 'home']] },
+  { at: 'street', say: [[5, 6, '', 'badge'], [73, 74, 'teach', '']] },
+  { at: 'street', hard: 1, say: [[14, 15, 'abc', ''], [34, 35, 'map', ''], [25, 26, 'suitcase', ''], [8, 9, '', 'map']] },
+  { at: 'diner', hard: 1, say: [[36, 28, 'calendar', 'phone'], [37, 38, 'fish', ''], [30, 8, 'pan', 'plate'], [7, 43, '', '', 'night']] },
+  { at: 'home', hard: 1, say: [[2, 3, '', ''], [71, 72, 'photo', ''], [41, 42, 'book', '', '', 'pan'], [7, 43, '', '', 'night']] },
+  { at: 'station', hard: 1, say: [[2, 3, 'phone', 'phone'], [39, 40, 'phone', 'phone'], [80, 81, 'movie', '', 'cinema'], [84, 85, 'taken', '', 'cinema']] },
+  { at: 'hotel', hard: 1, say: [[59, 60, 'nights', 'key'], [77, 17, 'passport', 'key'], [73, 74, 'teach', 'key'], [8, 9, '', 'passport']] },
+  { at: 'library', hard: 1, say: [[61, 62, 'lionbook', ''], [73, 74, 'teach', ''], [41, 42, 'book', '', '', 'pan'], [69, 70, '', 'umbrella']] },
+  { at: 'snow', hard: 1, say: [[31, 32, 'umbrella', '', 'rain'], [82, 83, 'coat', ''], [78, 79, '', '', 'table'], [8, 9, '', 'key', 'table']] },
+  { at: 'park', hard: 1, say: [[52, 53, 'dog', ''], [75, 76, 'ball', ''], [63, 64, 'coldsea', 'ring', 'beach'], [55, 56, 'ache', '', 'clinic']] },
 ];
+// Replies that could also make sense after a phrase, so they are never offered as a wrong answer.
+const YES_NO = [15, 28, 60, 62, 64, 68, 70, 76, 85];
+const ALSO = {
+  1: [3, 6, 8, 9, 43, 28], 2: [8, 9, 15, 56], 4: [6, 53, 72, 74], 5: [5, 8, 1, 9, 43, 28], 7: [8, 6, 9, 28, 3, 40, 76], 8: [28, 17, 40, 6, 43, 70, 3], 12: [21, 15, 26], 14: [42, ...YES_NO], 16: [28, 19, 8, 9, 40, 21, 38, 66], 18: [17, 15, 38, 66],
+  20: [35, 28, 17, 26, 79], 22: [43, 81], 24: [28, 19, 21, 9, 40, 8, 38, 66, 81], 25: [42, 21, 35], 27: [17, 40, 35, 9, ...YES_NO], 29: [28, 38, 40, 42, 21, 15, 9, 66, 68], 30: [9, 28, 6, 38, 17, 15, 3, 70, 68], 31: [38, 64, 83], 34: [21, 28, 26, 79],
+  36: [17, 40, 43, 23, 21, 19, 8, 9, 66, 81, ...YES_NO], 37: [17, 42, 28, 19, 68, 81], 39: [43, 28, 17, 23, 26, 83, 81], 41: [26, 38, 74, 76],
+  52: [5, 72], 54: [9, 6, 28, 3, 40, 70, 17, 43], 55: [3, 40, 28, 32, 58, 64, 83, 85, 8], 57: [66, 28, 60, 17], 59: [3, 17, 66, ...YES_NO], 61: [17, 66, 21, ...YES_NO], 63: [3, 32, 42, 43, 40, ...YES_NO], 65: [19, 17, 58, ...YES_NO], 67: [17, 38, 66, 3, ...YES_NO], 69: [3, 8, 9, 17, 21, ...YES_NO],
+  71: [5, 53, 74, 21], 73: [42, 13, 28, 76, 26], 75: [42, 3, 43, ...YES_NO], 77: [8, 9, 21, 40, 6, 66, ...YES_NO], 78: [21, 40, 28, 83, 35, 9, 17, 58], 80: [23, 32, 76, 43], 82: [32, 17, 40, 28, 64, 9, 3, 15, 8], 84: [3, 9, 17, 66, 21, ...YES_NO],
+};
+// How hard the phrases of the conversations are, from phrase 52 on.
+const PHRASE_LEVELS = [2, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 2, 2, 1, 1, 3, 3, 1, 1, 1, 1, 3, 1, 2, 2, 3, 3, 3, 3, 3, 2, 2, 3, 3];
 const REPLIES = [...new Set(CHATS.flatMap(c => c.say.map(x => x[1])))];
 // Spanish as it is spoken in the Americas, used on the North and South America pins.
 const REGION = { es: { conts: ['na', 'sa'], voice: ['es-MX', 'es-US'], w: { coche: 'carro', gafas: 'lentes', bolso: 'bolsa' }, p: [['billete', 'boleto'], ['Sigue recto', 'Sigue derecho']] } };

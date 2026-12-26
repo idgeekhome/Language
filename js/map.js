@@ -1,24 +1,27 @@
-// The living world map: camera, clouds, animals, weather and pins. Map units are 1900 x 1250.
+// The living world map: camera, clouds, landmarks, weather and pins. Map units are 1900 x 1250.
 'use strict';
 const MAP = { w: 1900, h: 1250 };
 // name: [x1, y1, x2, y2, movement, where it lives]
 const SPRITES = {
-  bear: [262, 240, 347, 366, 'sway'], moose: [140, 363, 242, 492, 'nod'], raccoon: [332, 346, 414, 402, 'hop'], polar: [622, 178, 708, 312, 'sway'], toucan: [540, 744, 612, 820, 'nod'], frog: [426, 944, 479, 1008, 'hop'],
-  lion: [731, 588, 840, 710, 'breathe'], zebra: [838, 580, 920, 696, 'nod'], gorilla: [902, 640, 994, 756, 'breathe'], giraffe: [1009, 650, 1072, 790, 'sway'], elephant: [931, 879, 1019, 975, 'breathe'], tiger: [1118, 498, 1202, 588, 'breathe'],
-  camel: [1038, 564, 1146, 668, 'nod'], panda: [1406, 456, 1484, 584, 'sway'], koala: [1474, 875, 1530, 968, 'sway'], kangaroo: [1609, 885, 1659, 985, 'hop'],
-  narwhal: [226, 84, 344, 148, 'swim'], orca: [428, 72, 522, 142, 'dive'], seals: [466, 154, 600, 218, 'swim'], sailboat: [584, 418, 692, 512, 'sail'], dolphin: [466, 584, 538, 686, 'leap'], whale: [722, 848, 872, 944, 'swim'],
-  ship: [542, 984, 724, 1098, 'sail'], ship2: [1128, 1034, 1296, 1112, 'sail'], gull: [1198, 916, 1322, 964, 'glide'], fish: [1682, 406, 1746, 444, 'dart'], fish2: [1720, 464, 1800, 514, 'dart'], shark: [1502, 1068, 1562, 1122, 'prowl'],
+  rockies: [254, 268, 354, 345, 'still'], goldengate: [136, 408, 246, 474, 'still'], niagara: [332, 342, 412, 400, 'still'], glacier: [618, 220, 712, 306, 'still'], cntower: [486, 312, 528, 380, 'still'], chichen: [204, 586, 268, 629, 'still'],
+  angel: [542, 740, 610, 820, 'still'], machu: [418, 948, 486, 999, 'still'], moai: [296, 972, 336, 1028, 'still'], andes: [408, 1014, 484, 1071, 'still'], windmill: [782, 446, 822, 495, 'still'], colosseum: [870, 462, 932, 500, 'still'],
+  baobab: [734, 600, 838, 704, 'still'], mosque: [840, 610, 920, 690, 'still'], acacia: [902, 660, 994, 744, 'still'], kili: [996, 730, 1084, 787, 'still'], tablemt: [931, 912, 1019, 971, 'still'],
+  himalaya: [1108, 518, 1208, 591, 'still'], burj: [1060, 566, 1124, 658, 'still'], pagoda: [1408, 470, 1482, 577, 'still'], yurt: [1372, 330, 1430, 371, 'still'], angkor: [1326, 528, 1394, 573, 'still'], fuji: [1614, 483, 1686, 530, 'still'],
+  uluru: [1470, 920, 1534, 949, 'still'], opera: [1606, 928, 1660, 964, 'still'],
+  iceberg: [226, 84, 330, 150, 'float'], iceberg2: [428, 86, 500, 132, 'float'], iceberg3: [70, 176, 150, 227, 'float'], sailboat: [584, 418, 692, 512, 'sail'], isle: [462, 596, 542, 668, 'still'], lighthouse: [752, 856, 852, 947, 'still'],
+  ship: [542, 984, 724, 1098, 'sail'], ship2: [1128, 1034, 1296, 1112, 'sail'], atoll: [1198, 912, 1318, 968, 'still'], seastack: [1690, 396, 1742, 442, 'still'], volcisle: [1722, 452, 1802, 518, 'still'], buoy: [1510, 1070, 1554, 1117, 'float'],
   plane: [1424, 156, 1602, 252, 'fly'], plane2: [664, 1108, 836, 1164, 'fly2'],
 };
-// The same sea animals again, in the open water above and below the map on tall screens.
-const MORE = [['whale', 260, -190], ['fish2', 1320, -120], ['ship2', 820, -330], ['dolphin', 1560, -300], ['orca', 420, -480], ['narwhal', 1150, -560], ['gull', 660, -80], ['seals', 1480, 1290], ['fish', 380, 1290], ['dolphin', 860, 1390], ['sailboat', 1220, 1480], ['whale', 360, 1530], ['shark', 1620, 1580], ['orca', 900, 1700], ['fish2', 240, 1760], ['ship', 1380, 1800], ['sailboat', 420, -760], ['whale', 1500, -820], ['fish', 900, -900]];
+const LOOKS = { iceberg2: 'iceberg', iceberg3: 'iceberg' }; // drawn like another one
+// More islands, ice and boats in the open water above and below the map on tall screens.
+const MORE = [['volcisle', 260, -190], ['isle', 1320, -120], ['ship2', 820, -330], ['iceberg', 1560, -300], ['iceberg2', 420, -480], ['iceberg3', 1150, -560], ['seastack', 660, -80], ['isle', 1480, 1290], ['buoy', 380, 1290], ['atoll', 860, 1390], ['sailboat', 1220, 1480], ['volcisle', 360, 1530], ['lighthouse', 1620, 1580], ['isle', 900, 1700], ['seastack', 240, 1760], ['ship', 1380, 1800], ['sailboat', 420, -760], ['iceberg', 1500, -820], ['buoy', 900, -900]];
 // Where to look when a continent is chosen, and where its name goes.
 const CONTS = {
   na: { box: [70, 225, 780, 725], at: [300, 420] }, sa: { box: [335, 690, 620, 1155], at: [480, 865] }, eu: { box: [760, 265, 1115, 530], at: [935, 428] },
   af: { box: [715, 520, 1120, 1020], at: [945, 790] }, as: { box: [980, 235, 1690, 855], at: [1300, 506] }, au: { box: [1450, 790, 1810, 1100], at: [1588, 965] },
 };
 // Where each language can be learned: only on continents where it is widely spoken.
-// Every pin stands on plain land: clear of the animals and landmarks (SPRITES here, SCENERY in art.js).
+// Every pin stands on plain land: clear of the landmarks (SPRITES here, SCENERY in art.js).
 // The first continent is the best fit. continent -> [x, y, stars], placed inside countries that speak it.
 const PINS = {
   en: { na: [[128, 362, 1], [262, 395, 2], [205, 510, 3], [369, 462, 4]], eu: [[802, 394, 1], [796, 376, 2], [778, 402, 3], [800, 414, 4]], au: [[1500, 985, 1], [1598, 1015, 2], [1668, 935, 3], [1728, 1078, 4]], af: [[945, 993, 1], [1045, 830, 2], [862, 716, 3], [985, 871, 4]], as: [[1258, 668, 1], [1553, 723, 2], [1224, 575, 3], [1535, 655, 4]] },
@@ -43,12 +46,23 @@ const PINS = {
   ha: { af: [[850, 706, 1], [885, 706, 2], [867, 715, 3], [884, 725, 4]] },
 };
 
+// Where the golden pin of the endless mode stands, for every language and continent.
+const GOLD_PINS = {
+  en: { na: [252, 454], eu: [809, 432], au: [1649, 996], af: [950, 864], as: [1442, 664] }, zh: { as: [1385, 512], au: [1586, 1012] }, hi: { as: [1310, 638] }, es: { sa: [447, 935], eu: [802, 508], na: [313, 637] },
+  ar: { as: [1054, 606], af: [940, 633], au: [1595, 1001] }, fr: { eu: [807, 442], na: [440, 436], af: [845, 737] }, bn: { as: [1328, 608] }, pt: { sa: [473, 868], eu: [797, 504], af: [989, 876] }, id: { as: [1553, 840] }, ur: { as: [1241, 556] },
+  ru: { eu: [944, 340], as: [1366, 342] }, de: { eu: [899, 432] }, ja: { as: [1586, 502] }, pcm: { af: [836, 724] }, arz: { af: [991, 600] }, mr: { as: [1258, 656] }, vi: { as: [1409, 664], au: [1647, 993] }, te: { as: [1259, 668] }, sw: { af: [1022, 824] }, ha: { af: [845, 720] },
+};
+
+// How hard the levels on the map are, and what they pay. Harder ones only pay when every bonus goal is met.
+const DIFF = { easy: { nm: 'dEasy', stars: [1, 2, 3, 4], xp: 1, coin: 3 }, hard: { nm: 'dHard', stars: [3, 4, 5], xp: 1.5, coin: 8, all: 1 }, insane: { nm: 'dInsane', stars: [4, 5, 6], xp: 2.5, coin: 20, all: 1 } };
+const endlessOpen = l => !!(S && S.prog[l] && S.prog[l].s && S.prog[l].s.star.slice(3).some(n => n > 0));
+
 /* ---------- Clouds ---------- */
 // A bank of cloud whose fluffy side is its top edge. Sides and ceiling reuse it, turned round.
-function cloudBank(seed, h = 300) {
-  const r = seeded(seed), puff = (y, lo, hi) => { let s = '', x = -60; while (x < 1260) { const q = lo + r() * (hi - lo); s += `<circle cx="${x | 0}" cy="${(y + r() * 26) | 0}" r="${q | 0}"/>`; x += q * 1.05; } return s; };
-  let marks = ''; for (let i = 0; i < 9; i++) { const x = 40 + i * 138 + r() * 50, y = 120 + r() * (h - 170), q = 26 + r() * 30; marks += `<path d="M${x | 0} ${y | 0}q${q | 0} ${-q | 0} ${(q * 2) | 0} ${(q * .2) | 0}q${-q | 0} ${(-q * .45) | 0} ${(-q * 2) | 0} ${(-q * .2) | 0}z"/>`; }
-  return `<svg viewBox="0 0 1200 ${h}" preserveAspectRatio="xMidYMin slice"><g class="cb"><g>${puff(74, 46, 72)}</g><rect y="84" width="1200" height="${h}"/></g><g class="cf"><g>${puff(112, 44, 76)}</g><rect y="124" width="1200" height="${h}"/></g><g class="cb">${marks}</g></svg>`;
+function cloudBank(seed, h = 300, w = 1200) {
+  const r = seeded(seed), puff = (y, lo, hi) => { let s = '', x = -60; while (x < w + 60) { const q = lo + r() * (hi - lo); s += `<circle cx="${x | 0}" cy="${(y + r() * 26) | 0}" r="${q | 0}"/>`; x += q * 1.05; } return s; };
+  let marks = ''; for (let i = 0, n = Math.round(9 * w / 1200 * Math.max(1, h / 420)); i < n; i++) { const x = (40 + i * 138) % w + r() * 50, y = 120 + r() * (h - 170), q = 26 + r() * 30; marks += `<path d="M${x | 0} ${y | 0}q${q | 0} ${-q | 0} ${(q * 2) | 0} ${(q * .2) | 0}q${-q | 0} ${(-q * .45) | 0} ${(-q * 2) | 0} ${(-q * .2) | 0}z"/>`; }
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMin slice"><g class="cb"><g>${puff(74, 46, 72)}</g><rect y="84" width="${w}" height="${h}"/></g><g class="cf"><g>${puff(112, 44, 76)}</g><rect y="124" width="${w}" height="${h}"/></g><g class="cb">${marks}</g></svg>`;
 }
 // A wooden sign hanging from two strings, used for the buttons on the map and in levels.
 function woodSign(w, h) {
@@ -62,40 +76,55 @@ function woodSign(w, h) {
 const World = {
   cam: { x: 950, y: 690, z: .2 }, mode: 'world', cont: null, busy: false, raf: 0,
   build() {
-    const img = (n, x, y, w, h, mv, i) => `<button class="spr m-${mv}" data-spr="${n}" tabindex="-1" aria-hidden="true" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--d:${(-i * 1.37 % 9).toFixed(2)}s;--t:${(3 + i * .73 % 2.5).toFixed(2)}s">${artSvg(n)}</button>`;
+    const img = (n, x, y, w, h, mv, i) => `<button class="spr m-${mv}${n.startsWith('plane') ? ' plane veiled' : ''}" data-spr="${n}" tabindex="-1" aria-hidden="true" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--d:${(-i * 1.37 % 9).toFixed(2)}s;--t:${(3 + i * .73 % 2.5).toFixed(2)}s">${artSvg(LOOKS[n] || n)}</button>`;
     let i = 0, h = '';
     const r = seeded('sea'); for (let k = 0; k < 90; k++) h += `<i class="wave" style="left:${(r() * 2100 - 100) | 0}px;top:${(r() * 2900 - 900) | 0}px;--d:${(-r() * 6).toFixed(1)}s"></i>`;
-    const seaTypes = new Set(['swim', 'dive', 'sail', 'leap', 'glide', 'dart', 'prowl']);
+    const atSea = new Set(['iceberg', 'iceberg2', 'iceberg3', 'sailboat', 'isle', 'lighthouse', 'moai', 'ship', 'ship2', 'atoll', 'seastack', 'volcisle', 'buoy']);
     for (const [n, x, y] of MORE) { const s = SPRITES[n]; h += img(n, x, y, s[2] - s[0], s[3] - s[1], s[4], i++); }
-    for (const n in SPRITES) if (seaTypes.has(SPRITES[n][4])) { const s = SPRITES[n]; h += img(n, s[0], s[1], s[2] - s[0], s[3] - s[1], s[4], i++); }
+    for (const n in SPRITES) if (atSea.has(n)) { const s = SPRITES[n]; h += img(n, s[0], s[1], s[2] - s[0], s[3] - s[1], s[4], i++); }
     h += landArt();
-    for (const n in SPRITES) if (!seaTypes.has(SPRITES[n][4]) && !SPRITES[n][4].startsWith('fly')) { const s = SPRITES[n]; h += img(n, s[0], s[1], s[2] - s[0], s[3] - s[1], s[4], i++); }
+    for (const n in SPRITES) if (!atSea.has(n) && !SPRITES[n][4].startsWith('fly')) { const s = SPRITES[n]; h += img(n, s[0], s[1], s[2] - s[0], s[3] - s[1], s[4], i++); }
     h += [['arctic', 985, 190, 0], ['atlantic', 635, 720, 62], ['pacific', 1735, 690, 62], ['pacific', 205, 800, 62], ['indian', 1290, 880, 14]].map(([k, x, y, a]) => `<span class="ocean" data-t="${k}" style="left:${x}px;top:${y}px;--a:${a}deg"></span>`).join('');
     h += Object.entries(CONTS).map(([k, c]) => `<button class="clabel" data-cont="${k}" data-t="${k}" style="left:${c.at[0]}px;top:${c.at[1]}px"></button>`).join('');
-    h += '<div id="ring">' + ['top', 'bottom', 'left', 'right'].map(p => `<div class="wbank ${p}"><div class="drift">${cloudBank('ring' + p, 420)}</div></div>`).join('') + '</div><div id="pins"></div>';
-    for (const n of ['plane', 'plane2']) { const s = SPRITES[n]; h += img(n, 0, 0, s[2] - s[0], s[3] - s[1], s[4], i++); }
+    for (const n of ['plane', 'plane2']) { const s = SPRITES[n]; h += img(n, 0, 0, s[2] - s[0], s[3] - s[1], s[4], i++); } // below the clouds
+    const banks = (id, bh, bw) => `<div id="${id}">` + ['top', 'bottom', 'left', 'right'].map(p => `<div class="wbank ${p}"><div class="drift">${cloudBank(id + p, bh, bw)}</div></div>`).join('') + '</div>'; h += banks('ring', 420) + banks('near', 1400, 3000) + '<div id="pins"></div>';
     $('#world').innerHTML = h;
-    $('#clouds').innerHTML = ['bottom', 'top', 'left', 'right'].map((p, i) => `<div class="bank ${p}"><div class="drift">${cloudBank(p + 3, 420)}</div></div>`).join('') + '<svg id="bolt" viewBox="0 0 120 400" aria-hidden="true"><path d="M70 0 30 150H64L20 280H58L40 400 104 220H68L108 100H74L96 0Z"/></svg>';
-    this.ring(); this.texts(); this.events(); addEventListener('resize', () => { this.ring(); if (!this.busy) this.jump(this.frame()); });
+    $('#clouds').innerHTML = '<svg id="bolt" viewBox="0 0 120 400" aria-hidden="true"><path d="M70 0 30 150H64L20 280H58L40 400 104 220H68L108 100H74L96 0Z"/></svg>';
+    this.ring(); this.texts(); this.events(); addEventListener('resize', () => { this.ring(); if (this.mode === 'cont') this.nearRing(); if (!this.busy) this.jump(this.frame()); });
     this.jump(this.frame());
   },
   // Clouds around the edge of the world. They are part of the map, so they move and zoom with it.
   ring() {
     const f = this.home(), vw = innerWidth / f.z, vh = innerHeight / f.z, L = f.x - vw / 2, T = f.y - vh / 2, m = Math.min(vw, vh) * .5;
     const e = this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95), t: Math.min(10, T + vh * .08), b: Math.max(1330, T + vh * .88), m }, D = m + 420, w = e.r - e.l + 2 * m, h = e.b - e.t + 2 * m;
-    const put = (p, x, y, len, rot) => { $('#ring .' + p).style.cssText = `left:${x}px;top:${y}px;width:${len}px;height:${D}px;transform:rotate(${rot}deg)`; };
+    this.banks('ring', e, D, w, h);
+    const st = $('#world').style; st.setProperty('--fx0', e.l - 420 + 'px'); st.setProperty('--fx1', e.r + 420 + 'px'); // planes come from behind the clouds and leave behind them
+  },
+  // The clouds around the part of the map where a language is learned. They belong to that spot, so they move and zoom with the map too.
+  nearRing() {
+    const f = this.frame(), vw = innerWidth / f.z, vh = innerHeight / f.z, m = Math.max(vw, vh) * 1.05, tall = vh > vw;
+    const e = this.clear = { l: f.x - vw * (tall ? .47 : .425), r: f.x + vw * (tall ? .47 : .425), t: f.y - vh * .36, b: f.y + vh * .33, m };
+    this.banks('near', e, m, e.r - e.l + 2 * m, e.b - e.t + 2 * m);
+  },
+  banks(id, e, D, w, h) {
+    const put = (p, x, y, len, rot) => { $(`#${id} .${p}`).style.cssText = `left:${x}px;top:${y}px;width:${len}px;height:${D}px;transform:rotate(${rot}deg)`; }, m = e.m;
     put('top', e.r + m, e.t, w, 180); put('bottom', e.l - m, e.b, w, 0); put('left', e.l, e.t - m, h, 90); put('right', e.r, e.b + m, h, -90);
+  },
+  // Planes fade away as they fly into a cloud and appear again on the other side.
+  planes() {
+    const e = this.mode === 'cont' ? this.clear : this.edge, c = this.cam, z = $('#world').getBoundingClientRect(); if (!e || !animOn()) return $$('#world .plane').forEach(p => p.classList.remove('veiled'));
+    for (const p of $$('#world .plane')) { const q = p.getBoundingClientRect(), x = (q.left + q.width / 2 - z.left) / c.z, y = (q.top + q.height / 2 - z.top) / c.z, k = 70; p.classList.toggle('veiled', !p.classList.contains('hot') && (x < e.l + k || x > e.r - k || y < e.t + k / 2 || y > e.b - k / 2)); }
   },
   // Keeps the camera where there is something to see: the map and a good stretch of the clouds around it.
   limit(c) {
     const f = this.frame(), W = innerWidth, H = innerHeight;
-    if (this.mode === 'cont') { const z = clamp(c.z, f.z * .7, f.z * 2.5), rx = W * .75 / f.z, ry = H * .6 / f.z; return { z, x: clamp(c.x, f.x - rx, f.x + rx), y: clamp(c.y, f.y - ry, f.y + ry) }; }
+    if (this.mode === 'cont') { const z = clamp(c.z, f.z * .8, f.z * 2.5), rx = W * .24 / f.z, ry = H * .24 / f.z; return { z, x: clamp(c.x, f.x - rx, f.x + rx), y: clamp(c.y, f.y - ry, f.y + ry) }; }
     const z = clamp(c.z, f.z, f.z * 7), e = this.edge, fit = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
     return { z, x: fit(c.x, e.l - e.m + W / 2 / z, e.r + e.m - W / 2 / z), y: fit(c.y, e.t - e.m + H / 2 / z, e.b + e.m - H / 2 / z) };
   },
   // Zoom while the point under the pointer stays where it is.
   zoom(k, x, y) { const c = this.cam, px = (x - innerWidth / 2) / c.z + c.x, py = (y - innerHeight / 2) / c.z + c.y, z = this.limit({ ...c, z: c.z * k }).z; this.jump(this.limit({ z, x: px - (x - innerWidth / 2) / z, y: py - (y - innerHeight / 2) / z })); },
-  texts() { $$('#world [data-t]').forEach(e => e.textContent = t(e.dataset.t)); if ($('#langBtn .cl-text')) { this.langButton(); $('#boardBtn .cl-text').textContent = t('board'); $('#backBtn').setAttribute('aria-label', t('map')); } },
+  texts() { $$('#world [data-t]').forEach(e => e.textContent = t(e.dataset.t)); if ($('#langBtn .cl-text')) { this.langButton(); $('#boardBtn .cl-text').textContent = t('board'); this.diffButton(); $('#backBtn').setAttribute('aria-label', t('map')); } },
   apply() {
     const c = this.cam, W = innerWidth, H = innerHeight, w = $('#world');
     w.style.transform = `translate3d(${W / 2 - c.x * c.z}px,${H / 2 - c.y * c.z}px,0) scale(${c.z})`; w.style.setProperty('--iz', 1 / c.z);
@@ -126,8 +155,13 @@ const World = {
   },
   // The chosen language, if it is widely spoken on this continent.
   lang() { const l = S && S.learn && S.learn.lang; return l && this.cont && PINS[l] && PINS[l][this.cont] ? l : null; },
-  pins() { const l = this.lang(); return l && this.cont ? PINS[l][this.cont] : []; },
-  clouds(m) { $('#clouds').className = m; },
+  // How hard the levels are depends on the difficulty that was picked. A golden pin with the endless mode joins them once a hard level is done.
+  pins() {
+    const l = this.lang(); if (!l) return []; const d = DIFF[S.set.level].stars, p = d.map((s, i) => [...PINS[l][this.cont][i].slice(0, 2), s]);
+    return endlessOpen(l) ? [...p, [...GOLD_PINS[l][this.cont], 0]] : p;
+  },
+  clouds(m) { const on = m === 'close'; if (on) this.nearRing(); $('#near').classList.toggle('on', on); },
+  diffButton() { const b = $('#diffBtn'), k = S ? S.set.level : 'easy'; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
   async toWorld(quiet) {
     if (this.busy) return; this.mode = 'world'; this.cont = null; document.body.dataset.view = 'world'; $('#pins').innerHTML = ''; this.langButton(); if (!quiet) Sound.play('down');
     this.clouds('hide'); await this.fly(this.frame());
@@ -135,11 +169,11 @@ const World = {
   // Flies to a continent to learn one of its languages. Without a continent, the one that fits the language best (listed first in PINS).
   async choose(code, k = Object.keys(PINS[code])[0]) {
     if (this.busy) return; Sound.play('whoosh'); S.learn = { lang: code }; save(); this.mode = 'cont'; this.cont = k; document.body.dataset.view = 'cont'; $('#pins').innerHTML = '';
-    this.langButton(); this.clouds('close'); await Promise.all([loadLang(code).catch(() => { }), this.fly(this.frame())]); this.dropPins();
+    this.langButton(); if ($('#near.on')) { this.clouds('hide'); await wait(280); } this.clouds('close'); await Promise.all([loadLang(code).catch(() => { }), this.fly(this.frame())]); this.dropPins();
   },
   langButton() { const l = this.lang(); $('#langBtn .cl-text').textContent = l ? langName(l) : t('pickLang'); },
   dropPins() {
-    $('#pins').innerHTML = this.pins().map(([x, y, s], i) => `<div class="pinwrap" style="left:${x}px;top:${y}px;z-index:${y | 0}"><button class="pin" data-pin="${i}" style="--i:${i}" aria-label="${esc(langName(S.learn.lang))} ${s}★"><svg viewBox="0 0 48 64"><ellipse cx="24" cy="61" rx="10" ry="3" fill="#000" opacity=".25"/><path d="M24 2C11 2 2 12 2 24 2 38 24 60 24 60S46 38 46 24C46 12 37 2 24 2Z" fill="#e8112d" stroke="#1d2340" stroke-width="3"/><circle cx="24" cy="23" r="10" fill="#fff" stroke="#1d2340" stroke-width="3"/></svg><span class="pstars">${'★'.repeat(s)}</span></button></div>`).join('');
+    $('#pins').innerHTML = this.pins().map(([x, y, s], i) => `<div class="pinwrap" style="left:${x}px;top:${y}px;z-index:${y | 0}"><button class="pin ${s ? '' : 'golden'}" data-pin="${i}" style="--i:${i}" aria-label="${esc(langName(S.learn.lang))} ${s ? s + '★' : esc(t('endless'))}"><svg viewBox="0 0 48 64"><ellipse cx="24" cy="61" rx="10" ry="3" fill="#000" opacity=".25"/><path d="M24 2C11 2 2 12 2 24 2 38 24 60 24 60S46 38 46 24C46 12 37 2 24 2Z" fill="${s ? '#e8112d' : '#ffc21f'}" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<path d="M8 20C9 12 15 7 21 6" fill="none" stroke="#fff6c2" stroke-width="4" stroke-linecap="round"/>'}<circle cx="24" cy="23" r="${s ? 10 : 12}" fill="#fff" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<text x="24" y="31" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#a86c00">?</text>'}</svg><span class="pstars">${s ? '★'.repeat(s) : '?'}</span></button></div>`).join('');
     this.room(); this.pins().forEach((_, i) => setTimeout(() => Sound.play('pin'), animOn() ? 180 + i * 160 : 0));
   },
   // Pins keep their size on screen while the map shrinks on small phones, so a drawing that would end up behind one steps aside.
@@ -186,7 +220,7 @@ const World = {
     const s = Math.ceil(left / 1000); $('.clock b', hot).textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); $('.clock', hot).classList.toggle('low', s < 60);
   },
   pet(b) {
-    const boat = /ship|boat|plane/.test(b.dataset.spr); Sound.play(boat ? 'pop' : 'animal', b.dataset.spr.length % 5); const im = $('svg', b); im.classList.remove('poke'); void im.offsetWidth; im.classList.add('poke');
+    const boat = /ship|boat|plane/.test(b.dataset.spr); Sound.play('pop'); const im = $('svg', b); im.classList.remove('poke'); void im.offsetWidth; im.classList.add('poke');
     if (!boat) { S.st.pets++; save(); checkAch(); }
   },
   ripple(x, y) { Sound.play('splash'); const r = document.createElement('i'); r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px'; $('#map').append(r); setTimeout(() => r.remove(), 900); },
@@ -202,4 +236,5 @@ const World = {
 };
 // Every 3 minutes there is a 1 in 10 chance of weather: lightning in dark mode, a rain shower in light mode.
 setInterval(() => { if (S && document.body.dataset.view && !document.hidden && (S.set.dark ? S.set.boltDark : S.set.rain) && Math.random() < .1) S.set.dark ? World.strike() : World.rain(); }, 180000);
-setInterval(() => { World.challenge(); if (!Lesson.on && document.body.dataset.view && !World.busy) World.room(); }, 1000);
+setInterval(() => { if (document.body.dataset.view && !Lesson.on) World.planes(); }, 200);
+setInterval(() => { if (!document.body.dataset.view) return; World.challenge(); if (!Lesson.on && !World.busy) World.room(); }, 1000);

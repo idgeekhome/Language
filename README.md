@@ -7,13 +7,14 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | --- | --- |
 | `js/core.js` | accounts, saves, app text, sound, voice, optional cloud |
 | `js/avatar.js`, `js/items.js` | characters, cosmetics, rarities, titles, passes, shop, achievements |
-| `js/map.js` | world map, clouds, pins, animals, lightning |
+| `js/timed.js` | the 52 time limited passes; three are on sale at a time, picked by date |
+| `js/map.js` | world map, clouds, pins, golden pin, difficulty, boats and planes, lightning |
 | `js/land.js` | continent outlines, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
-| `js/art.js` | the map's vector drawings (animals, landmarks, vehicles) and how the land is painted |
+| `js/art.js` | the map's vector drawings (landmarks, nature, vehicles) and how the land is painted |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
-| `js/lesson.js` | generated levels, boat and plane challenges, bonus objectives, results |
+| `js/lesson.js` | generated levels, endless mode, boat and plane challenges, bonus objectives, results |
 | `js/app.js` | sign-up, character editor, profile, rewards, shop, leaderboards, settings |
-| `lang/` | 120 words, 52 phrases and all app text for each of the 20 languages. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js` |
+| `lang/` | 120 words, 86 phrases and all app text for each of the 20 languages. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the 1.3 text, phrases and time limited pass names |
 
 When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Settings are in `CHANGES` at the top of `js/app.js`.
 

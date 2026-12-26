@@ -53,6 +53,9 @@ cap beanie top crown party santa witch cowboy space antenna police robber pirate
 cape wings pack jet scarf chain medal tie tail balloon sack cat dog ghost ufo bird drake bot guitar penguin fox panda`.split(/\s+/);
 const TITLE_KEYS = `newcomer bookworm chatterbox snowstar giftgiver nightowl ghostwhisperer sidekick superhero stargazer explorer collector golden detective mastermind sailor captain fossil dinorider tamer firebreather shadow ninjamaster
 earlybird coffeelover traveler coolcat lucky daydreamer musicfan speedster bigbrain trendsetter legend challenger perfectionist fastthinker unstoppable nevermiss genius allrounder`.split(/\s+/);
+// Added in 1.3: more app text, and the names of the time limited passes in the order of js/timed.js.
+const UI_13 = `gold goldItems bundles bundle colors rLimited passOf leaves limNote diff dEasy dHard dInsane dEasyT dHardT dInsaneT allGoals noReward endless endlessT start best record over timeUp
+nLevels nWords nXp nStar1 nStar2 nStar3 nStar4 nObj nPerfect nTime nCombo nStreak nPerf4 nAllobj h11 h12 h13 c14 c15 c16 c17 c18 c19 c20`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
@@ -63,6 +66,11 @@ function L(code, o) {
 function LX(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null, zip = (keys, l) => Object.fromEntries(keys.map((k, i) => [k, l[i]])), D = DATA[code], add = (k, l) => { if (D[k] && l) D[k] = D[k].concat(l); };
   Object.assign(D.ui, zip(UI_MORE, cut(o.u))); D.names = zip(ITEM_KEYS, cut(o.n)); D.titles = zip(TITLE_KEYS, cut(o.t)); add('w', cut(o.w)); add('r', cut(o.r)); add('p', cut(o.p)); add('pr', cut(o.pr));
+}
+// Text for 1.3, with the phrases of the conversations.
+function LY(code, o) {
+  const cut = s => s ? s.split(/[\n|]/) : null, D = DATA[code], u = cut(o.u), k = cut(o.k); UI_13.forEach((x, i) => D.ui[x] = u[i]); D.themes = Object.fromEntries(Object.keys(TIMED).map((x, i) => [x, k[i]]));
+  D.p = D.p.concat(cut(o.p)); if (D.pr && o.pr) D.pr = D.pr.concat(cut(o.pr));
 }
 const loading = {};
 function loadLang(code) {
@@ -92,14 +100,21 @@ function applyDir() {
 let S = null;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36).padStart(2, '0')).join('');
 const newPlayer = (name, tag, lang, av) => ({
-  v: 3, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  v: 4, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
-  st: { levels: 0, star: [0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
-  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true },
+  st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
+  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true, level: 'easy' },
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
-  if (!p || p.v >= 3) return p;
+  if (!p || p.v >= 4) return p;
+  if (p.v < 3) toV3(p);
+  // Clothes could be any color before; the ones being worn stay unlocked.
+  p.v = 4; p.set.level = 'easy'; for (const k of TINT) if (!FREE_IDS.has(p.av[k])) p.owned[p.av[k]] ||= Date.now();
+  for (const s of [p.st, ...Object.values(p.prog).map(x => x.s).filter(Boolean)]) while (s.star.length < 6) s.star.push(0);
+  return p;
+}
+function toV3(p) {
   if (p.v < 2) { p.set.dark = false; p.set.rain = true; delete p.set.boltLight; } // light mode became the default, with rain in place of lightning
   p.v = 3; p.pid = newId(); p.won = {}; p.rare = {}; p.fresh = {}; p.hide = {}; p.chal = null; p.set.skip = true; p.av.badge ||= ''; p.av.title ||= STARTER.title[0];
   // Pass rewards changed, so hand over the new item for every step that was already claimed.
@@ -109,7 +124,7 @@ function upgrade(p) {
   // Achievements are now per language. What was earned before belongs to the language played most.
   const top = Object.values(p.prog).sort((a, b) => b.n - a.n)[0], old = p.ach; p.ach = {}; for (const x of Object.values(p.prog)) { x.x = {}; x.s = newCount(); x.ach = {}; }
   for (const a of ACH) if (old[a.id]) { if (a.g === 'other') p.ach[a.id] = old[a.id]; else if (top) top.ach[a.id] = old[a.id]; }
-  if (top) { for (const k of ['star', 'obj', 'perfect', 'perf4', 'time', 'combo', 'allobj', 'best']) top.s[k] = p.st[k]; top.s.streak = { day: p.streak.day || 0, n: p.streak.n }; } return p;
+  if (top) { for (const k of ['star', 'obj', 'perfect', 'perf4', 'time', 'combo', 'allobj', 'best']) top.s[k] = p.st[k]; top.s.streak = { day: p.streak.day || 0, n: p.streak.n }; }
 }
 const animOn = () => S ? S.set.anim : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Names can be shared: the four digits tell players apart, like Dawson #5826.
@@ -237,9 +252,9 @@ const publicSelf = p => {
 };
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
 function cleanPublic(x) {
-  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) ? v : '';
+  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) ? v : '';
   const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
-  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'extra', 'badge']) av[k] = item(a[k], k); if (!TITLE_KEYS.includes(cut(av.title).s)) av.title = d.title;
+  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'extra', 'badge']) av[k] = item(a[k], k); if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
   return { id: x.id, name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(v)).filter(Boolean), count: num(x.count) };
 }
@@ -273,7 +288,6 @@ const Sound = {
       coin: () => { n(988, 0, .08, 'square', .06); n(1319, .07, .3, 'square', .06); }, claim: () => [523, 659, 784, 1047].forEach((f, i) => n(f, i * .07, .18, 'triangle', .14)),
       win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => n(f, i * .12, .26, 'triangle', .16)), star: () => n(1200, 0, .3, 'sine', .1, 1900),
       talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
-      animal: () => { n(320 + v * 70, 0, .13, 'sawtooth', .05, 500 + v * 80); n(420 + v * 70, .13, .16, 'sawtooth', .05, 260 + v * 50); },
       rain: () => { this.noise(0, 10, 5200, 3800, .1, .3); for (let i = 0; i < 26; i++) n(900 + rnd(900), i * .38 + Math.random() * .2, .05, 'sine', .025, 500); },
       thunder: () => { this.noise(0, .18, 3000, 700, .5, .4); this.noise(.12, 2.2, 160, 45, .9, .5); }, tick: () => n(1000, 0, .04, 'square', .04),
     })[k]?.();
