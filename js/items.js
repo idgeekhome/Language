@@ -4,7 +4,7 @@
 const STARTER = {
   shirt: ['tee', 'hoodie', 'polo', 'jacket'].map(s => `shirt:${s}:plain:ff5a1f:ffffff`), pants: ['long', 'shorts', 'skirt', 'baggy'].map(s => `pants:${s}:plain:2f5fa8:ffffff`),
   shoes: ['sneaker', 'boot', 'sandal', 'high'].map(s => `shoes:${s}:plain:2b3147:ffffff`), face: ['hat:top:plain:2b3147:e02d3c', 'glasses:round:plain:2b3147:bfe6ff', 'glasses:clown:plain:ffffff:ff5a1f', 'glasses:shades:plain:15171f:7d8596'],
-  extra: [], scene: ['scene:-:plain:bfeaff:ffffff'],
+  extra: [], badge: [], scene: ['scene:-:plain:bfeaff:ffffff'], title: ['title:newcomer:plain:ffffff:000000'],
 };
 const START_FACES = [0, 1, 2, 5, 6, 7], START_HAIR = [1, 3, 4, 5, 6, 7, 8, 9, 10, 0];
 const TINT = new Set(['shirt', 'pants', 'shoes']); // slots whose color the player picks
@@ -15,9 +15,22 @@ function hsv(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return Math
 function toHsv(hex) { const n = parseInt(hex, 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, m = Math.max(r, g, b), c = m - Math.min(r, g, b); return [c ? 60 * ((m === r ? (g - b) / c : m === g ? 2 + (b - r) / c : 4 + (r - g) / c) + 6) % 360 : 0, m ? c / m : 0, m]; }
 const lum = h => { const n = parseInt(h, 16); return ((n >> 16) * 3 + (n >> 8 & 255) * 6 + (n & 255)) / 10; };
 function tint(id, hex) { const { k, s, p, b } = cut(id); return [k, s, p, hex, Math.abs(lum(hex) - lum(b)) < 36 ? (lum(hex) > 130 ? '2b3147' : 'ffffff') : b].join(':'); }
+/* ---------- Titles and rarity ---------- */
+const titleId = k => `title:${k}:plain:ffffff:000000`;
+const PASS_TITLES = { learner: ['bookworm', 'chatterbox'], festive: ['snowstar', 'giftgiver'], creepy: ['nightowl', 'ghostwhisperer'], super: ['sidekick', 'superhero'], space: ['stargazer', 'explorer'], greedy: ['collector', 'golden'], cops: ['detective', 'mastermind'], pirate: ['sailor', 'captain'], dino: ['fossil', 'dinorider'], dragon: ['tamer', 'firebreather'], ninja: ['shadow', 'ninjamaster'] };
+const SHOP_TITLES = ['earlybird', 'coffeelover', 'traveler', 'coolcat', 'lucky', 'daydreamer', 'musicfan', 'speedster', 'bigbrain', 'trendsetter', 'legend'];
+const TROPHY_TITLES = { a_obj: 'challenger', a_perfect: 'perfectionist', a_time: 'fastthinker', a_combo: 'unstoppable', a_streak: 'nevermiss', a_perf4: 'genius', a_allobj: 'allrounder' };
+// From plain to special. Shop items get theirs from the price, pass items from how late they come, starting items are basic.
+const RARITY = ['basic', 'common', 'uncommon', 'cool', 'awesome'];
+const costRarity = c => c <= 7 ? 'common' : c <= 13 ? 'uncommon' : c <= 25 ? 'cool' : 'awesome';
+const lateRarity = p => p < .35 ? 'common' : p < .65 ? 'uncommon' : p < .87 ? 'cool' : 'awesome';
+const RARE = {}; // itemKey -> rarity, for everything in a pass or won with a trophy
+const rarity = id => { const k = itemKey(id); return FREE.has(k) ? 'basic' : S && S.rare[k] || RARE[k] || 'common'; };
+const titleText = id => (DATA[uiLang()] || DATA.en).titles[cut(id).s] || DATA.en.titles[cut(id).s] || '';
+const itemName = id => { const { k, s } = cut(id); return k === 'title' ? titleText(id) : k === 'badge' ? t('badge') : k === 'scene' ? t('scene') : (DATA[uiLang()] || DATA.en).names[s] || s; };
 const FREE = new Set(Object.values(STARTER).flat().map(itemKey));
 const owns = id => { if (!id) return true; const k = itemKey(id); return FREE.has(k) || !!(S && (S.owned[id] || Object.keys(S.owned).some(o => itemKey(o) === k))); };
-const DEFAULT_AV = () => ({ skin: rnd(SKINS.length - 1), face: 0, hair: START_HAIR[rnd(8)], hairC: rnd(6), shirt: STARTER.shirt[0], pants: STARTER.pants[0], shoes: STARTER.shoes[0], glasses: '', hat: '', extra: '', scene: STARTER.scene[0] });
+const DEFAULT_AV = () => ({ skin: rnd(SKINS.length - 1), face: 0, hair: START_HAIR[rnd(8)], hairC: rnd(6), shirt: STARTER.shirt[0], pants: STARTER.pants[0], shoes: STARTER.shoes[0], glasses: '', hat: '', extra: '', badge: '', scene: STARTER.scene[0], title: STARTER.title[0] });
 
 const TIERS = {
   basic: { cost: 25, n: 50, coins: [5, 5, 5, 10] }, cool: { cost: 50, n: 100, coins: [5, 5, 10, 5, 10, 5, 10, 10] },
@@ -40,6 +53,8 @@ const PASSES = [
 const PASS = Object.fromEntries(PASSES.map(p => [p.id, p]));
 const PATS = ['plain', 'stripes', 'bars', 'slant', 'dots', 'checks', 'plaid', 'zig', 'camo', 'fade', 'spark'];
 const ALL = { shirt: ['tee', 'hoodie', 'polo', 'jacket', 'vest', 'suit', 'robe', 'armor'], pants: ['long', 'shorts', 'skirt', 'baggy', 'flare', 'cargo', 'overall'], shoes: ['sneaker', 'boot', 'sandal', 'high', 'slipper', 'claw', 'rocket'] };
+// Shapes that only the shop sells.
+const SHOP_ONLY = { id: 'shop', pal: ['e6334a', '1c9cea', 'ffcf3a', '2fb457', '7a4fe0', 'ff8a3c', '22304a', 'ffffff', 'f06bb0', '8a5a34'], hats: ['chef', 'viking', 'propeller', 'headband'], glasses: ['three', 'snorkel'], extras: ['guitar', 'penguin', 'fox', 'panda'], em: ['star', 'heart', 'bolt', 'paw', 'gem', 'flame', 'moon'], shirts: ['tee', 'jacket', 'suit', 'vest', 'hoodie'], shoes: ['sneaker', 'boot'] };
 const used = new Set(FREE);
 // Every shirt, pair of pants and pair of shoes is a new shape or pattern, never just a new color.
 function makeItem(p, r, slot) {
@@ -48,10 +63,10 @@ function makeItem(p, r, slot) {
     const wide = i > 60, a = g(p.pal); let b = g(p.pal); if (a === b || TINT.has(slot) && Math.abs(lum(a) - lum(b)) < 36) continue;
     const id = {
       shirt: () => `shirt:${g(wide ? ALL.shirt : p.shirts)}:${pat()}:${a}:${b}`, pants: () => `pants:${g(ALL.pants)}:${r() < .15 ? 'side' : pat()}:${a}:${b}`, shoes: () => `shoes:${g(wide ? ALL.shoes : [...p.shoes, 'high', 'slipper'])}:${pat()}:${a}:${b}`,
-      glasses: () => `glasses:${g(p.glasses)}:plain:${a}:${b}`, hat: () => `hat:${g(p.hats)}:${pat()}:${a}:${b}`, extra: () => `extra:${g(p.extras)}:${g(p.em)}:${a}:${b}`, scene: () => `scene:-:${r() < .6 ? g(p.em) : g(PATS.slice(1))}:${a}:${b}`,
+      glasses: () => `glasses:${g(p.glasses)}:plain:${a}:${b}`, hat: () => `hat:${g(p.hats)}:${pat()}:${a}:${b}`, extra: () => `extra:${g(p.extras)}:${g(p.em)}:${a}:${b}`, badge: () => `badge:${g(['disc', 'shield', 'hex', 'burst'])}:${g(p.em)}:${a}:${b}`, scene: () => `scene:-:${r() < .6 ? g(p.em) : g(PATS.slice(1))}:${a}:${b}`,
     }[slot]();
     // Items whose pattern is not drawn would look the same with another pattern, so compare them without it.
-    const full = /^(shoes:(sandal)|hat:(crown|space|antenna|santa|horns|halo|phones|flower|antlers|pumpkin|knight|grad|ears|police|robber|dino|bow)|extra:(wings|pack|jet|scarf|tie|tail|cat|dog|ghost|ufo|bird|drake|bot))/.test(id) ? id.replace(/^(\w+:\w+):[\w-]+/, '$1:plain') : id, k = itemKey(full);
+    const full = /^(shoes:(sandal)|hat:(crown|space|antenna|santa|horns|halo|phones|flower|antlers|pumpkin|knight|grad|ears|police|robber|dino|bow|chef|viking|propeller)|extra:(guitar|penguin|fox|panda|wings|pack|jet|scarf|tie|tail|cat|dog|ghost|ufo|bird|drake|bot))/.test(id) ? id.replace(/^(\w+:\w+):[\w-]+/, '$1:plain') : id, k = itemKey(full);
     if (!used.has(k) || i > 2000) { used.add(k); return full; }
   }
 }
@@ -60,43 +75,70 @@ for (const p of PASSES) {
   const at = new Map(T.coins.map((c, i) => [Math.round((i + 1) * T.n / (T.coins.length + .35)) - 1, c]));
   p.n = T.n; p.cost = p.free ? 0 : T.cost; p.gain = T.coins.reduce((x, y) => x + y, 0); let k = 0;
   p.rewards = Array.from({ length: T.n }, (_, i) => at.has(i) ? { coins: at.get(i) } : { item: makeItem(p, r, order[k++ % order.length]) });
+  // Two titles and a few badges, each in place of an ordinary item. The best title is the last reward.
+  const swap = (at, id) => { let i = Math.min(T.n - 1, Math.round(at * T.n)); while (p.rewards[i].coins) i--; p.rewards[i] = { item: id }; };
+  for (const x of T.n > 50 ? [.12, .28, .52, .71, .9] : [.16, .56, .84]) swap(x, makeItem(p, r, 'badge')); swap(.38, titleId(PASS_TITLES[p.id][0])); swap(1, titleId(PASS_TITLES[p.id][1]));
+  p.rewards.forEach((x, i) => { if (x.item) RARE[itemKey(x.item)] ||= lateRarity(i / T.n); });
 }
 const passLevel = id => S.passes[id] ? Math.min(PASS[id].n, Math.floor(S.passes[id].xp / TIER_XP)) : 0;
 const passDone = id => S.passes[id] && passLevel(id) >= PASS[id].n;
 
-/* Shop stock is worked out from the date, so everyone sees the same items. */
+/* Shop stock is worked out from the date, so everyone sees the same items until they pay for an early refresh. */
 const dayNo = (d = new Date()) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+const REFRESH = 5; // coins for new items before the time is up
 function shopStock() {
-  const d = new Date(), day = dayNo(d), wk = Math.floor((day + 3) / 7);
-  const make = (seed, slots, lo, hi) => { const r = seeded('shop-' + seed), keep = new Set(used); const out = slots.map(s => ({ id: makeItem(PASSES[Math.floor(r() * PASSES.length)], r, s), cost: Math.round(lo + r() * (hi - lo)) })); used.clear(); keep.forEach(x => used.add(x)); return out; };
+  const d = new Date(), day = dayNo(d), wk = Math.floor((day + 3) / 7), themes = [...PASSES, ...Array(5).fill(SHOP_ONLY)];
   const mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), week = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 - (day + 3) % 7), mon = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  const make = (k, end, seed, slots, lo, hi) => {
+    const extra = S.fresh[k] && S.fresh[k][0] === seed ? S.fresh[k][1] : 0, r = seeded('shop-' + seed + (extra ? '+' + extra : '')), keep = new Set(used), theme = () => themes[Math.floor(r() * themes.length)];
+    const items = slots.map(s => ({ id: s === 'title' ? titleId(SHOP_TITLES[(Math.floor(r() * SHOP_TITLES.length) + extra) % SHOP_TITLES.length]) : makeItem(theme(), r, s), cost: Math.round(lo + r() * (hi - lo)) })); used.clear(); keep.forEach(x => used.add(x)); return { k, end: +end, seed, items };
+  };
   return [
-    { k: 'daily', end: +mid, items: make('d' + day, ['shirt', 'pants', 'shoes', 'glasses', 'hat', 'scene'], 4, 10) },
-    { k: 'weekly', end: +week, items: make('w' + wk, ['shirt', 'hat', 'extra', 'glasses'], 12, 20) },
-    { k: 'monthly', end: +mon, items: make('m' + d.getFullYear() + '-' + d.getMonth(), ['extra', 'hat', 'extra'], 28, 45) },
+    make('daily', mid, 'd' + day, ['shirt', 'pants', 'shoes', 'glasses', 'hat', 'scene', 'badge', 'hat', 'extra', 'title'], 4, 12),
+    make('weekly', week, 'w' + wk, ['shirt', 'hat', 'extra', 'glasses', 'badge', 'title', 'pants', 'shoes'], 12, 24),
+    make('monthly', mon, 'm' + d.getFullYear() + '-' + d.getMonth(), ['extra', 'hat', 'extra', 'title', 'glasses', 'scene'], 26, 45),
   ];
 }
 
-/* ---------- 100 achievements in three groups ---------- */
+/* ---------- 100 achievements in three groups ----------
+   Pathways and challenges are earned separately in every language, the other group once per player.
+   A language keeps its own counters in S.prog[lang]: n levels, w words, xp, and s for the rest. */
+const newCount = () => ({ star: [0, 0, 0, 0], obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, best: 0, streak: { day: 0, n: 0 } });
 const val = {
-  levels: () => S.st.levels, words: () => Object.values(S.prog).reduce((n, p) => n + Object.keys(p.w).length, 0), xp: () => S.xp, langs: () => Object.values(S.prog).filter(p => p.n > 0).length, conts: () => Object.keys(S.st.conts).length,
-  star: i => S.st.star[i], own: () => Object.keys(S.owned).length, streak: () => S.st.best, passDone: () => PASSES.filter(p => passDone(p.id)).length, meet: n => S.st.meet[n] ? 1 : 0, meetall: () => Object.keys(S.st.meet).length,
+  words: () => Object.values(S.prog).reduce((n, p) => n + Object.keys(p.w).length, 0), langs: () => Object.values(S.prog).filter(p => p.n > 0).length, conts: () => Object.keys(S.st.conts).length,
+  own: () => Object.keys(S.owned).length, passDone: () => PASSES.filter(p => passDone(p.id)).length, meet: n => S.st.meet[n] ? 1 : 0, meetall: () => Object.keys(S.st.meet).length,
 };
-const ST = '★';
+const ST = '★', NO_LANG = { n: 0, w: {}, xp: 0, s: newCount(), ach: {} };
 const row = (g, k, get, ns, x = {}) => ns.map(n => ({ id: k + (x.tag || '') + n, g, n, get, text: () => t(k === 'a_levels' && n === 1 ? 'a_first' : k === 'a_obj' && n === 1 ? 'a_firstc' : k, { n: n.toLocaleString(), ...x }) }));
 const ACH = [
-  ...row('pathways', 'a_levels', val.levels, [1, 3, 5, 10, 20, 35, 50, 75, 100, 150, 200]), ...row('pathways', 'a_words', val.words, [10, 25, 50, 100, 200, 400]), ...row('pathways', 'a_xp', val.xp, [100, 500, 1000, 2500, 5000, 10000, 20000]),
-  ...[1, 2, 3, 4].flatMap(s => row('pathways', 'a_star', () => val.star(s - 1), [1, 10], { s: ST.repeat(s), tag: s + '_' })), ...row('pathways', 'a_langs', val.langs, [2, 3, 5, 10, 19]), ...row('pathways', 'a_cont', val.conts, [2, 4, 6]),
-  ...row('challenges', 'a_obj', () => S.st.obj, [1, 5, 10, 25, 50, 100, 200]), ...row('challenges', 'a_perfect', () => S.st.perfect, [1, 3, 5, 10, 25, 50, 100]), ...row('challenges', 'a_time', () => S.st.time, [1, 5, 10, 25, 50]),
-  ...row('challenges', 'a_combo', () => S.st.combo, [5, 10, 15, 20, 30]), ...row('challenges', 'a_streak', val.streak, [2, 3, 7, 14, 30, 60, 100]), ...row('challenges', 'a_perf4', () => S.st.perf4, [1, 5, 10]), ...row('challenges', 'a_allobj', () => S.st.allobj, [1]),
+  ...row('pathways', 'a_levels', p => p.n, [1, 3, 5, 10, 20, 35, 50, 75, 100, 150, 200]), ...row('pathways', 'a_words', p => Object.keys(p.w).length, [5, 10, 25, 50, 75, 96]), ...row('pathways', 'a_xp', p => p.xp || 0, [100, 250, 500, 1000, 2500, 5000, 10000]),
+  ...[1, 2, 3, 4].flatMap(s => row('pathways', 'a_star', p => p.s.star[s - 1], [1, 10], { s: ST.repeat(s), tag: s + '_' })),
+  ...row('challenges', 'a_obj', p => p.s.obj, [1, 5, 10, 25, 50, 100, 200]), ...row('challenges', 'a_perfect', p => p.s.perfect, [1, 3, 5, 10, 25, 50, 100]), ...row('challenges', 'a_time', p => p.s.time, [1, 5, 10, 25, 50]),
+  ...row('challenges', 'a_combo', p => p.s.combo, [5, 10, 15, 20, 30]), ...row('challenges', 'a_streak', p => p.s.best, [2, 3, 7, 14, 30, 60, 100]), ...row('challenges', 'a_perf4', p => p.s.perf4, [1, 5, 10]), ...row('challenges', 'a_allobj', p => p.s.allobj, [1]),
+  ...row('other', 'a_langs', val.langs, [2, 3, 5, 10, 19]), ...row('other', 'a_cont', val.conts, [2, 4, 6]),
   ...['Justin', 'Cali', 'Dawson'].flatMap(x => row('other', 'a_meet', () => val.meet(x), [1], { x, tag: x })), ...row('other', 'a_meetall', val.meetall, [3]), ...row('other', 'a_own', val.own, [10, 25, 50, 100, 250]), ...row('other', 'a_buy', () => S.st.buy, [1, 5, 20]),
   ...row('other', 'a_coins', () => S.st.coins, [25, 100, 250, 500]), ...row('other', 'a_pass', val.passDone, [1, 3, 5]), ...row('other', 'a_getpass', () => S.st.passes - 1, [1]), ...row('other', 'a_pet', () => S.st.pets, [1, 25]), ...row('other', 'a_bolt', () => S.st.bolt, [1]),
   ...row('other', 'a_char', () => S.st.char, [1]), ...row('other', 'a_talk', () => S.st.talk, [50]),
 ];
+const progOf = l => { const p = S.prog[l] ||= { n: 0, w: {} }; p.x ||= {}; p.s ||= newCount(); p.ach ||= {}; return p; };
+// The other group is a surprise: until it is won, a player only sees a nickname that hints at it, numbered when there are several.
+for (const a of ACH) if (a.g === 'other') { a.kind = a.id.match(/^a_[a-z]+/)[0].slice(2); const l = ACH.filter(q => q.kind === a.kind); a.step = l.length; }
+const nick = a => t('n' + a.kind[0].toUpperCase() + a.kind.slice(1)) + (ACH.filter(q => q.kind === a.kind).length > 1 ? ' ' + a.step : '');
+const achDone = (a, l) => a.g === 'other' ? S.ach[a.id] : S.prog[l]?.ach?.[a.id];
+// Trophies in the challenges group come with a prize: coins, then a badge, and a title for the hardest one.
+for (const k in TROPHY_TITLES) {
+  const l = ACH.filter(a => a.id === k + a.n), r = seeded('trophy-' + k);
+  l.forEach((a, i) => { const p = (i + 1) / l.length; a.prize = i === l.length - 1 ? { item: titleId(TROPHY_TITLES[k]) } : i % 3 === 2 ? { item: makeItem({ ...SHOP_ONLY, em: ['star', 'bolt', 'flame', 'gem'] }, r, 'badge') } : { coins: 3 + 2 * i }; if (a.prize.item) RARE[itemKey(a.prize.item)] ||= p === 1 ? 'awesome' : 'cool'; });
+}
 function checkAch() {
   if (!S) return; let any = 0;
-  for (const a of ACH) if (!S.ach[a.id] && a.get() >= a.n) { S.ach[a.id] = Date.now(); any++; toast(ICON.trophy, a.text()); }
-  if (any) save();
+  const give = (a, l) => {
+    const box = l ? S.prog[l].ach : S.ach, id = l ? l + ':' + a.id : a.id; if (!box[a.id] && a.get(l ? S.prog[l] : null) >= a.n) { box[a.id] = Date.now(); any++; toast(ICON.trophy, (l ? langName(l) + ': ' : '') + (a.g === 'other' ? nick(a) + ': ' : '') + a.text()); }
+    if (!a.prize || !box[a.id] || S.won[id]) return; S.won[id] = 1; any++; // an item already won in another language becomes coins
+    const it = a.prize.item, c = it && owns(it) ? 10 : a.prize.coins; if (c) addCoins(c); else S.owned[it] = Date.now(); toast(c ? ICON.coin : it.startsWith('title') ? ICON.trophy : `<i class="tprize">${itemArt(it)}</i>`, c ? '+' + c : itemName(it));
+  };
+  for (const l in S.prog) { if (S.prog[l].n) { progOf(l); for (const a of ACH) if (a.g !== 'other') give(a, l); } } for (const a of ACH) if (a.g === 'other') give(a);
+  if (any) { save(); badge(); }
 }
 function addCoins(n) { S.coins += n; S.st.coins += n; }
 // The three characters you can bump into while talking to someone in a level.

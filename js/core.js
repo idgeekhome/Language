@@ -42,11 +42,27 @@ pLearner pFestive pCreepy pSuper pSpace pGreedy pCops pPirate pDino pDragon pNin
 levels words streak edit save achievements pathways challenges other appLang dark anim sound lightning changelog yourCode codeNote signOut del delMsg delPhrase sure cancel localNote c1 c2 c3
 a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_bolt a_char a_talk
 c7 color earnIt c4 c5 c6 kDrink kFood kAnimal kNature kPerson kPlace kVehicle kThing kNumber kBody kWear kWeather kTime`.split(/\s+/);
+const UI_MORE = `learned learning learnedN struggled mastered noWords rename faceAcc clothes badges badge titles title scene pets sortBy sNew sHigh sLow rBasic rCommon rUncommon rCool rAwesome
+refresh soldOut prize board bWords bLevels bCoins bXp allLangs hide showAgain hidden view cosmetics boardLocal nobody wearing tierLegendary
+qDone xRight xHard xTime xWrong xDouble chalOn chalTitle chalQuit chalMsg chalLeave chalGone skip help
+h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 c8 c9 c10 c11 c12 c13 nLangs nCont nMeet nMeetall nOwn nBuy nCoins nPass nGetpass nPet nBolt nChar nTalk achSecret`.split(/\s+/);
+// Names of clothes and other items, and of the titles players can wear.
+const ITEM_KEYS = `tee hoodie polo jacket vest suit robe armor long shorts skirt baggy flare cargo overall sneaker boot sandal high slipper claw rocket
+round square shades star heart visor mask patch monocle goggles clown skull kitty robot three snorkel
+cap beanie top crown party santa witch cowboy space antenna police robber pirate horns dino ninja halo phones flower antlers pumpkin knight grad ears bow chef viking propeller headband
+cape wings pack jet scarf chain medal tie tail balloon sack cat dog ghost ufo bird drake bot guitar penguin fox panda`.split(/\s+/);
+const TITLE_KEYS = `newcomer bookworm chatterbox snowstar giftgiver nightowl ghostwhisperer sidekick superhero stargazer explorer collector golden detective mastermind sailor captain fossil dinorider tamer firebreather shadow ninjamaster
+earlybird coffeelover traveler coolcat lucky daydreamer musicfan speedster bigbrain trendsetter legend challenger perfectionist fastthinker unstoppable nevermiss genius allrounder`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
   const u = cut(o.u), ui = {}; UI_KEYS.forEach((k, i) => ui[k] = u[i]);
   DATA[code] = { w: cut(o.w), r: cut(o.r), p: cut(o.p), pr: cut(o.pr), ui };
+}
+// The second half of a language file: more app text, item names, titles, and the rare words and long sentences of challenge levels.
+function LX(code, o) {
+  const cut = s => s ? s.split(/[\n|]/) : null, zip = (keys, l) => Object.fromEntries(keys.map((k, i) => [k, l[i]])), D = DATA[code], add = (k, l) => { if (D[k] && l) D[k] = D[k].concat(l); };
+  Object.assign(D.ui, zip(UI_MORE, cut(o.u))); D.names = zip(ITEM_KEYS, cut(o.n)); D.titles = zip(TITLE_KEYS, cut(o.t)); add('w', cut(o.w)); add('r', cut(o.r)); add('p', cut(o.p)); add('pr', cut(o.pr));
 }
 const loading = {};
 function loadLang(code) {
@@ -74,17 +90,26 @@ function applyDir() {
 
 /* ---------- Player save (one per account) ---------- */
 let S = null;
+const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36).padStart(2, '0')).join('');
 const newPlayer = (name, tag, lang, av) => ({
-  v: 2, name, tag, lang, av, xp: 0, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  v: 3, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
-  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true },
+  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true },
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
-  if (!p || p.v >= 2) return p; p.v = 2; p.set.dark = false; p.set.rain = true; delete p.set.boltLight; // light mode became the default, with rain in place of lightning
+  if (!p || p.v >= 3) return p;
+  if (p.v < 2) { p.set.dark = false; p.set.rain = true; delete p.set.boltLight; } // light mode became the default, with rain in place of lightning
+  p.v = 3; p.pid = newId(); p.won = {}; p.rare = {}; p.fresh = {}; p.hide = {}; p.chal = null; p.set.skip = true; p.av.badge ||= ''; p.av.title ||= STARTER.title[0];
   // Pass rewards changed, so hand over the new item for every step that was already claimed.
-  for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item) p.owned[r.item] ||= Date.now(); } return p;
+  for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item) p.owned[r.item] ||= Date.now(); }
+  // XP and coins are now also counted per language. Earlier ones go to the languages by levels played.
+  const all = Object.values(p.prog).reduce((n, x) => n + x.n, 0) || 1; for (const x of Object.values(p.prog)) { x.xp ||= Math.round(p.xp * x.n / all); x.c ||= Math.round(p.st.coins * x.n / all); }
+  // Achievements are now per language. What was earned before belongs to the language played most.
+  const top = Object.values(p.prog).sort((a, b) => b.n - a.n)[0], old = p.ach; p.ach = {}; for (const x of Object.values(p.prog)) { x.x = {}; x.s = newCount(); x.ach = {}; }
+  for (const a of ACH) if (old[a.id]) { if (a.g === 'other') p.ach[a.id] = old[a.id]; else if (top) top.ach[a.id] = old[a.id]; }
+  if (top) { for (const k of ['star', 'obj', 'perfect', 'perf4', 'time', 'combo', 'allobj', 'best']) top.s[k] = p.st[k]; top.s.streak = { day: p.streak.day || 0, n: p.streak.n }; } return p;
 }
 const animOn = () => S ? S.set.anim : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Names can be shared: the four digits tell players apart, like Dawson #5826.
@@ -109,7 +134,7 @@ const Cloud = {
   tok: null, dirty: false,
   mail: n => n.toLowerCase().replace('#', '.') + '@players.jargon.invalid',
   auth(path) { return `${this.cfg.authHost || 'https:/'}/identitytoolkit.googleapis.com/v1/accounts:${path}?key=${this.cfg.apiKey}`; },
-  doc() { return `${this.cfg.dbHost || 'https://firestore.googleapis.com'}/v1/projects/${this.cfg.projectId}/databases/(default)/documents/players/${this.tok.uid}`; },
+  docs() { return `${this.cfg.dbHost || 'https://firestore.googleapis.com'}/v1/projects/${this.cfg.projectId}/databases/(default)/documents`; },
   async post(url, body, form) {
     let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(body) : JSON.stringify(body) }); } catch { throw new Error('NET'); }
     const j = await r.json().catch(() => ({}));
@@ -133,9 +158,9 @@ const Cloud = {
     if (Date.now() > this.tok.exp) this.keep(await this.post(`${this.cfg.authHost || 'https:/'}/securetoken.googleapis.com/v1/token?key=${this.cfg.apiKey}`, { grant_type: 'refresh_token', refresh_token: this.tok.ref }, true));
     return this.tok.id;
   },
-  async call(method, body, keepalive) {
-    const id = await this.token(); let r;
-    try { r = await fetch(this.doc(), { method, keepalive, headers: { Authorization: 'Bearer ' + id, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); } catch { throw new Error('NET'); }
+  async call(method, body, keepalive, path = `/players/${this.tok ? this.tok.uid : ''}`) {
+    const id = await this.token(); let r; if (path === '/players/') path += this.tok.uid;
+    try { r = await fetch(this.docs() + path, { method, keepalive, headers: { Authorization: 'Bearer ' + id, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); } catch { throw new Error('NET'); }
     if (r.status === 404) return null;
     if (!r.ok) throw new Error('HTTP' + r.status);
     return r.json();
@@ -145,6 +170,7 @@ const Cloud = {
     clearTimeout(saveTimer); if (!S || !S.uid) return;
     const { code, ...rest } = S; // the sign-in code stays on the device
     await this.call('PATCH', { fields: { save: { stringValue: JSON.stringify(rest) }, name: { stringValue: fullName(S) } } }, leaving && JSON.stringify(rest).length < 50000);
+    await this.publish().catch(() => { }); // the public part, for the leaderboards
     S.synced = S.up; store.set(acctKey(fullName(S)), S);
   },
   // Take whichever copy is newer: this device's unsent changes, or the one another device saved.
@@ -156,8 +182,22 @@ const Cloud = {
     return false;
   },
   async remove(name, code) {
-    await this.signIn(name, code); await this.call('DELETE');
+    await this.signIn(name, code); await this.call('DELETE', null, false, '/board/' + this.tok.uid); await this.call('DELETE');
     await this.post(this.auth('delete'), { idToken: this.tok.id }); this.forget();
+  },
+  // What other players may see: name, character and scores. One number field per leaderboard, so Firestore can sort by it.
+  async publish() {
+    const me = publicSelf(S), n = {}; for (const [l, x] of Object.entries({ all: me.all, ...me.langs })) for (const k of BOARDS) n[`${l}_${k}`] = { integerValue: String(x[k] || 0) };
+    await this.call('PATCH', { fields: { me: { stringValue: JSON.stringify(me) }, ...n } }, false, '/board/' + this.tok.uid);
+  },
+  async top(lang, by) {
+    const f = { fieldPath: `${lang}_${by}` }, r = await this.call('POST', { structuredQuery: { from: [{ collectionId: 'board' }], where: { fieldFilter: { field: f, op: 'GREATER_THAN', value: { integerValue: '0' } } }, orderBy: [{ field: f, direction: 'DESCENDING' }], limit: 50 } }, false, ':runQuery');
+    return r.filter(x => x.document).map(x => { try { return JSON.parse(x.document.fields.me.stringValue); } catch { return null; } });
+  },
+  // Names belong to accounts, so a new name means a new account that takes over the save. The old one is removed last.
+  async rename(name) {
+    const old = this.tok, was = S.uid; await this.token(); const c = await this.claim(name, S.tag, S.code), who = S; who.name = name; who.tag = c.tag; who.uid = c.uid; await this.push();
+    const now = this.tok; this.tok = old; try { await this.call('DELETE', null, false, '/board/' + was); await this.call('DELETE', null, false, '/players/' + was); await this.post(this.auth('delete'), { idToken: old.id }); } catch { } this.tok = now; store.set('jargon:tok', now);
   },
   forget() { this.tok = null; store.del('jargon:tok'); },
 };
@@ -168,8 +208,13 @@ function makeCode() {
 const cleanCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
 
 /* ---------- Username rules ---------- */
-function nameProblem(n) {
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) return 'uShort';
+const nameProblem = n => !/^[A-Za-z0-9_]{3,16}$/.test(n) ? 'uShort' : rude(n) ? 'uBad' : null;
+// A name as others see it: anything rude in it is replaced with $.
+function maskName(n) {
+  n = String(n).replace(/[^A-Za-z0-9_]/g, '').slice(0, 16);
+  for (let guard = 0; guard < 8 && rude(n); guard++) { let hit = null; for (let len = 2; len <= n.length && !hit; len++) for (let i = 0; i + len <= n.length; i++) if (!n.slice(i, i + len).includes('$') && rude(n.slice(i, i + len))) { hit = [i, len]; break; } if (!hit) return '$'.repeat(n.length); n = n.slice(0, hit[0]) + '$'.repeat(hit[1]) + n.slice(hit[0] + hit[1]); } return n;
+}
+function rude(n) {
   const leet = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
   const low = n.toLowerCase(), bits = low.split('_').filter(Boolean);
   // Letters spaced out with underscores are read as one word; ordinary words are read one by one.
@@ -178,10 +223,25 @@ function nameProblem(n) {
     if (/^(harshit|ashit|akshita?|sushi|dickson|hancock|dickens)\d*$/.test(w)) continue;
     const un = w.replace(/\d/g, d => leet[d] || ''), forms = new Set();
     for (const f of [w, un, un.replace(/i/g, 'l'), w.replace(/\d/g, '')]) { forms.add(f); forms.add(f.replace(/(.)\1+/g, '$1')); forms.add(f.replace(/(.)\1{2,}/g, '$1$1')); }
-    for (const f of forms) if (BLOCK.exact.has(f) || BLOCK.inside.some(b => f.includes(b))) return 'uBad';
-    if (/^(mod|support|official|staff|system)$/.test(w) || /jargon|admin|moderator/.test(un)) return 'uBad';
+    for (const f of forms) if (BLOCK.exact.has(f) || BLOCK.inside.some(b => f.includes(b))) return true;
+    if (/^(mod|support|official|staff|system)$/.test(w) || /jargon|admin|moderator/.test(un)) return true;
   }
-  return null;
+  return false;
+}
+
+/* ---------- What other players see ---------- */
+const BOARDS = ['words', 'levels', 'coins', 'xp'];
+const publicSelf = p => {
+  const langs = {}; for (const [l, x] of Object.entries(p.prog)) if (x.n) langs[l] = { words: Object.keys(x.w).length, levels: x.n, coins: x.c || 0, xp: x.xp || 0, ach: Object.keys(x.ach || {}) };
+  return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 60), count: Object.keys(p.owned).length };
+};
+// Boards hold what other people's devices sent, so everything is checked before it is drawn.
+function cleanPublic(x) {
+  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) ? v : '';
+  const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
+  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'extra', 'badge']) av[k] = item(a[k], k); if (!TITLE_KEYS.includes(cut(av.title).s)) av.title = d.title;
+  const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
+  return { id: x.id, name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(v)).filter(Boolean), count: num(x.count) };
 }
 
 /* ---------- Sound: every effect is made in code, so there are no audio files ---------- */

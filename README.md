@@ -6,14 +6,14 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | Folder | What it holds |
 | --- | --- |
 | `js/core.js` | accounts, saves, app text, sound, voice, optional cloud |
-| `js/avatar.js`, `js/items.js` | characters, cosmetics, passes, shop, achievements |
+| `js/avatar.js`, `js/items.js` | characters, cosmetics, rarities, titles, passes, shop, achievements |
 | `js/map.js` | world map, clouds, pins, animals, lightning |
 | `js/land.js` | continent outlines, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 | `js/art.js` | the map's vector drawings (animals, landmarks, vehicles) and how the land is painted |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
-| `js/lesson.js` | generated levels, bonus objectives, results |
-| `js/app.js` | sign-up, profile, rewards, shop, settings |
-| `lang/` | 96 words, 44 phrases and all app text for each of the 20 languages |
+| `js/lesson.js` | generated levels, boat and plane challenges, bonus objectives, results |
+| `js/app.js` | sign-up, character editor, profile, rewards, shop, leaderboards, settings |
+| `lang/` | 120 words, 52 phrases and all app text for each of the 20 languages. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js` |
 
 When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Settings are in `CHANGES` at the top of `js/app.js`.
 
@@ -27,6 +27,10 @@ Without any setup, accounts live on the device they were made on. To let players
 2. In Authentication, turn on the Email/Password sign-in method. Players never see an email; the app makes a hidden one.
 3. Create a Firestore database and paste `firestore.rules` into its Rules tab.
 4. Add a web app and copy its `apiKey` and `projectId` into `js/config.js`.
+
+The same setup turns on the worldwide leaderboards. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see; the rest of a save stays private.
+
+If you set up Firebase before version 1.2, paste the current `firestore.rules` again.
 
 Accounts made earlier on a device move to the cloud the next time that player opens the app.
 

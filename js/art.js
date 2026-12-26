@@ -77,17 +77,20 @@ const artSvg = (n, x = '') => `<svg viewBox="-4 -8 ${ART[n][0] + 8} ${ART[n][1] 
 const SCENERY = [
   ['pine', 126, 344, 48], ['pine', 160, 326, 56], ['pine', 192, 318, 46], ['pine', 226, 322, 52], ['pine', 256, 312, 46], ['pine', 470, 256, 40], ['pine', 500, 262, 46], ['maple', 372, 338, 40], ['burger', 508, 380, 52], ['hotdog', 442, 448, 42], ['liberty', 402, 520, 116], ['hat', 236, 622, 34], ['cactus', 292, 545, 70], ['tree', 318, 500, 44], ['tree', 346, 514, 44],
   ['tree', 402, 736, 42], ['tree', 436, 748, 46], ['tree', 372, 800, 46], ['palm', 488, 800, 58], ['palm', 526, 812, 60], ['mask', 512, 962, 60], ['christ', 578, 912, 78], ['ball', 446, 930, 38], ['monkey', 446, 1068, 56],
-  ['pine', 890, 340, 44], ['pine', 1046, 340, 50], ['pine', 1072, 352, 46], ['pine', 1090, 400, 48], ['bigben', 800, 424, 104], ['eiffel', 846, 462, 82], ['bread', 800, 492, 44], ['pizza', 902, 500, 36], ['basil', 1000, 412, 92], ['squirrel', 1054, 442, 44], ['tree', 1000, 466, 32],
-  ['tree', 800, 590, 40], ['tree', 832, 574, 42], ['tree', 874, 588, 40], ['pyramid', 968, 624, 56], ['palm', 912, 628, 46], ['tree', 1006, 940, 38], ['palm', 1086, 926, 40],
-  ['pine', 1172, 316, 46], ['pine', 1212, 300, 52], ['pine', 1244, 312, 48], ['pine', 1284, 318, 50], ['pine', 1512, 326, 50], ['pine', 1546, 336, 46], ['cypress', 1144, 384, 58], ['tree', 1180, 400, 42], ['cypress', 1158, 470, 60], ['cypress', 1188, 478, 56], ['tree', 1220, 470, 42], ['dolls', 1400, 372, 90], ['wall', 1352, 478, 104], ['bowl', 1360, 572, 54], ['taj', 1262, 640, 104], ['cactus', 1066, 560, 46], ['palm', 1112, 664, 46], ['sushi', 1590, 520, 62], ['palm', 1494, 796, 40], ['palm', 1424, 700, 38], ['palm', 1548, 706, 36],
-  ['boomerang', 1596, 936, 34], ['tree', 1632, 1030, 34], ['kiwi', 1752, 1054, 34],
+  ['pine', 890, 340, 44], ['pine', 1046, 340, 50], ['pine', 1072, 352, 46], ['pine', 1090, 400, 48], ['bigben', 745, 430, 84], ['eiffel', 846, 462, 82], ['bread', 800, 492, 44], ['pizza', 902, 500, 36], ['basil', 1000, 412, 92], ['squirrel', 1054, 442, 44], ['tree', 1000, 466, 32],
+  ['tree', 800, 590, 40], ['tree', 832, 574, 42], ['tree', 874, 588, 40], ['pyramid', 936, 592, 40], ['palm', 912, 628, 46], ['tree', 1006, 940, 38], ['palm', 1086, 926, 40],
+  ['pine', 1172, 316, 46], ['pine', 1212, 300, 52], ['pine', 1244, 312, 48], ['pine', 1284, 318, 50], ['pine', 1512, 326, 50], ['pine', 1546, 336, 46], ['cypress', 1144, 384, 58], ['tree', 1180, 400, 42], ['cypress', 1158, 470, 60], ['cypress', 1188, 478, 56], ['tree', 1220, 470, 42], ['dolls', 1400, 372, 90], ['wall', 1352, 478, 104], ['bowl', 1360, 572, 54], ['taj', 1278, 634, 78], ['cactus', 1076, 560, 46], ['palm', 1112, 664, 46], ['sushi', 1650, 530, 54], ['palm', 1494, 796, 40], ['palm', 1424, 700, 38], ['palm', 1548, 706, 36],
+  ['boomerang', 1586, 936, 34], ['tree', 1592, 980, 34], ['kiwi', 1752, 1054, 34],
 ];
+// Landmarks of small countries stand on an islet of their own, so there is room on land for pins: [x, y, half width, continent].
+const ISLETS = [[745, 431, 24, 'eu'], [1650, 531, 34, 'as']];
 const LAND_COL = { na: ['#2ccb52', '#1fa840'], sa: ['#ff9a34', '#e07a14'], eu: ['#3d97f7', '#1f74d6'], af: ['#ffdc4a', '#e3b51e'], as: ['#f75c78', '#d63a58'], au: ['#a181ee', '#7a57d0'] };
 function landArt() {
   const put = ([n, x, y, h]) => { const [w0, h0] = ART[n], k = h / h0, w = w0 * k; return `<g transform="translate(${(x - w / 2).toFixed(1)} ${(y - h).toFixed(1)}) scale(${k.toFixed(3)})" stroke-width="${(1.7 / k).toFixed(2)}">${ART[n][2]}</g>`; };
   const ks = Object.keys(LAND);
   return `<svg class="land" viewBox="0 0 1900 1250" aria-hidden="true"><g fill="none" stroke-linejoin="round"><g stroke="#8feaea" stroke-width="44">${ks.map(k => `<path d="${LAND[k]}"/>`).join('')}</g><g stroke="#d3fafa" stroke-width="30">${ks.map(k => `<path d="${LAND[k]}"/>`).join('')}</g></g>
+${ISLETS.map(([x, y, r, k]) => `<ellipse cx="${x}" cy="${y}" rx="${r + 12}" ry="${r * .4 + 8}" fill="#d3fafa"/><ellipse cx="${x}" cy="${y + 4}" rx="${r}" ry="${r * .4}" fill="${LAND_COL[k][1]}"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .4}" fill="${LAND_COL[k][0]}" class="shore"/>`).join('')}
 ${ks.map(k => `<g class="cont" data-c="${k}"><path d="${LAND[k]}" fill="${LAND_COL[k][1]}" transform="translate(0 5)"/><path d="${LAND[k]}" fill="${LAND_COL[k][0]}" class="shore"/></g>`).join('')}
-<g fill="#000" opacity=".13">${SCENERY.map(([n, x, y, h]) => `<ellipse cx="${x + 3}" cy="${y - 1}" rx="${(ART[n][0] * h / ART[n][1] * .5).toFixed(1)}" ry="${(3 + h * .05).toFixed(1)}"/>`).join('')}</g>
-<g stroke="#2b2733" stroke-linejoin="round">${SCENERY.map(put).join('')}</g></svg>`;
+<g fill="#000" opacity=".13" id="shadows">${SCENERY.map(([n, x, y, h]) => `<ellipse cx="${x + 3}" cy="${y - 1}" rx="${(ART[n][0] * h / ART[n][1] * .5).toFixed(1)}" ry="${(3 + h * .05).toFixed(1)}"/>`).join('')}</g>
+<g stroke="#2b2733" stroke-linejoin="round" id="scenery">${SCENERY.map(put).join('')}</g></svg>`;
 }
