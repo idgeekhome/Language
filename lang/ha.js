@@ -55,4 +55,5 @@ Dabbar gida|Dabbobin gida|Adon baya|Adon wuya
 Sannu|Ka yi kyau|Bu!|Ƙoƙon kai|Kuɗi|Farin ciki|Haha|Baƙin ciki|Fushi|So|Wuta|Biki
 Girman allo|Ƙarami|Matsakaici|Zaɓi naka|Ya dace da iPhone SE|Ya dace da iPhone 13 Pro|Motsin buɗewa
 Buɗe Abokai a saman bayaninka. Nemi da cikakken suna da lamba, amsa buƙatu, ka aika emoji da maɓallin magana. Za ka iya cirewa ko toshe mutum a kowane lokaci.|Zaɓi girman komai a Saituna. Ƙarami da Matsakaici suna sa abubuwa da yawa su dace da waya. Da Zaɓi naka, kai za ka zaɓi girman. Kowace na'ura tana riƙe girmanta.
-Abokai: nemi 'yan wasa, aika buƙatu ka ga bayanai|Aika wa abokai emoji, ka toshe 'yan wasan da ba ka so|Sabon saitin girman allo: Na al'ada, Ƙarami, Matsakaici ko Zaɓi naka|Gajeren motsin buɗewa, kuma manhajar tana buɗewa inda ka tsaya|Duk gajimare suna motsi yanzu|Dabbobin gida, bajoji da adon baya sun rabu, kuma za ka iya sa ɗaya daga kowanne`);
+Abokai: nemi 'yan wasa, aika buƙatu ka ga bayanai|Aika wa abokai emoji, ka toshe 'yan wasan da ba ka so|Sabon saitin girman allo: Na al'ada, Ƙarami, Matsakaici ko Zaɓi naka|Gajeren motsin buɗewa, kuma manhajar tana buɗewa inda ka tsaya|Duk gajimare suna motsi yanzu|Dabbobin gida, bajoji da adon baya sun rabu, kuma za ka iya sa ɗaya daga kowanne
+Soke buƙata`);

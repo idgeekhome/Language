@@ -55,4 +55,5 @@ Thú cưng|Thú cưng|Phụ kiện lưng|Phụ kiện cổ
 Chào|Giỏi lắm|Hù!|Đầu lâu|Tiền|Vui|Haha|Buồn|Giận|Yêu|Bùng cháy|Tiệc tùng
 Kích thước màn hình|Nhỏ|Vừa|Tùy chỉnh|Vừa với iPhone SE|Vừa với iPhone 13 Pro|Hoạt ảnh mở đầu
 Mở Bạn bè ở đầu hồ sơ. Tìm bằng tên đầy đủ và số, trả lời lời mời và gửi emoji bằng nút trò chuyện. Bạn có thể hủy kết bạn hoặc chặn bất cứ lúc nào.|Chọn mức to nhỏ của mọi thứ trong Cài đặt. Nhỏ và Vừa giúp hiện được nhiều hơn trên điện thoại. Với Tùy chỉnh, bạn tự chọn kích thước. Mỗi thiết bị giữ kích thước riêng.
-Bạn bè: tìm người chơi, gửi lời mời và xem hồ sơ|Gửi emoji cho bạn bè và chặn người chơi bạn không thích|Cài đặt kích thước màn hình mới: Mặc định, Nhỏ, Vừa hoặc Tùy chỉnh|Hoạt ảnh mở đầu ngắn, và ứng dụng mở đúng chỗ bạn dừng lại|Giờ mọi đám mây đều chuyển động|Thú cưng, huy hiệu và phụ kiện lưng được tách riêng, bạn có thể đeo mỗi loại một món`);
+Bạn bè: tìm người chơi, gửi lời mời và xem hồ sơ|Gửi emoji cho bạn bè và chặn người chơi bạn không thích|Cài đặt kích thước màn hình mới: Mặc định, Nhỏ, Vừa hoặc Tùy chỉnh|Hoạt ảnh mở đầu ngắn, và ứng dụng mở đúng chỗ bạn dừng lại|Giờ mọi đám mây đều chuyển động|Thú cưng, huy hiệu và phụ kiện lưng được tách riêng, bạn có thể đeo mỗi loại một món
+Hủy lời mời`);

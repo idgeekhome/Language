@@ -342,7 +342,7 @@ const board = { lang: 'all', by: 'words', at: 0 }, BNAME = { words: 'bWords', le
 const unit = (k, n) => k === 'coins' ? `${ICON.coin}${n.toLocaleString()}` : `${n.toLocaleString()}<small>${k === 'xp' ? 'XP' : esc(t(k))}</small>`;
 async function boardRows() {
   const get = u => (board.lang === 'all' ? u.all : u.langs[board.lang] || {})[board.by] || 0; let l;
-  if (Cloud.on && S.uid) l = (await Cloud.top(board.lang, board.by)).map(cleanPublic); else l = localNames().map(n => cleanPublic(publicSelf(n === fullName(S) ? S : upgrade(store.get(acctKey(n))))));
+  if (Cloud.on && S.uid) l = (await Cloud.top(board.lang, board.by)).map(x => cleanPublic(x)); else l = LocalSocial.all();
   return l.filter(u => u && get(u) > 0).map(u => ({ u, n: get(u) })).sort((a, b) => b.n - a.n);
 }
 function panelBoard(b) {

@@ -55,4 +55,5 @@ Pet|Pets|Back fine-fine|Neck fine-fine
 How far|You do well|Boo|Skull|Money|Happy|Haha|Sad|Vex|Love|E dey hot|Party
 Screen size|Small|Medium|Choose am|E fit iPhone SE|E fit iPhone 13 Pro|Opening animation
 Open Friends for top of your profile. Search with full name and number, answer request, and send emoji with the talk button. You fit comot or block person anytime.|Choose how big everything go look for Settings. Small and Medium make more thing fit for phone. With Choose am, na you go pick the size. Every device get im own size.
-Friends: search players, send request and check profile|Send emoji give your friends, and block players wey you no want|New screen size setting: Normal, Small, Medium or Choose am|Short opening animation, and the app go open where you stop|All the clouds dey move now|Pets, badges and back fine-fine don separate, and you fit wear one of each`);
+Friends: search players, send request and check profile|Send emoji give your friends, and block players wey you no want|New screen size setting: Normal, Small, Medium or Choose am|Short opening animation, and the app go open where you stop|All the clouds dey move now|Pets, badges and back fine-fine don separate, and you fit wear one of each
+Cancel request`);

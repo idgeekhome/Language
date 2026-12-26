@@ -76,7 +76,7 @@ pwShort pwChange pwOld pwMake pwMany pwShow c22
 email emBad emTaken emNew pwForgot pwReset pwSend pwSent pwAgain pwSame pwGone pwDone chNew`.split(/\s+/);
 // Added with friends and the screen size setting.
 const UI_16 = `friends fNow fSeen fFind fGot fNone fNoSeen fNoGot fHint fMiss fAdd fYes fNo fOff fOffQ block blockQ unblock blocked fWants fNew fCant fLocal chat chatNone pet pets backs necks
-e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27 c28`.split(/\s+/);
+e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27 c28 fStop`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
@@ -319,17 +319,20 @@ const Sound = {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), n = c.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + len);
     g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + .008); g.gain.exponentialRampToValueAtTime(.0008, n + len);
-    o.connect(g).connect(c.destination); o.start(n); o.stop(n + len + .02);
+    o.connect(g).connect(this.out || c.destination); o.start(n); o.stop(n + len + .02);
   },
   noise(at, len, from, to, vol = .2, q = 1) {
     const c = this.ctx, b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), n = c.currentTime + at; s.buffer = b; f.type = 'bandpass'; f.Q.value = q;
     f.frequency.setValueAtTime(from, n); f.frequency.exponentialRampToValueAtTime(to, n + len);
     g.gain.setValueAtTime(.001, n); g.gain.linearRampToValueAtTime(vol, n + len * .3); g.gain.exponentialRampToValueAtTime(.0008, n + len);
-    s.connect(f).connect(g).connect(c.destination); s.start(n);
+    s.connect(f).connect(g).connect(this.out || c.destination); s.start(n);
   },
+  out: null, sky: null,
+  hush() { if (this.sky) { try { this.sky.gain.setTargetAtTime(0, this.ctx.currentTime, .08); } catch { } this.sky = null; } },
   play(k, v = 0) {
     if (!this.ok) return;
+    if (k === 'rain' || k === 'thunder') { this.sky = this.out = this.ctx.createGain(); this.sky.connect(this.ctx.destination); }
     const n = this.note.bind(this);
     ({
       tap: () => n(520, 0, .07, 'triangle', .12, 700), pop: () => n(300, 0, .12, 'sine', .2, 760), tile: () => n(640 + v * 30, 0, .06, 'triangle', .1),
@@ -341,7 +344,7 @@ const Sound = {
       talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
       rain: () => { this.noise(0, 10, 5200, 3800, .1, .3); for (let i = 0; i < 26; i++) n(900 + rnd(900), i * .38 + Math.random() * .2, .05, 'sine', .025, 500); },
       thunder: () => { this.noise(0, .18, 3000, 700, .5, .4); this.noise(.12, 2.2, 160, 45, .9, .5); }, tick: () => n(1000, 0, .04, 'square', .04),
-    })[k]?.();
+    })[k]?.(); this.out = null;
   },
 };
 addEventListener('pointerdown', () => Sound.start(), true);

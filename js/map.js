@@ -226,17 +226,22 @@ const World = {
     if (!boat) { S.st.pets++; save(); checkAch(); }
   },
   ripple(x, y) { Sound.play('splash'); const r = document.createElement('i'); r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px'; $('#map').append(r); setTimeout(() => r.remove(), 900); },
+  // Ends a shower or lightning at once, sound included, when the player leaves the world map.
+  clearSky() { clearTimeout(this.weather); this.weather = 0; $('#rain')?.remove(); document.body.classList.remove('strike'); Sound.hush(); },
   rain() {
     if (!animOn()) return;
     $('#rain')?.remove(); const r = document.createElement('div'); r.id = 'rain'; r.innerHTML = [...Array(70)].map(() => `<i style="left:${rnd(108)}%;--d:${(-Math.random() * 1.2).toFixed(2)}s;--t:${(.65 + Math.random() * .5).toFixed(2)}s"></i>`).join('');
-    $('#clouds').before(r); Sound.play('rain'); setTimeout(() => r.remove(), 11000);
+    $('#clouds').before(r); Sound.play('rain'); this.weather = setTimeout(() => this.clearSky(), 11000);
   },
   strike() {
-    const b = $('#bolt'); b.style.left = 15 + rnd(60) + '%'; document.body.classList.remove('strike'); void b.offsetWidth; document.body.classList.add('strike'); setTimeout(() => Sound.play('thunder'), 260); setTimeout(() => document.body.classList.remove('strike'), 1300);
+    const b = $('#bolt'); b.style.left = 15 + rnd(60) + '%'; document.body.classList.remove('strike'); void b.offsetWidth; document.body.classList.add('strike'); setTimeout(() => this.outside() && Sound.play('thunder'), 260); this.weather = setTimeout(() => this.clearSky(), 2700);
     if (S) { S.st.bolt++; save(); checkAch(); }
   },
 };
+// Weather is only for the whole world map: not for a single language, a level or any other screen.
+World.outside = () => !!S && document.body.dataset.view === 'world' && tabNow === 'map' && !Lesson.on && !document.hidden;
 // Every 3 minutes there is a 1 in 10 chance of weather: lightning in dark mode, a rain shower in light mode.
-setInterval(() => { if (S && document.body.dataset.view && !document.hidden && (S.set.dark ? S.set.boltDark : S.set.rain) && Math.random() < .1) S.set.dark ? World.strike() : World.rain(); }, 180000);
+setInterval(() => { if (World.weather && !World.outside()) World.clearSky(); }, 100);
+setInterval(() => { if (World.outside() && (S.set.dark ? S.set.boltDark : S.set.rain) && Math.random() < .1) S.set.dark ? World.strike() : World.rain(); }, 180000);
 setInterval(() => { if (document.body.dataset.view && !Lesson.on) World.planes(); }, 200);
 setInterval(() => { if (!document.body.dataset.view) return; World.challenge(); if (!Lesson.on && !World.busy) World.room(); }, 1000);

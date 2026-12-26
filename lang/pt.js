@@ -55,4 +55,5 @@ Bichinho|Bichinhos|Acessórios de costas|Acessórios de pescoço
 Oi|Mandou bem|Bu|Caveira|Dinheiro|Feliz|Haha|Triste|Bravo|Amor|Pegando fogo|Festa
 Tamanho da tela|Pequeno|Médio|Personalizado|Para um iPhone SE|Para um iPhone 13 Pro|Animação de abertura
 Abra Amigos no topo do seu perfil. Busque pelo nome completo e número, responda aos pedidos e envie emojis pelo balão de conversa. Você pode desfazer a amizade ou bloquear alguém quando quiser.|Escolha nas Configurações o tamanho de tudo. Pequeno e Médio fazem caber mais no celular. Em Personalizado, você escolhe o tamanho. Cada aparelho guarda o seu.
-Amigos: busque jogadores, envie pedidos e veja perfis|Envie emojis aos amigos e bloqueie quem você não quer|Nova opção de tamanho da tela: Padrão, Pequeno, Médio ou Personalizado|Uma breve animação de abertura, e o app abre onde você parou|Todas as nuvens se mexem agora|Bichinhos, emblemas e acessórios de costas ficam separados, e você pode usar um de cada`);
+Amigos: busque jogadores, envie pedidos e veja perfis|Envie emojis aos amigos e bloqueie quem você não quer|Nova opção de tamanho da tela: Padrão, Pequeno, Médio ou Personalizado|Uma breve animação de abertura, e o app abre onde você parou|Todas as nuvens se mexem agora|Bichinhos, emblemas e acessórios de costas ficam separados, e você pode usar um de cada
+Cancelar pedido`);

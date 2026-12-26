@@ -55,4 +55,5 @@ Pet|Pets|Back bling|Neckwear
 Hi|Good job|Boo|Skull|Money|Happy|Haha|Sad|Angry|Love|On fire|Party
 Screen size|Small|Medium|Custom|Fits an iPhone SE|Fits an iPhone 13 Pro|Opening animation
 Open Friends at the top of your profile. Search by full name and number, answer requests, and send emojis with the speech bubble. You can unfriend or block someone at any time.|Choose how big everything looks in Settings. Small and Medium make more fit on a phone. With Custom you pick the size yourself. Each device keeps its own size.
-Friends: search for players, send requests and view profiles|Send your friends emojis, and block players you don't want to hear from|New screen size setting: Default, Small, Medium or Custom|A short opening animation, and the app opens where you left off|All clouds move now|Pets, badges and back bling are separate, and you can wear one of each`);
+Friends: search for players, send requests and view profiles|Send your friends emojis, and block players you don't want to hear from|New screen size setting: Default, Small, Medium or Custom|A short opening animation, and the app opens where you left off|All clouds move now|Pets, badges and back bling are separate, and you can wear one of each
+Cancel request`);

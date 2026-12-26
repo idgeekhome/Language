@@ -122,7 +122,7 @@ const viewUser = (u, from) => { userView = u; userFrom = from; Sound.play('whoos
 // The button that fits how two players stand.
 function linkBtn(u, cls = '') {
   const k = Social.with(u.uid), b = (act, key, c, icon) => `<button class="btn ${c} ${cls}" data-do="${act}" data-uid="${esc(u.uid)}">${icon}${esc(t(key))}</button>`;
-  return k === 'friend' ? b('off', 'fOff', 'ghost', '') : k === 'got' ? b('no', 'fNo', 'ghost', '') + b('add', 'fYes', 'go', '') : k === 'asked' ? b('no', 'cancel', 'ghost', '') : k === 'blocked' ? b('free', 'unblock', 'ghost', '') : b('add', 'fAdd', 'go', ICON.friends);
+  return k === 'friend' ? b('off', 'fOff', 'ghost', '') : k === 'got' ? b('no', 'fNo', 'ghost', '') + b('add', 'fYes', 'go', '') : k === 'asked' ? b('no', 'fStop', 'ghost', '') : k === 'blocked' ? b('free', 'unblock', 'ghost', '') : b('add', 'fAdd', 'go', ICON.friends);
 }
 // Runs the friend buttons inside a box; `again` draws it anew.
 function linkClicks(root, find, again) {

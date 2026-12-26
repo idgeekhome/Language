@@ -55,4 +55,5 @@ Peliharaan|Peliharaan|Hiasan punggung|Hiasan leher
 Hai|Kerja bagus|Bu!|Tengkorak|Uang|Senang|Haha|Sedih|Marah|Sayang|Membara|Pesta
 Ukuran layar|Kecil|Sedang|Atur sendiri|Pas untuk iPhone SE|Pas untuk iPhone 13 Pro|Animasi pembuka
 Buka Teman di bagian atas profilmu. Cari dengan nama lengkap dan nomor, jawab permintaan, dan kirim emoji lewat tombol obrolan. Kamu bisa menghapus atau memblokir kapan saja.|Pilih seberapa besar semuanya terlihat di Pengaturan. Kecil dan Sedang membuat lebih banyak muat di ponsel. Dengan Atur sendiri kamu memilih ukurannya. Setiap perangkat menyimpan ukurannya sendiri.
-Teman: cari pemain, kirim permintaan, dan lihat profil|Kirim emoji ke teman, dan blokir pemain yang mengganggu|Pengaturan ukuran layar baru: Standar, Kecil, Sedang, atau Atur sendiri|Animasi pembuka singkat, dan aplikasi terbuka di tempat terakhirmu|Semua awan kini bergerak|Peliharaan, lencana, dan hiasan punggung kini terpisah, dan bisa dipakai satu dari masing-masing`);
+Teman: cari pemain, kirim permintaan, dan lihat profil|Kirim emoji ke teman, dan blokir pemain yang mengganggu|Pengaturan ukuran layar baru: Standar, Kecil, Sedang, atau Atur sendiri|Animasi pembuka singkat, dan aplikasi terbuka di tempat terakhirmu|Semua awan kini bergerak|Peliharaan, lencana, dan hiasan punggung kini terpisah, dan bisa dipakai satu dari masing-masing
+Batalkan permintaan`);
