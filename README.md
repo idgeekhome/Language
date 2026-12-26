@@ -12,13 +12,15 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/versions.js` | the three versions of every language: what each one says differently |
 | `js/social.js` | friends, requests, emojis, blocking |
 | `js/tutorial.js` | the tutorial for new players, replayed from Settings |
-| `js/timed.js` | the 52 time limited passes; three are on sale at a time, picked by date |
+| `js/props.js` | the emblems, props and pets that only one pass has |
+| `js/gifts.js` | gifts for friends: wrapping paper, sending and unwrapping |
+| `js/timed.js` | the 52 time limited passes; five are on sale at a time (three weekly, two monthly), picked by date |
 | `js/map.js` | world map, clouds, pins, golden pin, difficulty, boats and planes, rain and lightning (world map only) |
 | `js/land.js` | continent outlines, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 | `js/art.js` | the map's vector drawings (landmarks, nature, vehicles) and how the land is painted |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
 | `js/lesson.js` | generated levels, endless mode, boat and plane challenges, bonus objectives, results |
-| `js/app.js` | sign-up, character editor, profile, rewards, shop, leaderboards, settings |
+| `js/app.js` | sign-up, character editor, profile, passes, shop, guest mode, leaderboards, settings |
 | `lang/` | 120 words, 86 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` |
 
 When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Settings are in `CHANGES` at the top of `js/app.js`.
@@ -37,13 +39,15 @@ Without any setup, accounts live on the device they were made on and need no ema
 
 The free Firebase plan sends up to 150 password reset emails a day.
 
-The same setup turns on the worldwide leaderboards and friends on other devices. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see. The rest of a save stays private, and the email is never part of it.
+The same setup turns on the worldwide leaderboards, and friends and gifts on other devices. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see. The rest of a save stays private, and the email is never part of it.
 
 Each name with its number is reserved in the `names` collection, so no two players have the same. A new name keeps the account and its uid.
 
 Passwords have 8 characters or more, are only sent to Firebase, and are never stored on the device. Players stay signed in until they sign out, delete the account, or change the password on another device.
 
 Accounts made earlier on a device are asked for an email and password, at most once a day, and then move to the cloud with all their progress. Until then they keep working on that device.
+
+Guest mode plays without an account. A guest is kept in memory only, so it is gone once the app closes or the guest leaves.
 
 ## Credits
 

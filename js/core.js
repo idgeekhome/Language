@@ -164,7 +164,7 @@ function upgrade(p) {
 // 1.7: passes got their own props and dances, so hand over the new item for every step that was already claimed; the old ones stay. Beards became face accessories.
 function v17(p) {
   p.v17 = 1; p.av.emote ||= STARTER.emote[0]; for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id]?.rewards[i]; if (r?.item && !FREE_IDS.has(r.item)) p.owned[r.item] ||= Date.now(); }
-  p.un ||= {}; if (p.st.star[3]) p.un.hard = 1; if (p.st.star[4]) p.un.insane = 1; if (p.set.level !== 'easy' && !p.un[p.set.level]) p.set.level = 'easy';
+  p.un ||= {}; if (p.st.star[3]) p.un.hard = 1; if (p.st.star[4]) p.un.hard = p.un.insane = 1; if (p.set.level !== 'easy' && !p.un[p.set.level]) p.set.level = 'easy';
   if (!p.av.look && p.av.face > 6 && !p.av.glasses) p.av.glasses = 'glasses:beard:plain:53301c:ffffff';
 }
 function toV3(p) {
