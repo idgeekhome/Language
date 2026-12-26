@@ -29,8 +29,8 @@ const View = {
 };
 // What this device remembers for each player: the screen size, and where they were last.
 const Device = {
-  get() { return (store.get('jargon:dev') || {})[S.pid] || {}; },
-  set(o) { if (!S) return; const all = store.get('jargon:dev') || {}; all[S.pid] = { ...all[S.pid], ...o }; store.set('jargon:dev', all); },
+  get() { return S.guest ? S.dev || {} : (store.get('jargon:dev') || {})[S.pid] || {}; },
+  set(o) { if (!S) return; if (S.guest) return void (S.dev = { ...S.dev, ...o }); const all = store.get('jargon:dev') || {}; all[S.pid] = { ...all[S.pid], ...o }; store.set('jargon:dev', all); },
   // Applies the screen size and lays the map out again.
   fit() { Start.fit(S ? this.get() : null); View.measure(); dispatchEvent(new Event('resize')); },
 };
@@ -82,6 +82,13 @@ email emBad emTaken emNew pwForgot pwReset pwSend pwSent pwAgain pwSame pwGone p
 // Added with friends and the screen size setting.
 const UI_16 = `friends fNow fSeen fFind fGot fNone fNoSeen fNoGot fHint fMiss fAdd fYes fNo fOff fOffQ block blockQ unblock blocked fWants fNew fCant fLocal chat chatNone pet pets backs necks
 e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27 c28 fStop pickVer verPlain back c29 c30 tut1 tut2 tut3 tut4 tut5 tut6 tut7 tut8 tut9 tutAgain tutSkip c31 c32`.split(/\s+/);
+// Added in 1.7: passes, gifts, guest mode, victory emotes and difficulty. The last lines are titles and items.
+const UI_17 = `passes sGen sMove sAcct dEasyT dHardT dInsaneT unHard unInsane unlocked pickIt guest guestT guestGo guestOn guestOff guestBack
+gift giftWho giftWrap giftSend giftSent giftNone giftFrom giftOpen giftDup h13 h16 h17
+emotes em_cheer em_wave em_clap em_twist em_disco em_moonwalk em_stomp em_robot em_flip em_headspin em_spin em_dab em_floss em_worm
+pToys pOcean pBugs pWest pRobots pKnights pGods pNeon pCrystal bu_winter bu_beach bu_sports bu_royal bu_garden bu_music bu_kitchen bu_night bu_viking bu_fire bu_party bu_pets
+c33 c34 c35 c36 c37 c38 earnIt`.split(/\s+/);
+const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache'];
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
@@ -100,6 +107,9 @@ function LY(code, o) {
 }
 // Text for friends and the screen size setting.
 function LF(code, u) { u = u.trim().split(/[\n|]/); UI_16.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LG(code, u) {
+  u = u.trim().split(/[\n|]/); const D = DATA[code], put = (keys, o) => keys.forEach(k => o[k] = u.shift()); put(UI_17, D.ui); put(TITLES_17, D.titles); put(NAMES_17, D.names);
+}
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
 const loading = {};
@@ -154,6 +164,7 @@ function upgrade(p) {
 // 1.7: passes got their own props and dances, so hand over the new item for every step that was already claimed; the old ones stay. Beards became face accessories.
 function v17(p) {
   p.v17 = 1; p.av.emote ||= STARTER.emote[0]; for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id]?.rewards[i]; if (r?.item && !FREE_IDS.has(r.item)) p.owned[r.item] ||= Date.now(); }
+  p.un ||= {}; if (p.st.star[3]) p.un.hard = 1; if (p.st.star[4]) p.un.insane = 1; if (p.set.level !== 'easy' && !p.un[p.set.level]) p.set.level = 'easy';
   if (!p.av.look && p.av.face > 6 && !p.av.glasses) p.av.glasses = 'glasses:beard:plain:53301c:ffffff';
 }
 function toV3(p) {
@@ -176,7 +187,7 @@ function freeTag(name) { const used = new Set(localNames().map(n => n.toLowerCas
 const localNames = () => { try { return Object.keys(localStorage).filter(k => k.startsWith('jargon:save:')).map(k => store.get(k)).filter(p => p && p.name).map(fullName); } catch { return []; } };
 let saveTimer = 0;
 function save() {
-  if (!S) return;
+  if (!S || S.guest) return; // a guest is never stored
   S.up = Date.now(); store.set(acctKey(fullName(S)), S);
   if (Cloud.on && S.uid) { clearTimeout(saveTimer); saveTimer = setTimeout(() => Cloud.push().catch(() => { }), 2500); }
 }
@@ -321,11 +332,13 @@ const publicSelf = p => {
   const got = {}, sent = new Set(); for (const id in p.passes) { const P = PASS[id], g = p.passes[id].got; if (!P || !Object.keys(g).length) continue; let s = ''; for (let i = 0; i < P.rewards.length; i += 4) { let n = 0; for (let j = 0; j < 4; j++) { const it = P.rewards[i + j]?.item; if (g[i + j] && it && p.owned[it]) { n |= 1 << j; sent.add(it); } } s += n.toString(16); } got[id] = s; }
   return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).filter(i => !sent.has(i)).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 800), got, count: Object.keys(p.owned).length };
 };
+// Whether something is the id of an item that exists, of kind k if that is given.
+const itemOk = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]);
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
 function cleanPublic(x, uid = x && x.uid) {
-  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]) ? v : '';
+  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => itemOk(v, k) ? v : '';
   const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
-  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title', 'emote']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'badge', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
+  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title', 'emote']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'badge', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!(cut(av.title).s in DATA.en.titles) && !themeOf(cut(av.title).s)) av.title = d.title;
   const won = Object.entries(x.got || {}).flatMap(([id, s]) => PASS[id] ? PASS[id].rewards.filter((r, i) => r.item && parseInt(String(s)[i >> 2], 16) >> i % 4 & 1).map(r => r.item) : []);
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
   return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: [...new Set([...(Array.isArray(x.own) ? x.own : []).slice(0, 800).map(v => item(faceId(v))).filter(Boolean), ...won])], count: num(x.count) };

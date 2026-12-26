@@ -38,6 +38,9 @@ const OnlineSocial = {
   block(u) { return this.put(`/blocks/${this.me}_${u}`, { by: this.me }); },
   unblock(u) { return this.del(`/blocks/${this.me}_${u}`); },
   send(u, m) { return this.put(`/emotes/${this.me}_${u}`, { from: this.me, to: u, m }); },
+  gifts() { return this.list('gifts', 'to'); },
+  gift(u, o) { return this.put(`/gifts/${this.me}_${newId()}`, { from: this.me, to: u, ...o }); },
+  took(key) { return this.del('/gifts/' + key); },
 };
 // On this device only, between the players who use it.
 const LocalSocial = {
@@ -57,21 +60,24 @@ const LocalSocial = {
   async block(u) { this.edit(d => d.blocks[`${this.me}_${u}`] = 1); },
   async unblock(u) { this.edit(d => delete d.blocks[`${this.me}_${u}`]); },
   async send(u, m) { if (this.get().links[pairId(this.me, u)]?.state !== 'yes') throw new Error('HTTP403'); this.edit(d => d.emotes[`${this.me}_${u}`] = m); },
+  async gifts() { return Object.entries(this.get().gifts || {}).filter(([, g]) => g.to === this.me).map(([key, g]) => ({ key, ...g })); },
+  async gift(u, o) { if (this.get().links[pairId(this.me, u)]?.state !== 'yes') throw new Error('HTTP403'); this.edit(d => (d.gifts ||= {})[`${this.me}_${newId()}`] = { from: this.me, to: u, ...o }); },
+  async took(key) { this.edit(d => delete d.gifts?.[key]); },
 };
 
 const Social = {
-  friends: [], got: [], asked: [], blocked: [], inbox: {}, who: new Map(), ready: false, at: 0, turn: 0,
+  friends: [], got: [], asked: [], blocked: [], inbox: {}, gifts: [], who: new Map(), ready: false, at: 0, turn: 0,
   get store() { return Cloud.on ? OnlineSocial : LocalSocial; },
-  get can() { return !!S && (!Cloud.on || !!S.uid); },
-  reset() { Object.assign(this, { friends: [], got: [], asked: [], blocked: [], inbox: {}, ready: false, at: 0 }); this.who.clear(); this.turn++; this.dots(); },
+  get can() { return !!S && !S.guest && (!Cloud.on || !!S.uid); },
+  reset() { Object.assign(this, { friends: [], got: [], asked: [], blocked: [], inbox: {}, gifts: [], ready: false, at: 0 }); this.who.clear(); this.turn++; this.dots(); },
   isMe(u) { return u.id === S.pid || this.can && u.uid === this.store.me; },
   // How this player and another one stand: friend, got (they asked), asked (this player asked), blocked, or nothing yet.
   with(uid) { return this.blocked.includes(uid) ? 'blocked' : this.friends.includes(uid) ? 'friend' : this.got.includes(uid) ? 'got' : this.asked.includes(uid) ? 'asked' : ''; },
   // Fetches everything again. Returns false when the player changed meanwhile.
   async load() {
-    if (!this.can) return false; const s = this.store, me = s.me, turn = this.turn, [links, blocked, inbox] = await Promise.all([s.links(), s.blocks(), s.inbox()]);
+    if (!this.can) return false; const s = this.store, me = s.me, turn = this.turn, [links, blocked, inbox, gifts] = await Promise.all([s.links(), s.blocks(), s.inbox(), s.gifts().catch(() => [])]);
     if (turn !== this.turn || !S) return false; this.at = Date.now(); const pick = f => links.filter(f).map(l => l.who.find(w => w !== me)).filter(u => u && !blocked.includes(u));
-    this.friends = pick(l => l.state === 'yes'); this.got = pick(l => l.state === 'ask' && l.from !== me); this.asked = pick(l => l.state === 'ask' && l.from === me); this.blocked = blocked;
+    this.friends = pick(l => l.state === 'yes'); this.got = pick(l => l.state === 'ask' && l.from !== me); this.asked = pick(l => l.state === 'ask' && l.from === me); this.blocked = blocked; this.gifts = gifts.filter(g => !(S.took || []).includes(g.key));
     this.inbox = {}; for (const x of inbox) if (this.friends.includes(x.from)) this.inbox[x.from] = readEmotes(x.m);
     this.dots(); return true;
   },
@@ -97,7 +103,7 @@ const Social = {
         }
       }
       if (near && !$('#modal.open') && !(tabNow === 'friends' && friendTab === 'fFind')) open(tabNow);
-    } catch { this.at = Date.now(); } finally { this.busy = false; }
+    } catch { this.at = Date.now(); } finally { this.busy = false; Gifts.show(); }
   },
   // Does one thing and loads the new state. Shows what went wrong, if anything.
   async act(f) {
@@ -111,7 +117,7 @@ const Social = {
   // Keeps a list of the last players whose profile was opened from a leaderboard.
   viewed(u) { if (!u.uid || this.isMe(u)) return; this.who.set(u.uid, { u, at: Date.now() }); S.recent = [u.uid, ...(S.recent || []).filter(x => x !== u.uid)].slice(0, 20); save(); },
   // Removes everything about this player before the account is deleted.
-  async wipe() { if (!this.can) return; await this.load(); const s = this.store; for (const u of [...this.friends, ...this.got, ...this.asked]) await s.drop(u); for (const u of this.blocked) await s.unblock(u); this.reset(); },
+  async wipe() { if (!this.can) return; await this.load(); const s = this.store; for (const u of [...this.friends, ...this.got, ...this.asked]) await s.drop(u); for (const u of this.blocked) await s.unblock(u); for (const g of this.gifts) await s.took(g.key); this.reset(); },
 };
 setInterval(() => Social.poll(), 3000);
 
@@ -145,9 +151,9 @@ function panelFriends(b) {
     const k = friendTab, live = () => friendTab === k && box.isConnected && S;
     if (!Social.can) { box.innerHTML = none(ICON.friends, 'localNote'); return; }
     if (k === 'fFind') {
-      box.innerHTML = `<form class="ffind"><label for="ffull">${esc(t('fHint', { x: 'Dawson#5826' }))}</label><div><input id="ffull" class="field" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(foundText)}"><button class="btn go">${esc(t('fFind'))}</button></div><p class="err" role="alert"></p></form><div class="hits" aria-live="polite"></div>`;
+      box.innerHTML = `<form class="ffind"><label for="ffull">${esc(t('fHint', { x: 'Name#1234' }))}</label><div><input id="ffull" class="field" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(foundText)}"><button class="btn go">${esc(t('fFind'))}</button></div><p class="err" role="alert"></p></form><div class="hits" aria-live="polite"></div>`;
       const err = $('.err', box), go = async () => {
-        const full = $('#ffull').value.replace(/\s/g, '').toLowerCase(), hits = $('.hits', box); foundText = $('#ffull').value.trim(); err.textContent = ''; hits.innerHTML = ''; if (!full) return; if (!/^\w{3,16}#\d{4}$/.test(full)) { err.textContent = t('fHint', { x: 'Dawson#5826' }); return Sound.play('wrong'); }
+        const full = $('#ffull').value.replace(/\s/g, '').toLowerCase(), hits = $('.hits', box); foundText = $('#ffull').value.trim(); err.textContent = ''; hits.innerHTML = ''; if (!full) return; if (!/^\w{3,16}#\d{4}$/.test(full)) { err.textContent = t('fHint', { x: 'Name#1234' }); return Sound.play('wrong'); }
         hits.classList.add('wait'); try { const l = (await Social.store.find(...full.split('#'))).filter(u => !Social.isMe(u)); if (!live()) return; hits.innerHTML = l.map((u, i) => row(u, i, `<span class="fbtns">${linkBtn(u, 'small')}</span>`)).join(''); wire(l); if (!l.length) err.textContent = t('fMiss'); Sound.play(l.length ? 'pop' : 'off'); } catch { err.textContent = t('netErr'); } hits.classList.remove('wait');
       };
       $('form', box).onsubmit = e => { e.preventDefault(); go(); }; if (foundText) go(); return;

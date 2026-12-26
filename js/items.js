@@ -12,7 +12,7 @@ const TINT = new Set(['shirt', 'pants', 'shoes']); // slots whose items come in 
 // Two ids are the same item when only the color is different.
 const itemKey = id => TINT.has(cut(id).k) ? id.split(':').slice(0, 3).join(':') : id;
 // The same for the lists a player picks from: there, everything but titles and faces has one tile for all its colors.
-const tileKey = id => /^(title|look|emote|scene:-:plain)/.test(id) ? id : id.split(':').slice(0, 3).join(':');
+const tileKey = id => /^(title|look|emote)/.test(id) ? id : id.split(':').slice(0, 3).join(':');
 // Hue 0-360, saturation and brightness 0-1, to a hex color.
 function hsv(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return f(5) + f(3) + f(1); }
 function toHsv(hex) { const n = parseInt(hex, 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, m = Math.max(r, g, b), c = m - Math.min(r, g, b); return [c ? 60 * ((m === r ? (g - b) / c : m === g ? 2 + (b - r) / c : 4 + (r - g) / c) + 6) % 360 : 0, m ? c / m : 0, m]; }
@@ -40,7 +40,7 @@ const FREE = new Set(Object.values(STARTER).flat().map(itemKey));
 const FREE_IDS = new Set(Object.values(STARTER).flat());
 const owns = id => !id || FREE_IDS.has(id) || !!(S && S.owned[id]);
 // Every color of an item that the player has unlocked.
-const colorsOf = id => { const k = itemKey(id); return [...FREE_IDS, ...(S ? Object.keys(S.owned) : [])].filter(o => itemKey(o) === k); };
+const colorsOf = id => { const k = tileKey(id); return [...FREE_IDS, ...(S ? Object.keys(S.owned) : [])].filter(o => tileKey(o) === k); };
 const DEFAULT_AV = () => ({ skin: rnd(SKINS.length - 1), face: 0, look: '', hair: START_HAIR[rnd(8)], hairC: rnd(6), shirt: STARTER.shirt[0], pants: STARTER.pants[0], shoes: STARTER.shoes[0], glasses: '', hat: '', extra: '', badge: '', scene: STARTER.scene[0], title: STARTER.title[0], emote: STARTER.emote[0] });
 
 const TIERS = {
