@@ -8,6 +8,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/start.js` | runs first: screen size chosen on this device, opening animation |
 | `js/core.js` | accounts, saves, app text, sound, voice, optional cloud |
 | `js/avatar.js`, `js/items.js` | characters, cosmetics, rarities, titles, passes, shop, achievements |
+| `js/rig.js` | the jointed character: bones, backside, turning around and the victory animations |
 | `js/faces.js` | cosmetic faces, which pass or shop they come from |
 | `js/versions.js` | the three versions of every language: what each one says differently |
 | `js/social.js` | friends, requests, emojis, blocking |

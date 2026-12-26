@@ -87,7 +87,7 @@ const UI_17 = `passes sGen sMove sAcct dEasyT dHardT dInsaneT unHard unInsane un
 gift giftWho giftWrap giftSend giftSent giftNone giftFrom giftOpen giftDup h13 h16 h17
 emotes em_cheer em_wave em_clap em_twist em_disco em_moonwalk em_stomp em_robot em_flip em_headspin em_spin em_dab em_floss em_worm
 pToys pOcean pBugs pWest pRobots pKnights pGods pNeon pCrystal bu_winter bu_beach bu_sports bu_royal bu_garden bu_music bu_kitchen bu_night bu_viking bu_fire bu_party bu_pets
-c33 c34 c35 c36 c37 c38 earnIt`.split(/\s+/);
+c33 c34 c35 c36 c37 c38 earnIt turnMe c39`.split(/\s+/);
 const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache'];
 const DATA = {};
 function L(code, o) {
