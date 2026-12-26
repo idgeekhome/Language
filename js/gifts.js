@@ -34,7 +34,7 @@ const Gifts = {
   async show() {
     if (this.busy || !S || !Social.gifts.length || Lesson.on || Tour.on || World.busy || $('#modal.open') || document.hidden) return; this.busy = true; const me = S, g = Social.gifts[0];
     try {
-      const ok = v => { const [id, c] = String(v).split('|'); return itemOk(id) ? { id, cost: Math.max(1, Math.min(1000, Math.floor(+c) || 1)) } : null; }, items = (Array.isArray(g.items) ? g.items : []).slice(0, 6).map(ok).filter(Boolean);
+      const ok = v => { const [x, c] = String(v).split('|'), id = unbadge(x); return itemOk(id) ? { id, cost: Math.max(1, Math.min(1000, Math.floor(+c) || 1)) } : null; }, items = (Array.isArray(g.items) ? g.items : []).slice(0, 6).map(ok).filter(Boolean);
       let from; try { [from] = await Social.people([g.from]); } catch { return; } if (S !== me || Lesson.on || $('#modal.open')) return;
       if (items.length) {
         Sound.play('claim'); let opened = false; const x = from ? from.name : '?';

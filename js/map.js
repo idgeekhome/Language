@@ -1,4 +1,4 @@
-// The living world map: camera, clouds, landmarks, weather and pins. Map units are 1900 x 1250.
+// The living world map: camera, clouds, landmarks and pins. What it looks like is drawn by paint.js. Map units are 1900 x 1250.
 'use strict';
 const MAP = { w: 1900, h: 1250 };
 // name: [x1, y1, x2, y2, movement, where it lives]
@@ -88,57 +88,44 @@ function woodSign(w, h) {
 }
 
 const World = {
-  cam: { x: 950, y: 690, z: .2 }, mode: 'world', cont: null, busy: false, raf: 0,
+  cam: { x: 950, y: 690, z: .2 }, mode: 'world', cont: null, busy: false, raf: 0, moved: 0, form: 0,
   build() {
-    const img = (n, x, y, w, h, mv, i) => `<button class="spr m-${mv}${n.startsWith('plane') ? ' plane veiled' : ''}" data-spr="${n}" tabindex="-1" aria-hidden="true" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--d:${(-i * 1.37 % 9).toFixed(2)}s;--t:${(3 + i * .73 % 2.5).toFixed(2)}s">${artSvg(LOOKS[n] || n)}</button>`;
-    let i = 0, h = '';
-    const r = seeded('sea'); for (let k = 0; k < 40; k++) h += `<i class="wave" style="left:${(r() * 2100 - 100) | 0}px;top:${(r() * 2900 - 900) | 0}px;--d:${(-r() * 6).toFixed(1)}s"></i>`;
-    const atSea = new Set(['iceberg', 'iceberg2', 'iceberg3', 'sailboat', 'isle', 'lighthouse', 'moai', 'ship', 'ship2', 'atoll', 'seastack', 'volcisle', 'buoy']);
-    for (const [n, x, y] of MORE) { const s = SPRITES[n]; h += img(n, x, y, s[2] - s[0], s[3] - s[1], s[4], i++); }
-    for (const n in SPRITES) if (atSea.has(n)) { const s = SPRITES[n]; h += img(n, s[0], s[1], s[2] - s[0], s[3] - s[1], s[4], i++); }
-    h += landArt();
-    for (const n in SPRITES) if (!atSea.has(n) && !SPRITES[n][4].startsWith('fly')) { const s = SPRITES[n]; h += img(n, s[0], s[1], s[2] - s[0], s[3] - s[1], s[4], i++); }
-    h += [['arctic', 1722, 212, 12], ['atlantic', 635, 720, 62], ['pacific', 1735, 690, 62], ['pacific', 205, 800, 62], ['indian', 1290, 880, 14]].map(([k, x, y, a]) => `<span class="ocean" data-t="${k}" style="left:${x}px;top:${y}px;--a:${a}deg"></span>`).join('');
-    h += Object.entries(CONTS).map(([k, c]) => `<button class="clabel" data-cont="${k}" data-t="${k}" style="left:${c.at[0]}px;top:${c.at[1]}px"></button>`).join('');
-    for (const n of ['plane', 'plane2']) { const s = SPRITES[n]; h += img(n, 0, 0, s[2] - s[0], s[3] - s[1], s[4], i++); } // below the clouds
-    $('#world').innerHTML = h; $('#world').insertAdjacentHTML('afterend', '<div id="ring">' + ['top', 'bottom', 'left', 'right'].map(p => `<div class="wbank ${p}"><div class="drift"></div></div>`).join('') + '</div><div id="pins"></div>');
-    $('#clouds').innerHTML = '<svg id="bolt" viewBox="0 0 120 400" aria-hidden="true"><path d="M70 0 30 150H64L20 280H58L40 400 104 220H68L108 100H74L96 0Z"/></svg>';
-    this.ring(); this.texts(); this.events(); addEventListener('resize', () => { this.ring(); if (!this.busy) this.jump(this.frame()); });
+    $('#labels').innerHTML = Object.keys(CONTS).map(k => `<button class="clabel" data-cont="${k}" data-t="${k}"></button>`).join('');
+    Paint.build(); this.ring(); this.texts(); this.events(); addEventListener('resize', () => { this.ring(); if (!this.busy) this.jump(this.frame()); });
     this.jump(this.frame());
   },
-  // The clouds. There is one set of four banks: they lie around the edge of the world, and gather around the spot where a language is learned.
-  // They are measured in screen pixels as seen from the frame of the current view, and follow the camera from there.
+  /* ---------- Clouds: one set of puffs around an opening. The opening changes its shape and place, the puffs go along. ---------- */
+  // An opening as points at equal distances along its edge, each with the way out: x, y, out x, out y. In screen pixels, as seen from the frame of the view.
+  edgeOf(cx, cy, reach) {
+    const N = 720, n = 144, p = [], len = [0]; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = reach(a); p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); if (i) len.push(len[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); }
+    const P = new Float32Array(n * 4); for (let i = 0, j = 0; i < n; i++) { const d = len[N] * i / n; while (len[j + 1] < d) j++; const f = (d - len[j]) / (len[j + 1] - len[j]), [x, y] = [0, 1].map(k => p[j][k] + (p[j + 1][k] - p[j][k]) * f), tx = p[j + 1][0] - p[j][0], ty = p[j + 1][1] - p[j][1], l = Math.hypot(tx, ty) || 1; P.set([x, y, ty / l, -tx / l], i * 4); }
+    return { P, n, cx, cy, reach, r: len[N] / 34 * .98 };
+  },
+  // A box with rounded corners (big p), an oval (p = 2) or something in between.
+  boxOf(q, p) { const a = (q.r - q.l) / 2, b = (q.b - q.t) / 2; return this.edgeOf((q.l + q.r) / 2, (q.t + q.b) / 2, w => (Math.abs(Math.cos(w) / a) ** p + Math.abs(Math.sin(w) / b) ** p) ** (-1 / p)); },
+  // The three shapes around a continent: 0 square, 1 circle, 2 natural.
+  around(kind) {
+    const W = View.w, H = View.h, tall = H > W, cx = W / 2, top = H * (tall ? .13 : .12), low = H * (tall ? .86 : .83), cy = (top + low) / 2;
+    if (kind === 1) { const r = Math.min(W * .465, (low - top) / 2); return this.edgeOf(cx, cy, () => r); }
+    if (kind === 2) { const s = seeded('sky' + (this.turn || 0)), f = [2, 3, 5].map(() => s() * 6.283), a = W * (tall ? .45 : .4), b = (low - top) / 2 * .97; return this.edgeOf(cx, cy, w => (Math.abs(Math.cos(w) / a) ** 2.7 + Math.abs(Math.sin(w) / b) ** 2.7) ** (-1 / 2.7) * (1 + .085 * Math.sin(2 * w + f[0]) + .085 * Math.sin(3 * w + f[1]) + .05 * Math.sin(5 * w + f[2]))); }
+    const px = tall ? .035 : .07; return this.boxOf({ l: W * px, r: W * (1 - px), t: top, b: low }, 9);
+  },
   ring() {
     const f = this.home(), W = View.w, H = View.h, vw = W / f.z, vh = H / f.z, L = f.x - vw / 2, T = f.y - vh / 2, m = Math.min(vw, vh) * .5;
     const e = this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95), t: Math.min(10, T + vh * .08), b: Math.max(1330, T + vh * .88), m };
-    const tall = H > W, px = tall ? .03 : .095, D = (m + 420) * f.z, s = clamp(Math.min(W, H) / 440, .7, 2); // s: how big the puffs are
-    this.lay = { world: { l: Math.max(W * .035, W / 2 + (e.l - f.x) * f.z), r: Math.min(W * .965, W / 2 + (e.r - f.x) * f.z), t: Math.max(H * .05, H / 2 + (e.t - f.y) * f.z), b: Math.min(H * .95, H / 2 + (e.b - f.y) * f.z) }, cont: { l: W * px, r: W * (1 - px), t: H * (tall ? .14 : .165), b: H * (tall ? .83 : .81) }, open: { l: -W * .3, r: W * 1.3, t: -H * .3, b: H * 1.3 } };
-    for (const p of ['top', 'bottom', 'left', 'right']) {
-      const flat = p === 'top' || p === 'bottom', el = $(`#ring .${p}`), long = Math.max(flat ? W * 2 : H * 2, (flat ? e.r - e.l : e.b - e.t) * f.z + 2 * D), deep = Math.max(D, flat ? H * .58 : W * .5), w = Math.ceil(long / s / 100) * 100, h = Math.ceil(deep / s / 100) * 100, key = w + ',' + h;
-      el.style.width = w * s + 'px'; el.style.height = h * s + 'px'; el.style.marginLeft = -w * s / 2 + 'px'; if (el.dataset.key !== key) { el.dataset.key = key; $('.drift', el).innerHTML = cloudBank('ring' + p, h, w); }
-    }
-    const st = $('#world').style; st.setProperty('--fx0', e.l - 420 + 'px'); st.setProperty('--fx1', e.r + 420 + 'px'); // planes come from behind the clouds and leave behind them
-  },
-  // Lays the four banks along the sides of a rectangle on the screen.
-  put(r) {
-    const cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, at = (p, x, y, rot) => { (this.bank ||= {})[p] ||= $(`#ring .${p}`); this.bank[p].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rot}deg)`; };
-    at('top', cx, r.t, 180); at('bottom', cx, r.b, 0); at('left', r.l, cy, 90); at('right', r.r, cy, -90);
+    const world = { l: Math.max(W * .02, W / 2 + (e.l - f.x) * f.z), r: Math.min(W * .98, W / 2 + (e.r - f.x) * f.z), t: Math.max(H * .035, H / 2 + (e.t - f.y) * f.z), b: Math.min(H * .965, H / 2 + (e.b - f.y) * f.z) };
+    const g = (W + H) / 34 * .5; this.lay = { world: this.boxOf({ l: world.l - g, r: world.r + g, t: world.t - g * .8, b: world.b + g }, 14), cont: this.around(this.form), open: this.boxOf({ l: -W * .45, r: W * 1.45, t: -H * .45, b: H * 1.45 }, 6) }; this.fits = null;
   },
   // How far the camera has moved away from the frame the clouds belong to.
   off(c) { const f = this.base ||= this.frame(), k = c.z / f.z; return { k, x: View.w / 2 * (1 - k) + (f.x - c.x) * c.z, y: View.h / 2 * (1 - k) + (f.y - c.y) * c.z }; },
-  shift({ k, x, y }) { $('#ring').style.transform = `translate3d(${x}px,${y}px,0) scale(${k})`; },
-  // Freezes what is behind the clouds, or past them. On the world map everything is in view.
-  freeze(on) {
-    if (!on) { this.clear = null; $$('#world .far').forEach(e => e.classList.remove('far')); return; }
-    const f = this.frame(), q = this.lay.cont, X = v => f.x + (v - View.w / 2) / f.z, Y = v => f.y + (v - View.h / 2) / f.z, e = this.clear = { l: X(q.l), r: X(q.r), t: Y(q.t), b: Y(q.b) }, g = 70 / f.z, z = View.rect($('#world')), c = this.cam.z;
-    const far = $$('#world .spr, #world .wave, #world .ocean').map(x => { const r = View.rect(x), l = (r.left - z.left) / c, t = (r.top - z.top) / c, w = r.width / c, h = r.height / c; return [x, l > e.r + g || l + w < e.l - g || t > e.b + g || t + h < e.t - g]; });
-    for (const [x, o] of far) x.classList.toggle('far', o && !x.classList.contains('hot'));
+  // The opening on the screen at this moment.
+  hole() {
+    const a = this.now, s = this.flying ? this.go : this.off(this.cam), P = this.pts ||= new Float32Array(a.P.length); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+    for (let i = 0; i < P.length; i += 4) { const x = P[i] = a.P[i] * s.k + s.x, y = P[i + 1] = a.P[i + 1] * s.k + s.y; P[i + 2] = a.P[i + 2]; P[i + 3] = a.P[i + 3]; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+    return { P, n: a.n, l, r, t, b, q: a.r * s.k, k: s.k };
   },
-  // Planes fade away as they fly into a cloud and appear again on the other side.
-  planes() {
-    if (this.busy) return; const e = this.mode === 'cont' ? this.clear : this.edge, c = this.cam, z = View.rect($('#world')); if (!e || !animOn()) return $$('#world .plane').forEach(p => p.classList.remove('veiled'));
-    for (const p of $$('#world .plane')) { const q = View.rect(p), x = (q.left + q.width / 2 - z.left) / c.z, y = (q.top + q.height / 2 - z.top) / c.z, k = 70; if (!p.classList.contains('far')) p.classList.toggle('veiled', !p.classList.contains('hot') && (x < e.l + k || x > e.r - k || y < e.t + k / 2 || y > e.b - k / 2)); }
-  },
+  // Whether a point on the screen is inside the opening.
+  inside(x, y) { const h = this.hole(), P = h.P; let on = false; for (let i = 0, j = P.length - 4; i < P.length; j = i, i += 4) if (P[i + 1] > y !== P[j + 1] > y && x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) on = !on; return on; },
   // Keeps the camera where there is something to see: the map and a good stretch of the clouds around it.
   limit(c) {
     const f = this.frame(), W = View.w, H = View.h;
@@ -148,33 +135,31 @@ const World = {
   },
   // Zoom while the point under the pointer stays where it is.
   zoom(k, x, y) { const c = this.cam, px = (x - View.w / 2) / c.z + c.x, py = (y - View.h / 2) / c.z + c.y, z = this.limit({ ...c, z: c.z * k }).z; this.cam = this.limit({ z, x: px - (x - View.w / 2) / z, y: py - (y - View.h / 2) / z }); this.soon(); },
-  texts() { $$('#world [data-t]').forEach(e => e.textContent = t(e.dataset.t)); if ($('#langBtn .cl-text')) { this.langButton(); $('#boardBtn .cl-text').textContent = t('board'); this.diffButton(); $('#backBtn').setAttribute('aria-label', t('map')); } },
-  apply() {
-    const c = this.cam, W = View.w, H = View.h, w = $('#world');
-    w.style.transform = $('#pins').style.transform = `translate3d(${W / 2 - c.x * c.z}px,${H / 2 - c.y * c.z}px,0) scale(${c.z})`; if (!this.flying) this.shift(this.off(c)); if (c.z !== this.iz) { this.iz = c.z; for (const e of this.steady ||= [$('#pins'), ...$$('#world .clabel')]) e.style.setProperty('--iz', 1 / c.z); const h = $('#world .hot'); if (h) h.style.setProperty('--iz', 1 / c.z); }
+  texts() { $$('#labels [data-t]').forEach(e => e.textContent = t(e.dataset.t)); Paint.names(); if ($('#langBtn .cl-text')) { this.langButton(); $('#boardBtn .cl-text').textContent = t('board'); this.diffButton(); $('#backBtn').setAttribute('aria-label', t('map')); } },
+  // Fingers and mice report more often than the screen can show: the next frame picks up the newest camera.
+  soon() { this.moved = performance.now(); Paint.dirty = true; },
+  // The few things on the map that are not painted, names, pins and the bonus boat, keep their size and follow the camera.
+  follow(ox, oy) {
+    const z = this.cam.z, key = ox + ',' + oy + ',' + z, at = (e, x, y) => { e.style.transform = `translate(${(ox + x * z).toFixed(1)}px,${(oy + y * z).toFixed(1)}px)`; };
+    if (key !== this.key) { this.key = key; $('#land').style.transform = `translate3d(${ox}px,${oy}px,0) scale(${z})`; if (this.mode === 'world') for (const e of this.tags ||= $$('#labels .clabel')) at(e, ...CONTS[e.dataset.cont].at); for (const e of $('#pins').children) at(e, +e.dataset.x, +e.dataset.y); }
+    const h = this.hot; if (h) { const i = h.it, b = $('#hot'); at(b, i.x + i.pos[0] - i.w * .1, i.y + i.pos[1] - i.h * .1); b.style.width = i.w * 1.2 * z + 'px'; b.style.height = i.h * 1.2 * z + 'px'; const v = i.show ? '' : 'hidden'; if (b.style.visibility !== v) b.style.visibility = v; }
   },
-  // While the map moves, the browser only stretches the picture it already has. It is drawn sharply again right after.
-  moving() { const w = $('#world'); w.classList.add('moving'); clearTimeout(this.still); this.still = setTimeout(() => { if (!this.busy) { w.classList.remove('moving'); this.ink(); } }, 180); },
-  // Coastlines get thinner as they come closer.
-  ink() { const w = Math.min(2.4, 5 / this.cam.z); if (w !== this.inked) { this.inked = w; $$('#world .shore').forEach(e => e.style.strokeWidth = w); } },
-  // Fingers and mice report more often than the screen can show, so the map is moved once per picture.
-  soon() { this.moving(); this.next ||= requestAnimationFrame(() => { this.next = 0; this.apply(); }); },
   // Puts the camera and the clouds down where they belong.
-  jump(c) { cancelAnimationFrame(this.raf); this.flying = false; this.base = this.frame(); this.put(this.now = this.lay[this.sky || this.mode]); this.cam = { ...c }; this.apply(); this.ink(); this.freeze(this.mode === 'cont' && !this.sky); },
-  // Flies to another view. The clouds part on the way, and gather again around the new place.
+  jump(c) { cancelAnimationFrame(this.raf); this.flying = false; this.base = this.frame(); this.now = this.lay[this.sky || this.mode]; this.cam = { ...c }; this.key = ''; Paint.dirty = true; },
+  // Flies to another view. The clouds part on the way, and gather again around the new place. The signs are pulled up until it is over.
   fly(to, ms = 1300) {
     cancelAnimationFrame(this.raf); if (!animOn()) { this.jump(to); return Promise.resolve(); }
-    const a = { ...this.cam }, t0 = performance.now(), la = Math.log(a.z), lb = Math.log(to.z), w = $('#world'), A = this.now, B = this.lay[this.sky || this.mode], o = this.off(a), W = View.w, H = View.h, mid = (x, y, u) => x + (y - x) * u; this.busy = this.flying = true; this.freeze(false); w.classList.add('hold');
-    // On the way out the browser redraws the map until most of it is in view. After that, and on the way in, it only stretches one picture.
-    const top = this.home().z * 2.2, smooth = () => w.classList.toggle('moving', lb >= la || this.cam.z < top); smooth();
+    const a = { ...this.cam }, la = Math.log(a.z), lb = Math.log(to.z), A = this.now, B = this.lay[this.sky || this.mode], o = this.off(a), mix = (x, y, u) => x + (y - x) * u, part = !this.sky; this.busy = this.flying = true; this.go = o; document.body.classList.add('flying');
     // While zooming, the place that is flown to moves in a straight line across the screen.
-    const pan = Math.abs(lb - la) < .05, at = e => { const z = Math.exp(mid(la, lb, e)), u = pan ? e : (1 / z - 1 / a.z) / (1 / to.z - 1 / a.z); return { x: mid(a.x, to.x, u), y: mid(a.y, to.y, u), z }; };
+    const pan = Math.abs(lb - la) < .05, at = e => { const z = Math.exp(mix(la, lb, e)), u = pan ? e : (1 / z - 1 / a.z) / (1 / to.z - 1 / a.z); return { x: mix(a.x, to.x, u), y: mix(a.y, to.y, u), z }; };
+    if (lb > la) Paint.sharpen(to, 20); // drawn before leaving, so the place is sharp on arrival
     return new Promise(ok => {
-      const done = () => { clearTimeout(guard); this.busy = false; w.classList.remove('moving', 'hold'); this.jump(to); ok(); }, guard = setTimeout(done, ms + 1500);
+      let t0 = 0, u = 0, last = 0; const N = { P: new Float32Array(A.P.length), n: A.n, r: 0 }, done = () => { clearTimeout(guard); cancelAnimationFrame(this.raf); this.busy = false; this.jump(to); if (!this.sky && !this.hop) document.body.classList.remove('flying'); ok(); }, guard = setTimeout(done, ms * 2 + 1500);
       const step = now => {
-        const p = clamp((now - t0) / ms, 0, 1), e = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2, v = this.sky ? 0 : Math.sin(p * Math.PI) ** 2 * .2; this.cam = at(e); smooth(); this.apply();
-        this.put({ l: mid(A.l, B.l, e) - v * W, r: mid(A.r, B.r, e) + v * W, t: mid(A.t, B.t, e) - v * H, b: mid(A.b, B.b, e) + v * H }); this.shift({ k: mid(o.k, 1, e), x: mid(o.x, 0, e), y: mid(o.y, 0, e) });
-        if (p < 1) this.raf = requestAnimationFrame(step); else done();
+        // Time goes on by at most 40 ms per picture, so a hiccup slows the flight down for a moment and never makes it jump.
+        t0 += last ? Math.min(40, now - last) : 0; last = now; const p = clamp(t0 / ms, 0, 1), e = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2, v = part ? 1 + Math.sin(p * Math.PI) ** 2 * .16 : 1; this.cam = at(e);
+        const cx = mix(A.cx, B.cx, e), cy = mix(A.cy, B.cy, e); for (let i = 0; i < N.P.length; i += 4) { N.P[i] = cx + (mix(A.P[i], B.P[i], e) - cx) * v; N.P[i + 1] = cy + (mix(A.P[i + 1], B.P[i + 1], e) - cy) * v; N.P[i + 2] = mix(A.P[i + 2], B.P[i + 2], e); N.P[i + 3] = mix(A.P[i + 3], B.P[i + 3], e); }
+        N.r = mix(A.r, B.r, e); this.now = N; this.go = { k: mix(o.k, 1, e), x: mix(o.x, 0, e), y: mix(o.y, 0, e) }; if (p < 1) this.raf = requestAnimationFrame(step); else done();
       };
       this.raf = requestAnimationFrame(step);
     });
@@ -184,10 +169,17 @@ const World = {
     const z = Math.min((W - padX * 2) / (x2 - x1), (H - top - bot) / (y2 - y1), max); return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + (bot - top) / 2 / z, z };
   },
   frame() {
-    if (this.mode === 'cont') { const pins = this.pins(); if (pins.length) { const xs = pins.map(p => p[0]), ys = pins.map(p => p[1]); // Just close enough that no two pins touch.
-        let near = 60; for (let i = 0; i < pins.length; i++) for (let j = 0; j < i; j++) near = Math.min(near, Math.hypot((pins[i][0] - pins[j][0]) / 1.7, pins[i][1] - pins[j][1]));
-        const g = Math.min(34, near * 1.1); return this.fit(Math.min(...xs) - g, Math.min(...ys) - g * 1.5, Math.max(...xs) + g * 1.4, Math.max(...ys) + g, clamp(58 / near, 1.1, 9)); } return this.fit(...CONTS[this.cont].box); }
-    return this.home();
+    if (this.mode !== 'cont') return this.home(); const pins = this.pins(), key = [this.cont, View.w, View.h, pins.join()].join(); if (this.fits?.key === key) return { ...this.fits.c }; let c;
+    if (!pins.length) c = this.fit(...CONTS[this.cont].box);
+    else {
+      const xs = pins.map(p => p[0]), ys = pins.map(p => p[1]); // Just close enough that no two pins touch.
+      let near = 60; for (let i = 0; i < pins.length; i++) for (let j = 0; j < i; j++) near = Math.min(near, Math.hypot((pins[i][0] - pins[j][0]) / 1.7, pins[i][1] - pins[j][1]));
+      const g = Math.min(34, near * 1.1), B = this.lay.cont, S = clamp(58 / near, 1.1, 9); c = this.fit(Math.min(...xs) - g, Math.min(...ys) - g * 1.5, Math.max(...xs) + g * 1.4, Math.max(...ys) + g, S);
+      // Every pin with its stars has to stand clear of the clouds, whatever their shape.
+      const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2, free = z => pins.every(([x, y]) => [[-26, -64], [26, -64], [66, -46], [-20, 4], [20, 4]].every(([dx, dy]) => { const X = (x - mx) * z + dx - 12, Y = (y - my) * z + 30 + dy; return Math.hypot(X, Y) < B.reach(Math.atan2(Y, X)) - B.r * .22; }));
+      let z = c.z; while (z > .4 && !free(z)) z *= .95; c = { z, x: mx + (View.w / 2 - B.cx + 12) / z, y: my + (View.h / 2 - B.cy - 30) / z };
+    }
+    this.fits = { key, c }; return { ...c };
   },
   // The whole world.
   home() {
@@ -201,39 +193,44 @@ const World = {
     return endlessOpen(l) ? [...p, [...GOLD_PINS[l][this.cont], 0]] : p;
   },
   // 'part' opens the sky for a flight into a level. Otherwise the clouds belong to the view: the world or a continent.
-  clouds(m) { this.sky = m === 'part' ? 'open' : null; if (!this.sky && !this.busy) this.jump(this.cam); },
+  clouds(m) { this.sky = m === 'part' ? 'open' : null; if (!this.sky) { document.body.classList.remove('flying'); if (!this.busy) this.jump(this.cam); } },
   diffButton() { const b = $('#diffBtn'), k = S ? S.set.level : 'easy'; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
+  // The signs have to be out of sight before they change.
+  signs(view) { const go = () => { document.body.dataset.view = view; this.langButton(); }; if (!animOn()) return go(); document.body.classList.add('flying'); clearTimeout(this.sign); this.sign = setTimeout(go, 330); },
   async toWorld(quiet) {
-    if (this.busy) return; this.mode = 'world'; this.cont = null; Device.set({ cont: null }); document.body.dataset.view = 'world'; $('#pins').innerHTML = ''; this.langButton(); if (!quiet) Sound.play('down');
+    if (this.busy) return; this.mode = 'world'; this.cont = null; Device.set({ cont: null }); $('#pins').innerHTML = ''; this.asides(true); this.signs('world'); if (!quiet) { Sound.play('down'); this.arrive(); }
     this.sky = null; await this.fly(this.frame());
   },
   // Flies to a continent to learn one of its languages. Without a continent, the one that fits the language best (listed first in PINS).
   async choose(code, k = Object.keys(PINS[code])[0]) {
-    if (this.busy) return; this.dark(); const text = loadLang(code).catch(() => { }); if (this.mode === 'cont') { await this.toWorld(); await wait(animOn() ? 120 : 0); } // from one language to the next by way of the whole world
-    Sound.play('whoosh'); S.learn = { lang: code }; save(); this.mode = 'cont'; this.cont = k; Device.set({ cont: k }); document.body.dataset.view = 'cont'; $('#pins').innerHTML = '';
-    this.langButton(); this.sky = null; await Promise.all([text, this.fly(this.frame())]); this.dropPins();
+    if (this.busy) return; this.dark(); const text = loadLang(code).catch(() => { }); if (this.mode === 'cont') { this.hop = true; await this.toWorld(true); await wait(animOn() ? 120 : 0); this.hop = false; } // from one language to the next by way of the whole world
+    Sound.play('whoosh'); this.leave(); S.learn = { lang: code }; save(); this.mode = 'cont'; this.cont = k;
+    // Square, round, natural: each visit the clouds gather in the next shape.
+    const d = Device.get(); this.form = d.form == null ? 0 : (d.form + 1) % 3; this.turn = (d.turn || 0) + 1; Device.set({ cont: k, form: this.form, turn: this.turn }); this.lay.cont = this.around(this.form); this.fits = null; $('#pins').innerHTML = '';
+    this.signs('cont'); this.sky = null; await Promise.all([text, this.fly(this.frame())]); this.dropPins();
   },
+  // Back in the place where the player was when the app was closed.
+  resume(k) { const d = Device.get(); this.form = d.form || 0; this.turn = d.turn || 0; this.lay.cont = this.around(this.form); this.fits = null; this.mode = 'cont'; this.cont = k; document.body.dataset.view = 'cont'; this.langButton(); this.clouds('close'); this.jump(this.frame()); this.dropPins(); },
   langButton() { const l = this.lang(); $('#langBtn .cl-text').textContent = l ? langName(l) : t('pickLang'); },
   dropPins() {
-    $('#pins').innerHTML = this.pins().map(([x, y, s], i) => `<div class="pinwrap" style="left:${x}px;top:${y}px;z-index:${y | 0}"><button class="pin ${s ? '' : 'golden'}" data-pin="${i}" style="--i:${i}" aria-label="${esc(langName(S.learn.lang))} ${s ? s + '★' : esc(t('endless'))}"><svg viewBox="0 0 48 64"><ellipse cx="24" cy="61" rx="10" ry="3" fill="#000" opacity=".25"/><path d="M24 2C11 2 2 12 2 24 2 38 24 60 24 60S46 38 46 24C46 12 37 2 24 2Z" fill="${s ? '#e8112d' : '#ffc21f'}" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<path d="M8 20C9 12 15 7 21 6" fill="none" stroke="#fff6c2" stroke-width="4" stroke-linecap="round"/>'}<circle cx="24" cy="23" r="${s ? 10 : 12}" fill="#fff" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<text x="24" y="31" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#a86c00">?</text>'}</svg><span class="pstars">${s ? '★'.repeat(s) : '?'}</span></button></div>`).join('');
-    this.room(); this.pins().forEach((_, i) => setTimeout(() => Sound.play('pin'), animOn() ? 180 + i * 160 : 0));
+    $('#pins').innerHTML = this.pins().map(([x, y, s], i) => `<div class="pinwrap" data-x="${x}" data-y="${y}" style="z-index:${y | 0}"><button class="pin ${s ? '' : 'golden'}" data-pin="${i}" style="--i:${i}" aria-label="${esc(langName(S.learn.lang))} ${s ? s + '★' : esc(t('endless'))}"><svg viewBox="0 0 48 64"><ellipse cx="24" cy="61" rx="10" ry="3" fill="#000" opacity=".25"/><path d="M24 2C11 2 2 12 2 24 2 38 24 60 24 60S46 38 46 24C46 12 37 2 24 2Z" fill="${s ? '#e8112d' : '#ffc21f'}" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<path d="M8 20C9 12 15 7 21 6" fill="none" stroke="#fff6c2" stroke-width="4" stroke-linecap="round"/>'}<circle cx="24" cy="23" r="${s ? 10 : 12}" fill="#fff" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<text x="24" y="31" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#a86c00">?</text>'}</svg><span class="pstars">${s ? '★'.repeat(s) : '?'}</span></button></div>`).join('');
+    this.key = ''; Paint.dirty = true; this.asides(); this.pins().forEach((_, i) => setTimeout(() => Sound.play('pin'), animOn() ? 180 + i * 160 : 0));
   },
   // Pins keep their size on screen while the map shrinks on small phones, so a drawing that would end up behind one steps aside.
-  room() {
-    const at = this.mode === 'cont' ? $$('.pinwrap').map(w => { const { left: x, top: y } = View.rect(w); return { w, x, y, n: $('.pstars', w).offsetWidth }; }) : [];
+  asides(none) {
+    const { z, x: X, y: Y } = this.cam, at = this.mode === 'cont' && !none ? $$('.pinwrap').map(w => ({ w, x: (w.dataset.x - X) * z + View.w / 2, y: (w.dataset.y - Y) * z + View.h / 2, n: w.wide ||= $('.pstars', w).offsetWidth })) : [];
     // The stars sit on the right of a pin, or on the left when they would cover another pin or leave the screen.
     const pins = at.map(p => { const bad = s => { const l = s ? p.x - 20 - p.n : p.x + 20, r = l + p.n; return (l < 24 || r > View.w - 24) + at.filter(q => q !== p && l < q.x + 22 && r > q.x - 22 && p.y - 60 < q.y && p.y - 32 > q.y - 60).length; }, left = bad(1) < bad(0); p.w.classList.toggle('left', left); return [p.x - 17 - (left ? p.n : 0), p.y - 56, p.x + 17 + (left ? 0 : p.n), p.y - 3]; });
-    const see = (el, more) => { const r = View.rect(el), p = pins.some(([a, b, c, d]) => r.left + r.width * .12 < c && r.right - r.width * .12 > a && r.top + r.height * .1 < d && r.bottom > b); el.classList.toggle('aside', p); more?.classList.toggle('aside', p); };
-    const under = $('#shadows').children; [...$('#scenery').children].forEach((g, i) => see(g, under[i])); $$('.land ~ .spr:not([class*=m-fly])').forEach(x => see(x));
+    for (const i of Paint.items) if (i.layer === 1) { const l = (i.x - X) * z + View.w / 2, t = (i.y - Y) * z + View.h / 2, w = i.w * z, h = i.h * z; i.aside = pins.some(([a, b, c, d]) => l + w * .12 < c && l + w * .88 > a && t + h * .1 < d && t + h > b); }
+    this.asideAt = none ? '' : X + ',' + Y + ',' + z; Paint.dirty = true;
   },
   hit(x, y) {
-    const wx = (x - View.w / 2) / this.cam.z + this.cam.x, wy = (y - View.h / 2) / this.cam.z + this.cam.y, g = this.ctx ||= document.createElement('canvas').getContext('2d');
-    this.paths ||= Object.entries(LAND).map(([k, d]) => [k, new Path2D(d)]); g.lineWidth = 34;
-    return (this.paths.find(([, p]) => g.isPointInPath(p, wx, wy)) || this.paths.find(([, p]) => g.isPointInStroke(p, wx, wy)) || [null])[0];
+    if (!this.inside(x, y)) return null; const wx = (x - View.w / 2) / this.cam.z + this.cam.x, wy = (y - View.h / 2) / this.cam.z + this.cam.y, g = this.ctx ||= document.createElement('canvas').getContext('2d'), all = Object.entries(Paint.shape); g.lineWidth = 34;
+    return (all.find(([, p]) => g.isPointInPath(p, wx, wy)) || all.find(([, p]) => g.isPointInStroke(p, wx, wy)) || [null])[0];
   },
   events() {
     const m = $('#map'), at = new Map(); let d = null, gap = 0; const spread = () => { const [a, b] = [...at.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-    const grab = (x, y, moved) => { d = { x, y, cx: this.cam.x, cy: this.cam.y, moved }; };
+    const grab = (x, y, moved) => { d = { x, y, cx: this.cam.x, cy: this.cam.y, moved }; }, rides = i => i.mv === 'sail' || i.mv === 'fly';
     m.addEventListener('pointerdown', e => { if (this.busy || !document.body.dataset.view) return; at.set(e.pointerId, { x: View.x(e), y: View.y(e) }); if (at.size === 2) { gap = spread(); if (d) d.moved = true; } else if (at.size === 1) grab(View.x(e), View.y(e), false); });
     addEventListener('pointermove', e => {
       if (!d || !at.has(e.pointerId)) return; at.set(e.pointerId, { x: View.x(e), y: View.y(e) });
@@ -242,50 +239,40 @@ const World = {
       this.cam = this.limit({ z: this.cam.z, x: d.cx - dx / this.cam.z, y: d.cy - dy / this.cam.z }); this.soon();
     });
     // With a mouse, the continent under it turns yellow on the world map.
-    let over = null, spot = 0; const light = k => { if (k === over) return; over = k; $$('#world .lit').forEach(x => x.classList.remove('lit')); if (k) $$(`#world [data-c=${k}]`).forEach(x => x.classList.add('lit')); m.style.cursor = k ? 'pointer' : ''; };
-    const look = () => { spot = 0; const e = this.mouse, free = e && this.mode === 'world' && !this.busy && !(d && d.moved) && tabNow === 'map' && document.body.dataset.view && !Lesson.on; if (!free || !e.target.closest || !e.target.closest('#map')) return light(null); const lab = e.target.closest('.clabel'); light(lab ? lab.dataset.cont : this.hit(View.x(e), View.y(e))); };
+    let spot = 0; const light = (k, hand) => { if (k !== Paint.lit) { Paint.lit = k; Paint.dirty = true; } const c = k || hand ? 'pointer' : ''; if (m.style.cursor !== c) m.style.cursor = c; };
+    const look = () => { spot = 0; const e = this.mouse, free = e && !this.busy && !(d && d.moved) && tabNow === 'map' && document.body.dataset.view && !Lesson.on; if (!free || !e.target.closest || !e.target.closest('#map')) return light(null); const x = View.x(e), y = View.y(e), lab = e.target.closest('.clabel'), ride = !lab && Paint.find(x, y, rides); light(this.mode !== 'world' || ride ? null : lab ? lab.dataset.cont : this.hit(x, y), ride); };
     addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; this.mouse = e; spot ||= requestAnimationFrame(look); }); document.addEventListener('pointerleave', () => { this.mouse = null; light(null); }); this.dark = () => light(null);
     const end = e => { at.delete(e.pointerId); const rest = [...at.values()][0]; if (rest) grab(rest.x, rest.y, true); else setTimeout(() => { if (!at.size) d = null; }, 0); };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
     m.addEventListener('wheel', e => { e.preventDefault(); if (!this.busy && document.body.dataset.view) this.zoom(Math.exp(-clamp(e.deltaY, -120, 120) / 420), View.x(e), View.y(e)); }, { passive: false });
     m.addEventListener('click', e => {
-      if (d && d.moved || this.busy || !S || !document.body.dataset.view) return;
-      const pin = e.target.closest('.pin'), spr = e.target.closest('.spr'), lab = e.target.closest('.clabel');
-      if (spr && spr.classList.contains('hot')) return startChallenge(spr);
+      if (d && d.moved || this.busy || !S || !document.body.dataset.view) return; const x = View.x(e), y = View.y(e);
+      const pin = e.target.closest('.pin'), lab = e.target.closest('.clabel'), hot = e.target.closest('#hot');
+      if (hot) return this.hot && startChallenge(this.hot.it);
       if (pin) { const p = this.pins()[pin.dataset.pin]; return p && startPin(p); }
-      if (this.mode === 'world') { const k = lab ? lab.dataset.cont : this.hit(View.x(e), View.y(e)); if (k) return pickLanguage(k); }
-      if (spr) return this.pet(spr); this.ripple(View.x(e), View.y(e));
+      const ride = !lab && Paint.find(x, y, rides); if (ride) return ride.hot ? startChallenge(ride) : this.turnRound(ride);
+      if (this.mode === 'world') { const k = lab ? lab.dataset.cont : this.hit(x, y); if (k) return pickLanguage(k); }
+      const it = Paint.find(x, y); if (it) return this.pet(it); this.ripple(x, y);
     });
   },
   // Shows the boat or plane that has a challenge right now, with a clock that counts down. It fades when time is up.
   challenge() {
-    if (Lesson.on) return; const c = S && S.chal, left = c ? c.end - Date.now() : 0, calm = x => { x.classList.remove('hot', 'fade'); $('.clock', x)?.remove(); }; let hot = $('.spr.hot:not(.fade)');
-    if (c && left <= 0) { S.chal = null; save(); if (hot) { hot.classList.add('fade'); setTimeout(calm, animOn() ? 900 : 0, hot); } if (tabNow === 'map') toast(ICON.gTime, t('chalGone')); return; }
-    if (hot && (!c || hot.dataset.spr !== c.s)) { calm(hot); hot = null; } if (!c) return;
-    if (!hot) { hot = $$(`.spr[data-spr=${c.s}]`).at(-1); hot.style.setProperty('--iz', 1 / this.cam.z); hot.classList.add('hot'); hot.insertAdjacentHTML('beforeend', `<span class="clock">${ICON.gTime}<b></b></span>`); hot.setAttribute('aria-label', t('chalOn')); }
-    const s = Math.ceil(left / 1000); $('.clock b', hot).textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); $('.clock', hot).classList.toggle('low', s < 60);
+    if (Lesson.on) return; const c = S && S.chal, left = c ? c.end - Date.now() : 0, b = $('#hot'), calm = () => { if (this.hot) { this.hot.it.hot = false; this.hot = null; } b.hidden = true; b.classList.remove('fade'); Paint.dirty = true; };
+    if (c && left <= 0) { S.chal = null; save(); if (this.hot) { b.classList.add('fade'); setTimeout(calm, animOn() ? 900 : 0); } if (tabNow === 'map') toast(ICON.gTime, t('chalGone')); return; }
+    if (this.hot && !b.classList.contains('fade') && (!c || this.hot.s !== c.s)) calm(); if (!c) return;
+    if (!this.hot) { const it = Paint.items.filter(i => i.n === c.s && !i.plant).at(-1); if (it.art === 'ufo') this.leave(); it.hot = true; this.hot = { s: c.s, it }; it.pos ||= [0, 0, 0, 1, 1]; b.hidden = false; b.innerHTML = `<span class="clock">${ICON.gTime}<b></b></span>`; b.setAttribute('aria-label', t('chalOn')); Paint.dirty = true; }
+    const s = Math.ceil(left / 1000), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), n = $('.clock b', b); if (n.textContent !== x) n.textContent = x; $('.clock', b).classList.toggle('low', s < 60);
   },
-  pet(b) {
-    const boat = /ship|boat|plane/.test(b.dataset.spr); Sound.play('pop'); const im = $('svg', b); im.classList.remove('poke'); void im.offsetWidth; im.classList.add('poke');
-    if (!boat) { S.st.pets++; save(); checkAch(); }
-  },
+  // A boat or plane without a bonus level turns round and goes the other way.
+  turnRound(it) { if (it.art === 'ufo') return this.friend(it); it.dir = -it.dir; it.poke = performance.now(); Sound.play('turn'); },
+  pet(it) { Sound.play('pop'); it.poke = performance.now(); Paint.dirty = true; S.st.pets++; save(); checkAch(); },
   ripple(x, y) { Sound.play('splash'); const r = document.createElement('i'); r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px'; $('#map').append(r); setTimeout(() => r.remove(), 900); },
-  // Ends a shower or lightning at once, sound included, when the player leaves the world map.
-  clearSky() { clearTimeout(this.weather); this.weather = 0; $('#rain')?.remove(); document.body.classList.remove('strike'); Sound.hush(); },
-  rain() {
-    if (!animOn()) return;
-    $('#rain')?.remove(); const r = document.createElement('div'); r.id = 'rain'; r.innerHTML = [...Array(70)].map(() => `<i style="left:${rnd(108)}%;--d:${(-Math.random() * 1.2).toFixed(2)}s;--t:${(.65 + Math.random() * .5).toFixed(2)}s"></i>`).join('');
-    $('#clouds').before(r); Sound.play('rain'); this.weather = setTimeout(() => this.clearSky(), 11000);
-  },
-  strike() {
-    const b = $('#bolt'); b.style.left = 15 + rnd(60) + '%'; document.body.classList.remove('strike'); void b.offsetWidth; document.body.classList.add('strike'); setTimeout(() => this.outside() && Sound.play('thunder'), 260); this.weather = setTimeout(() => this.clearSky(), 2700);
-    if (S) { S.st.bolt++; save(); checkAch(); }
-  },
+  // Each time the world map is opened there is a 1 in 10 chance that one of the planes is a UFO. It is a plane again once the player leaves.
+  arrive(luck = Math.random()) { this.leave(); if (!S || luck >= .1) return; const p = Paint.items.filter(i => i.mv === 'fly' && !i.hot); if (p.length) this.skin(pick(p), 'ufo'); },
+  leave() { const u = Paint.items.find(i => i.art === 'ufo'); if (u) this.skin(u, u.n); },
+  skin(it, art) { const { x, y, w, h } = it.box ||= { x: it.x, y: it.y, w: it.w, h: it.h }; it.art = art; it.far = it.near = null; Object.assign(it, it.box); if (art === 'ufo') { it.w = 150; it.h = 150 * (ART.ufo[1] + 12) / (ART.ufo[0] + 8); it.x = x + w / 2 - it.w / 2; it.y = y + h / 2 - it.h / 2; } Paint.dirty = true; },
+  friend(it) { it.poke = performance.now(); Sound.play('ufo'); meetAlien(); },
 };
-// Weather is only for the whole world map: not for a single language, a level or any other screen.
+// Whether the whole world map is what the player looks at.
 World.outside = () => !!S && document.body.dataset.view === 'world' && tabNow === 'map' && !Lesson.on && !document.hidden;
-// Every 3 minutes there is a 1 in 10 chance of weather: lightning in dark mode, a rain shower in light mode.
-setInterval(() => { if (World.weather && !World.outside()) World.clearSky(); }, 100);
-setInterval(() => { if (World.outside() && (S.set.dark ? S.set.boltDark : S.set.rain) && Math.random() < .1) S.set.dark ? World.strike() : World.rain(); }, 180000);
-setInterval(() => { if (document.body.dataset.view && !Lesson.on) World.planes(); }, 200);
-setInterval(() => { if (!document.body.dataset.view) return; World.challenge(); if (!Lesson.on && !World.busy && (World.mode === 'cont' || $('#world .aside'))) World.room(); }, 1000);
+setInterval(() => { if (!document.body.dataset.view) return; World.challenge(); if (!Lesson.on && !World.busy && World.mode === 'cont' && World.asideAt !== World.cam.x + ',' + World.cam.y + ',' + World.cam.z) World.asides(); }, 400);

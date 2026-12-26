@@ -16,9 +16,10 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/props.js` | the emblems, props and pets that only one pass has |
 | `js/gifts.js` | gifts for friends: wrapping paper, sending and unwrapping |
 | `js/timed.js` | the 52 time limited passes; five are on sale at a time (three weekly, two monthly), picked by date |
-| `js/map.js` | world map, clouds, pins, golden pin, difficulty, boats and planes, rain and lightning (world map only) |
+| `js/map.js` | world map, clouds, pins, golden pin, difficulty, boats and planes, the UFO |
 | `js/land.js` | continent outlines, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
-| `js/art.js` | the map's vector drawings (landmarks, nature, vehicles) and how the land is painted |
+| `js/art.js` | the map's vector drawings (landmarks, nature, vehicles) |
+| `js/paint.js` | paints the map: land as finished pictures, everything that moves on one canvas above it |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
 | `js/lesson.js` | generated levels, endless mode, boat and plane challenges, bonus objectives, results |
 | `js/app.js` | sign-up, character editor, profile, passes, shop, guest mode, leaderboards, settings |

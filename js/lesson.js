@@ -10,21 +10,20 @@ const TOP_WORD = [0, 48, 72, 96, 96, 120, 120]; // how many of the words each st
 const HARD = [...Array(12).fill(1), ...Array(10).fill(2), ...Array(11).fill(3), ...Array(11).fill(4), ...Array(8).fill(5), ...PHRASE_LEVELS];
 const phrasesFor = (st, lo = 1) => HARD.map((h, i) => i).filter(i => HARD[i] <= st && HARD[i] >= lo);
 const SECS = { new: 9, pic: 6, choose: 7, back: 7, match: 15, listen: 8, spell: 13, build: 15, blank: 10, talk: 11 };
-// Easy levels stay with words and short sentences, and spelling starts at three stars. Their replies are short, with two to pick from.
+// Easy levels stay with words and short sentences. Spelling and conversations start at three stars.
 const MIX = {
-  1: ['pic', 'choose', 'match', 'back', 'listen', 'talk'],
-  2: ['pic', 'choose', 'build', 'match', 'listen', 'talk', 'back', 'choose'],
+  1: ['pic', 'choose', 'match', 'back', 'listen'],
+  2: ['pic', 'choose', 'build', 'match', 'listen', 'back', 'choose'],
   3: ['talk', 'build', 'listen', 'blank', 'spell', 'match', 'back', 'build', 'choose'],
   4: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'back', 'match', 'blank'],
   5: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'blank', 'spell', 'match'],
   6: ['talk', 'build', 'spell', 'blank', 'build', 'listen', 'blank', 'spell', 'talk', 'match', 'blank'],
 };
 // What changes with the stars: lines in a conversation, replies to pick from, wrong options, extra words in a sentence, extra letters, and time.
-const LEVEL = [0, { lines: 1, replies: 2, many: 3, extra: 1, letters: 0 }, { lines: 1, replies: 2, many: 3, extra: 1, letters: 0 }, { lines: 2, replies: 3, many: 3, extra: 3, letters: 1, time: 1.1 }, { lines: 4, replies: 4, many: 4, extra: 5, letters: 2, time: .85 }, { lines: 4, replies: 5, many: 5, extra: 6, letters: 3, time: .8 }, { lines: 4, replies: 6, many: 5, extra: 7, letters: 4, time: .7 }];
+const LEVEL = [0, { many: 3, extra: 1 }, { many: 3, extra: 1 }, { lines: 2, replies: 3, many: 3, extra: 3, letters: 1, time: 1.1 }, { lines: 4, replies: 4, many: 4, extra: 5, letters: 2, time: .85 }, { lines: 4, replies: 5, many: 5, extra: 6, letters: 3, time: .8 }, { lines: 4, replies: 6, many: 5, extra: 7, letters: 4, time: .7 }];
 // Pictures that could mean more than one word. These words are not spelled from a picture.
 const VAGUE = new Set([12 + 12 + 5, 24, 25, 26, 27, 77, 78, 79, 80, 81, 82, 83, 86, 89, 90, 91, 108, 118]);
 // Lines of a conversation that are short and easy enough for a level with this many stars.
-const easyLines = st => CHATS.filter(c => !c.hard).flatMap(c => c.say.filter(x => HARD[x[0]] <= st && HARD[x[1]] <= st).map(x => ({ x, at: x[4] || c.at })));
 const graphemes = s => { try { return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(x => x.segment); } catch { return Array.from(s); } };
 const bare = s => s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}]/gu, '').replace(/\s+/g, ' ').trim();
 const showP = (code, i) => { const s = (code === Lesson.lang && Lesson.T || DATA[code]).p[i]; return LANGS[code].join === '' ? s.replace(/ /g, '') : s; };
@@ -71,7 +70,7 @@ const Lesson = {
     s.time = Math.max(4, SECS[s.k] * 1.7 * .965 ** n); this.left = s.time; return s;
   },
   // One line of a conversation on its own.
-  line(st) { const e = st < 3 ? easyLines(st) : CHATS.filter(c => st > 3 || !c.hard).flatMap(c => c.say.map(x => ({ x, at: x[4] || c.at }))); return { k: 'talk', ...pick(e), chat: {} }; },
+  line(st) { const e = CHATS.filter(c => st > 3 || !c.hard).flatMap(c => c.say.map(x => ({ x, at: x[4] || c.at }))); return { k: 'talk', ...pick(e), chat: {} }; },
   spells(w) { return PICS[w] !== '-' && !VAGUE.has(w) && graphemes(this.T.w[w]).length <= 11; },
   // A challenge is short, but uses rare words and the longest sentences, with less time.
   planChallenge() {
@@ -96,7 +95,7 @@ const Lesson = {
     const want = [0, 6, 9, 14, 18, 22, 26][st], nNew = Math.min(fresh.length, Math.ceil(want * (known.length > want ? .4 : .75)));
     this.words = fresh.slice(0, nNew).concat(known.slice(0, want - nNew)); if (this.words.length < 5) this.words = pool.slice(0, 6);
     this.phrases = shuffle(phrasesFor(st, st > 2 ? Math.min(st - 1, 4) : 1)).slice(0, 4 + st * 3);
-    const chats = shuffle(CHATS.filter(c => !!c.hard === (st > 3))).concat(st > 3 ? shuffle(CHATS.filter(c => !c.hard)) : []), lines = LEVEL[st].lines, singles = st < 3 ? shuffle(easyLines(st)) : [];
+    const chats = shuffle(CHATS.filter(c => !!c.hard === (st > 3))).concat(st > 3 ? shuffle(CHATS.filter(c => !c.hard)) : []), lines = LEVEL[st].lines;
     let bag = [], out = [], prev = ''; const canHear = Voice.can(this.lang);
     let size = 0; while (size < n) {
       if (!bag.length) bag = shuffle(MIX[st]).filter(k => canHear || k !== 'listen' && !(this.own && k === 'blank')).map(k => this.own && (k === 'choose' || k === 'back') ? 'pic' : k);
@@ -105,7 +104,6 @@ const Lesson = {
     }
     let w = 0, p = 0, q = 0; const W = () => this.words[w++ % this.words.length], P = () => this.phrases[p++ % this.phrases.length];
     const segs = out.flatMap(k => {
-      if (k === 'talk' && st < 3) return { k, ...singles[q++ % singles.length], chat: {} };
       if (k === 'talk') { const c = chats[q++ % chats.length], from = rnd(Math.max(0, c.say.length - lines) + 1), chat = {}; return c.say.slice(from, from + lines).map(x => ({ k, x, at: x[4] || c.at, chat })); }
       if (k === 'match') { const s = new Set(); while (s.size < Math.min(4 + (st > 2), this.words.length)) s.add(W()); return { k, ws: [...s] }; }
       if (k === 'build' || k === 'blank') { let x = P(), g = 0; while (this.tokens(x).length < (k === 'build' ? 2 : 3) && g++ < 50) x = P(); return { k: this.tokens(x).length < 2 ? this.own ? 'pic' : 'choose' : k, ...(this.tokens(x).length < 2 ? { w: W() } : { p: x }) }; }
@@ -183,7 +181,7 @@ const Lesson = {
     if (s.k === 'talk') {
       title = t('reply'); const chat = s.chat; if (!chat.who) { if (Math.random() < .005) { chat.guest = pick(Object.keys(GUESTS)); chat.who = GUESTS[chat.guest]; this.met.push(chat.guest); } else chat.who = stranger(); chat.fresh = true; }
       const guest = chat.guest, meet = chat.fresh; chat.fresh = false; this.who = chat.who;
-      const [a, b, mine, theirs, , other] = s.x, fits = ALSO[a] || [], o = [b, ...shuffle(REPLIES.filter(x => x !== b && x !== a && !fits.includes(x) && (stars > 2 || HARD[x] <= stars))).slice(0, LEVEL[stars].replies - 1)], ear = stars > 4 && Voice.can(L); // the hardest levels only let you hear the question
+      const [a, b, mine, theirs, , other] = s.x, fits = ALSO[a] || [], o = [b, ...shuffle(REPLIES.filter(x => x !== b && x !== a && !fits.includes(x))).slice(0, LEVEL[stars].replies - 1)], ear = stars > 4 && Voice.can(L); // the hardest levels only let you hear the question
       this.answer = String(b); this.speak = showP(L, b); this.auto = showP(L, a); const m = i => rom('p', i);
       h = `<div class="scene two ${guest ? 'guest' : ''} ${meet ? '' : 'stay'}"><svg class="place" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PLACES[s.at]}</svg><div class="side you">${avatar(S.av, { cls: 'idle', right: PROPS[mine], left: PROPS[other] })}<div class="bub mine" hidden></div></div><div class="side them">${avatar(this.who, { cls: 'idle', left: PROPS[theirs] })}${guest ? `<b class="gname">${guest}</b>` : ''}<div class="bub">${Voice.can(L) ? this.sayBtn() : ''}<div>${ear ? '<span class="pic ear">💬</span><span class="means">' : ''}${tx(showP(L, a), L, 'big')}${m(a) ? `<small>${esc(m(a))}</small>` : ''}${ear ? '</span>' : ''}${this.own ? '' : `<small class="means">${tx(showP(nat, a), nat)}</small>`}</div></div></div></div>` + this.opts(shuffle(o).map(x => ({ v: x, s: showP(L, x), r: m(x), n: this.own ? '' : showP(nat, x) })), L, b);
       if (guest && meet) { S.st.meet[guest] = 1; setTimeout(() => { Sound.play('win'); confetti(); checkAch(); save(); }, 500); }
@@ -254,9 +252,9 @@ const Lesson = {
   },
   next() { clearInterval(this.go); if (this.endless) { if (this.wrong) return this.endlessDone(); this.segs.push(this.endlessSeg()); } if (this.seg.k === 'new') this.last = performance.now(); this.i++; Voice.stop(); this.show(); },
   async quit() {
-    const y = await (this.chal ? ask(`<div class="alarm">${ICON.warn}</div><h2>${esc(t('chalQuit'))}</h2><p>${esc(t('chalMsg'))}</p>`, [[t('stay'), 'go', 0], [t('chalLeave'), 'red', 1]], m => { $('.box', m).classList.add('danger'); Sound.play('thunder'); }) : ask(`<h2>${esc(t('quit'))}</h2><p>${esc(t('quitMsg'))}</p>`, [[t('stay'), 'go', 0], [t('leave'), 'ghost redtext', 1]])); if (y) this.leave();
+    const y = await (this.chal ? ask(`<div class="alarm">${ICON.warn}</div><h2>${esc(t('chalQuit'))}</h2><p>${esc(t('chalMsg'))}</p>`, [[t('stay'), 'go', 0], [t('chalLeave'), 'red', 1]], m => { $('.box', m).classList.add('danger'); Sound.play('alarm'); }) : ask(`<h2>${esc(t('quit'))}</h2><p>${esc(t('quitMsg'))}</p>`, [[t('stay'), 'go', 0], [t('leave'), 'ghost redtext', 1]])); if (y) this.leave();
   },
-  async leave() { this.stop(); await toWhite(() => { $('#lesson').hidden = true; $('#lesson').innerHTML = ''; $('#nav').classList.add('up'); World.clouds(World.mode === 'cont' ? 'close' : 'hide'); World.jump(World.frame()); World.dropPins(); World.challenge(); }); },
+  async leave() { this.stop(); await toWhite(() => { $('#lesson').hidden = true; $('#lesson').innerHTML = ''; $('#nav').classList.add('up'); World.clouds(World.mode === 'cont' ? 'close' : 'hide'); World.jump(World.frame()); World.dropPins(); World.challenge(); if (World.mode === 'world') World.arrive(); }); },
   stop() { this.on = false; clearInterval(this.clock); clearInterval(this.go); Voice.stop(); },
   // Days in a row, for the player and for the language.
   streaks() {
@@ -304,11 +302,11 @@ async function startPin([x, y, stars]) {
   const f = World.fly({ x, y: y - 6, z: Math.max(World.cam.z * 2.5, 9) }, 1150); await wait(620); await toWhite(async () => { await f; await Lesson.start(o); });
 }
 // Into the boat or plane with the yellow outline. The challenge is used up as soon as it starts.
-async function startChallenge(spr) {
+async function startChallenge(it) {
   const c = S.chal; if (World.busy || !c || c.end <= Date.now()) return; Sound.play('whoosh'); try { await Promise.all([loadLang(c.lang), loadLang(S.lang)]); } catch { return toast(ICON.cross, t('netErr')); } if (S.chal !== c) return;
-  $('#nav').classList.remove('up'); World.clouds('part'); spr.style.animationPlayState = 'paused'; S.chal = null; save(); const r = View.rect($('svg', spr)), z = World.cam.z;
-  const f = World.fly({ x: (r.left + r.width / 2 - View.w / 2) / z + World.cam.x, y: (r.top + r.height / 2 - View.h / 2) / z + World.cam.y, z: Math.min(z * 9, View.w / (r.width / z) * 1.1) }, 1500); await wait(950);
-  await toWhite(async () => { await f; spr.style.animationPlayState = ''; await Lesson.start({ lang: c.lang, stars: 4, cont: c.cont, chal: c.s.startsWith('plane') ? 'air' : 'sea' }); });
+  $('#nav').classList.remove('up'); World.clouds('part'); it.held = true; S.chal = null; save();
+  const { x, y, w, h, pos } = it, f = World.fly({ x: x + w / 2 + pos[0], y: y + h / 2 + pos[1], z: Math.min(World.cam.z * 9, View.w / w * 1.1) }, 1500); $('#hot').hidden = true; await wait(950);
+  await toWhite(async () => { await f; it.held = false; World.challenge(); await Lesson.start({ lang: c.lang, stars: 4, cont: c.cont, chal: c.s.startsWith('plane') ? 'air' : 'sea' }); });
 }
 async function toWhite(mid) { const w = $('#white'); w.classList.add('on'); await wait(480); await mid(); await wait(120); w.classList.remove('on'); }
 document.addEventListener('click', e => { if (Lesson.on && e.target.closest('#lesson')) Lesson.click(e); });

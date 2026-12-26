@@ -61,12 +61,12 @@ newWords pickPic choose match listen spell type build blank reply check cont cor
 owned buy wear takeOff claim claimAll active usePass free locked basic cool awesome legendary nRewards earnCoins daily weekly monthly newIn notEnough coins newReward
 pLearner pFestive pCreepy pSuper pSpace pGreedy pCops pPirate pDino pDragon pNinja
 levels words streak edit save achievements pathways challenges other appLang dark anim sound lightning changelog pwNew pwNote signOut del delMsg delPhrase sure cancel localNote c1 c2 c3
-a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_bolt a_char a_talk
+a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_ufo a_char a_talk
 c7 color earnIt c4 c5 c6 kDrink kFood kAnimal kNature kPerson kPlace kVehicle kThing kNumber kBody kWear kWeather kTime`.split(/\s+/);
 const UI_MORE = `learned learning learnedN struggled mastered noWords rename faceAcc clothes badges badge titles title scene pets sortBy sNew sHigh sLow rBasic rCommon rUncommon rCool rAwesome
 refresh soldOut prize board bWords bLevels bCoins bXp allLangs hide showAgain hidden view cosmetics boardLocal nobody wearing tierLegendary
 qDone xRight xHard xTime xWrong xDouble chalOn chalTitle chalQuit chalMsg chalLeave chalGone skip help
-h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 c8 c9 c10 c11 c12 c13 nLangs nCont nMeet nMeetall nOwn nBuy nCoins nPass nGetpass nPet nBolt nChar nTalk achSecret`.split(/\s+/);
+h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 c8 c9 c10 c11 c12 c13 nLangs nCont nMeet nMeetall nOwn nBuy nCoins nPass nGetpass nPet nUfo nChar nTalk achSecret`.split(/\s+/);
 // Names of clothes and other items, and of the titles players can wear.
 const ITEM_KEYS = `tee hoodie polo jacket vest suit robe armor long shorts skirt baggy flare cargo overall sneaker boot sandal high slipper claw rocket
 round square shades star heart visor mask patch monocle goggles clown skull kitty robot three snorkel
@@ -87,7 +87,7 @@ const UI_17 = `passes sGen sMove sAcct dEasyT dHardT dInsaneT unHard unInsane un
 gift giftWho giftWrap giftSend giftSent giftNone giftFrom giftOpen giftDup h13 h16 h17
 emotes em_cheer em_wave em_clap em_twist em_disco em_moonwalk em_stomp em_robot em_flip em_headspin em_spin em_dab em_floss em_worm
 pToys pOcean pBugs pWest pRobots pKnights pGods pNeon pCrystal bu_winter bu_beach bu_sports bu_royal bu_garden bu_music bu_kitchen bu_night bu_viking bu_fire bu_party bu_pets
-c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40`.split(/\s+/);
+c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43`.split(/\s+/);
 const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache'];
 const DATA = {};
 function L(code, o) {
@@ -140,10 +140,10 @@ function applyDir() {
 let S = null;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36).padStart(2, '0')).join('');
 const newPlayer = (name, tag, lang, av) => ({
-  v: 4, v17: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  v: 4, v17: 1, v18: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ver: {}, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
-  st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
-  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true, intro: true, level: 'easy' },
+  st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, ufo: 0, char: 0, talk: 0, best: 0 },
+  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, skip: true, intro: true, level: 'easy' },
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
@@ -154,6 +154,7 @@ function upgrade(p) {
     for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item && r.item.startsWith('look')) p.owned[r.item] ||= Date.now(); }
   }
   if (p && !p.v17) v17(p);
+  if (p && !p.v18) v18(p);
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -167,9 +168,15 @@ function v17(p) {
   p.un ||= {}; if (p.st.star[3]) p.un.hard = 1; if (p.st.star[4]) p.un.hard = p.un.insane = 1; if (p.set.level !== 'easy' && !p.un[p.set.level]) p.set.level = 'easy';
   if (!p.av.look && p.av.face > 6 && !p.av.glasses) p.av.glasses = 'glasses:beard:plain:53301c:ffffff';
 }
+// Badges, rain and lightning are gone. A badge someone owned becomes another item with the same emblem.
+function v18(p) {
+  p.v18 = 1; delete p.av.badge; delete p.set.rain; delete p.set.boltDark; delete p.st.bolt; delete p.ach.a_bolt1; p.st.ufo ||= 0;
+  for (const k of Object.keys(p.rare)) if (k.startsWith('badge:')) { p.rare[unbadge(k)] ||= p.rare[k]; delete p.rare[k]; }
+  for (const id of Object.keys(p.owned)) if (id.startsWith('badge:')) { const n = unbadge(id); if (p.owned[n]) p.coins += 10; else p.owned[n] = p.owned[id]; delete p.owned[id]; } // the same thing twice turns into coins, as with gifts
+}
 function toV3(p) {
-  if (p.v < 2) { p.set.dark = false; p.set.rain = true; delete p.set.boltLight; } // light mode became the default, with rain in place of lightning
-  p.v = 3; p.pid = newId(); p.won = {}; p.rare = {}; p.fresh = {}; p.hide = {}; p.chal = null; p.set.skip = true; p.av.badge ||= ''; p.av.title ||= STARTER.title[0];
+  if (p.v < 2) { p.set.dark = false; delete p.set.boltLight; } // light mode became the default
+  p.v = 3; p.pid = newId(); p.won = {}; p.rare = {}; p.fresh = {}; p.hide = {}; p.chal = null; p.set.skip = true; p.av.title ||= STARTER.title[0];
   // Pass rewards changed, so hand over the new item for every step that was already claimed.
   for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item) p.owned[r.item] ||= Date.now(); }
   // XP and coins are now also counted per language. Earlier ones go to the languages by levels played.
@@ -333,15 +340,15 @@ const publicSelf = p => {
   return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).filter(i => !sent.has(i)).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 800), got, count: Object.keys(p.owned).length };
 };
 // Whether something is the id of an item that exists, of kind k if that is given.
-const itemOk = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]);
+const itemOk = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z0-9-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tbn]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]);
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
 function cleanPublic(x, uid = x && x.uid) {
   if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => itemOk(v, k) ? v : '';
   const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
-  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title', 'emote']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'badge', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!(cut(av.title).s in DATA.en.titles) && !themeOf(cut(av.title).s)) av.title = d.title;
+  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title', 'emote']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!(cut(av.title).s in DATA.en.titles) && !themeOf(cut(av.title).s)) av.title = d.title;
   const won = Object.entries(x.got || {}).flatMap(([id, s]) => PASS[id] ? PASS[id].rewards.filter((r, i) => r.item && parseInt(String(s)[i >> 2], 16) >> i % 4 & 1).map(r => r.item) : []);
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
-  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: [...new Set([...(Array.isArray(x.own) ? x.own : []).slice(0, 800).map(v => item(faceId(v))).filter(Boolean), ...won])], count: num(x.count) };
+  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: [...new Set([...(Array.isArray(x.own) ? x.own : []).slice(0, 800).map(v => item(faceId(unbadge(v)))).filter(Boolean), ...won])], count: num(x.count) };
 }
 
 /* ---------- Sound: every effect is made in code, so there are no audio files ---------- */
@@ -353,20 +360,17 @@ const Sound = {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), n = c.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + len);
     g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + .008); g.gain.exponentialRampToValueAtTime(.0008, n + len);
-    o.connect(g).connect(this.out || c.destination); o.start(n); o.stop(n + len + .02);
+    o.connect(g).connect(c.destination); o.start(n); o.stop(n + len + .02);
   },
   noise(at, len, from, to, vol = .2, q = 1) {
     const c = this.ctx, b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), n = c.currentTime + at; s.buffer = b; f.type = 'bandpass'; f.Q.value = q;
     f.frequency.setValueAtTime(from, n); f.frequency.exponentialRampToValueAtTime(to, n + len);
     g.gain.setValueAtTime(.001, n); g.gain.linearRampToValueAtTime(vol, n + len * .3); g.gain.exponentialRampToValueAtTime(.0008, n + len);
-    s.connect(f).connect(g).connect(this.out || c.destination); s.start(n);
+    s.connect(f).connect(g).connect(c.destination); s.start(n);
   },
-  out: null, sky: null,
-  hush() { if (this.sky) { try { this.sky.gain.setTargetAtTime(0, this.ctx.currentTime, .08); } catch { } this.sky = null; } },
   play(k, v = 0) {
     if (!this.ok) return;
-    if (k === 'rain' || k === 'thunder') { this.sky = this.out = this.ctx.createGain(); this.sky.connect(this.ctx.destination); }
     const n = this.note.bind(this);
     ({
       tap: () => n(520, 0, .07, 'triangle', .12, 700), pop: () => n(300, 0, .12, 'sine', .2, 760), tile: () => n(640 + v * 30, 0, .06, 'triangle', .1),
@@ -376,9 +380,10 @@ const Sound = {
       coin: () => { n(988, 0, .08, 'square', .06); n(1319, .07, .3, 'square', .06); }, claim: () => [523, 659, 784, 1047].forEach((f, i) => n(f, i * .07, .18, 'triangle', .14)),
       win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => n(f, i * .12, .26, 'triangle', .16)), star: () => n(1200, 0, .3, 'sine', .1, 1900),
       talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
-      rain: () => { this.noise(0, 10, 5200, 3800, .1, .3); for (let i = 0; i < 26; i++) n(900 + rnd(900), i * .38 + Math.random() * .2, .05, 'sine', .025, 500); },
-      thunder: () => { this.noise(0, .18, 3000, 700, .5, .4); this.noise(.12, 2.2, 160, 45, .9, .5); }, tick: () => n(1000, 0, .04, 'square', .04),
-    })[k]?.(); this.out = null;
+      alarm: () => { n(330, 0, .2, 'square', .06, 220); n(330, .22, .3, 'square', .06, 180); }, tick: () => n(1000, 0, .04, 'square', .04),
+      turn: () => { this.noise(0, .32, 500, 1500, .1); n(420, 0, .16, 'triangle', .1, 640); }, ufo: () => { for (let i = 0; i < 5; i++) n(500 + i * 90, i * .11, .16, 'sine', .11, 900 + i * 90); n(1500, .6, .5, 'sine', .07, 700); },
+      stumble: () => { n(300, 0, .16, 'triangle', .14, 150); this.noise(.12, .12, 500, 200, .12, .8); this.noise(.34, .1, 420, 180, .09, .8); }, pocket: () => this.noise(0, .22, 900, 2200, .05, .7), key: () => { n(1500 + rnd(500), 0, .025, 'square', .022); this.noise(0, .03, 2600, 1800, .05, 2); }, sent: () => n(620, 0, .16, 'sine', .08, 1240),
+    })[k]?.();
   },
 };
 addEventListener('pointerdown', () => Sound.start(), true);

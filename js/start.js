@@ -12,8 +12,8 @@ const Start = (() => {
   };
   fit(who && (read('jargon:dev') || {})[who.pid]);
 
-  /* Opening animation: the J glides in from the right and the other letters spring out from behind it. Every letter is a drawing of its own, and only
-     moves with transforms, so the browser keeps it smooth while the app is still loading. */
+  /* Opening animation: the J glides in from the right and the other letters spring out from behind it. Every letter is turned into a picture first,
+     and it only starts once the app behind it is ready, so nothing gets in its way and all of it can be seen. */
   const LETTERS = [ // left, top, width, height, the shape of the letter, its ink
     [54, 54, 418, 756, 'M350 86l-42 4-4 4-6 72 4 372-12 44-20 32-22 24-24 8-34 6-28-8-20-24-20-16-12 0-16 8-8 18 2 46 34 38 24 18 48 24 54 20 44 0 78-48 48-54 6-24 8-14 8-162-4-8 0-122-8-126-8-36-16-34z',
       'M350 86l-6 0-14 4-20 0-6 6-2 34-2 4 0 30-2 4 0 162 2 4 0 148 2 4 0 52-2 4-2 18-8 23-11 19-27 35-28 9-34 6-20-4-8-5-26-30-14-9-10 0-16 8-10 20 0 38 2 8 7 10 27 26 25 20 47 23 15 5 13 7 28 9 44-1 12-9 40-22 26-18 22-22 10-15 6-5 10-12 4-10 4-20 6-8-2-14 2-4 0-12 4-18 0-26 2-4 0-84-2-8 0-120-2-4 0-40-2-4 0-44-2-4-2-30-9-38-15-33-22-27-16-19-8-5-4-8zM236 753l18-5 14 12-12 2-14-4zM274 744l10-6 6 0 14 8 2 5-2 3-8 2-10 0-10-6zM324 718l4 0 8 4 8 9-2 4-14 8-10-7-8 1-4-6 1-3zM340 706l8-8 8 2 10 4 4 8-6 7-6 1-6-7-8-2zM372 675l2 0 18 13 0 2-6 9-3 1-13-8-7-6 0-2zM384 656l12 0 9 10 0 3-5 3-8 0-4-2zM393 618l9 2 12 14 3 8-3 7-4 0-6-6-14-7 0-12zM396 584l16 14 12 2 0 12-4 6-26-20 0-12zM397 550l3 0 12 14 14 2 0 13-2 3-12-4-8-9-8-5 0-12zM400 500l13 12 5 6 10 4 0 26-2 2-10-5-18-15 0-28zM399 462l9 0 7 12 12 10 1 15-2 3-10-5-10-9-2-10-6-8zM400 420l3 2 9 12 6 0 6-4 2 1 0 27-2 2-10-11-10-8-6-3 0-16zM399 381l25 17 2 14-4 4-10-4-14-10 0-18zM398 338l8 4 18 19 1 7-2 6-3 3-3 1-5-4-4-9-10-3 0-14-2-4zM397 299l5 1 7 8 3 8 4 4 8 6 1 9-1 2-3 1-5-4-4-11-6-6-10-5 0-11zM394 244l27 18 1 16 2 4 0 16-2 2-14-9-6-9-8-6 0-10-2-4 0-16zM387 197l10 1 15 9 4 19 0 12-6 0-12-8-4-10-6-8-2-10zM380 164l2-2 14 4 4 6 5 12-5-2-8-6-8 4-4-10zM344 100l3 2 1 10 8 10 16 58 0 8 6 22-2 16 4 6 2 42 2 4 0 26 2 4 0 66 2 4 0 20-6 8 0 6 6 10 0 52-4 8 4 6 0 34-4 16 2 6 0 12-2 3-6 2-4 7 3 8 7 6-4 42-11 34-19 19-20 16-34 22-8 1-8 8-15 8-29 8-16 0-4-2-18-2-17-6-7-9-4-3-10 3-10-5-14-9-18-15-6-10-8-16 0-26 6-14 4-4 12 6 30 32 10 7 10 3 28 0 4-2 28-4 18-6 6 0 10-6 2-10 12-16 16-30 16-24 2-6 0-148-2-4 0-68-2-4 0-60-2-4 0-110 2-4 0-30 2-4 0-24 10-4z'],
@@ -29,43 +29,56 @@ const Start = (() => {
       'M2303 250l-9 7-17 19-21 36-8 26-2 44-2 4 0 164 2 4 2 54 2 4 0 14 2 4 0 16 4 18 0 12 8 40 6 20 0 10 4 8 14 12 14 9 42 11 14-6 12-14 10-24 6-24 2-18 2-4 0-10 2-4 0-12 2-4 0-18 2-4 0-64 2-4 0-30 2-4 0-26 2-4-2-5 2-15 2-4 0-22 4-20 14-24 12-12 14-8 22-8 10 0 14-4 18 0 18 12 4 0 7-7 6 5 9 26 2 24 2 4 0 18 2 4 0 22-2 4 0 52-2 4 0 20-2 4 0 12-2 4-2 26-2 4 0 20-2 4 0 40 4 16 0 6-4 6 0 6 15 20 12 20 20 18 19 6 12-2 10-4 18-14 18-35 6-5 0-8 8-22 10-46 0-14 2-4 0-30 4-10-2-8-2-60 6-10-2-7-8-9 0-8 4-6 0-6-10-10-6-18 1-6-9-32 1-12-31-53-18-23-24-25-18-6-18-22-12-9-18-8-10-2-48 0-4 2-12 0-22 6-6 0-44 16-24-21-26-17-10 4-16 0zM2630 752l6 9-1 3-8 6-7-1-4-7-2-6 12-4zM2324 744l6-2 6 2 10 16-3 2-9-7zM2351 718l13 13-4 9-4 4-10-8-2-6zM2652 716l6 6 0 10-9 14-5-6 6-22zM2655 687l4 3 2 8 8 6-1 4-2 0-12-10 0-8zM2362 676l16 12-4 20-6 4-4-1-2-3 0-10-4-5 2-15zM2655 642l7 2 7 6 5 10 6 8-2 14-3 3-13-11-8-16 0-14zM2363 631l5 1 8 8 7 4-3 22-12 0-4-2-2-14 0-17zM2656 604l7 6 12 18 8 8-1 4-2 0-26-20 0-14zM2362 582l6 6 5 12 5 4 6 1 0 16-2 3-6-1-4-5-2-6-10-8 0-20zM2655 564l4 0 7 4 10 10 6 18 4 6 0 10-2 2-2 0-6-4-16-26-6-4 0-14zM2359 545l23 22 0 11-24-20 0-10zM2655 523l5 1 9 10 10 18 8 4 1 9-2 3-32-26 0-17zM2360 502l13 12 9 11 0 17-2 2-6-4-6-10-8-5-2-3 0-18zM2656 492l6 2 23 28 1 6-2 2-30-26 0-10zM2362 474l12 6 9 10 1 9-2 3-24-16 2-10zM2368 436l8 6 12 2 4 3-4 11 0 6-4 8-12-10-8-12 0-8zM2649 428l6 12 9 5 0 7-2 2-12-6-2-16zM2372 419l6-7 16 6 5 4 1 4-2 3-6 1-10-8-9 0zM2390 394l8-8 7-4 13 6 8 9-2 4-12 6-12-2zM2628 369l13 13 13 18 2 4-3 5-3 0-8-7-14-30zM2425 373l12-5 12 12 1 4-4 2-8-4-5 2-7-6zM2455 367l3-1 16 0 7 7-3 3-7 2-5-7-7 1zM2318 266l11 0 9 4 2 4 0 8-2 4 0 32 2 6-3 14 2 6 5 4 4 0 6-4 10-24 10-12 26-14 24-6 36-6 20-6 32-2 29 8 11 6 15 16 43 62 12 24-4 12 12 11 2 7 2 20 2 4-2 16 4 6 0 18 2 4 0 12-6 8 0 6 8 8 0 22-3 6 3 10 0 60-4 8 4 12-2 4-2 46-4 8 2 12-2 4-2 20-4 4-16 6-8 0-4 2-12-2-6-4-14-18-2-10 0-8-2-4 0-48 2-4 0-22 2-4 0-14 2-4 2-54 2-4 0-76-2-4-2-32-7-26-11-18-20-19-12-8-18-9-22-4-26 0-12 4-6 0-19 8-19 13-17 17-15 21-12 25-6 22-2 18-8 16 0 8 4 6 0 42 2 4-4 8 0 4 4 6 0 16 2 4 0 64-4 34-6 24-4 9-17 9-13 2-8 4-6 0-4-2-10-40-4-34-2-4 0-12-2-4 0-34-2-4 0-162-2-4 0-72 2-4 2-28 12-30 12-16 14-10z'],
   ], STAGE = [2790, 1022], GLIDE = 1050, HOLD = 1000;
   const off = who ? !who.set.anim || who.set.intro === false : matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let ctx = null, shown = Promise.resolve();
+  let ctx = null, sheets = [], times = [], began = 0, shown = null;
   if (off) el.remove();
   else {
-    const pic = ([x, y, w, h], k, art) => `<svg class="${k}" viewBox="${x} ${y} ${w} ${h}" style="left:${100 * x / STAGE[0]}%;top:${100 * y / STAGE[1]}%;width:${100 * w / STAGE[0]}%;height:${100 * h / STAGE[1]}%">${art}</svg>`;
+    const box = el.firstElementChild, wide = box.offsetWidth, k = wide / STAGE[0] * Math.min(2, (devicePixelRatio || 1) * (+document.documentElement.style.zoom || 1)), M = 40;
+    const pic = ([x, y, w, h], draw) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.ceil((w + 2 * M) * k); c.height = Math.ceil((h + 2 * M) * k); g.scale(k, k); g.translate(M - x, M - y); g.fillStyle = g.strokeStyle = '#fff'; draw(g); c.style.cssText = `left:${100 * (x - M) / STAGE[0]}%;top:${100 * (y - M) / STAGE[1]}%;width:${100 * (w + 2 * M) / STAGE[0]}%;height:${100 * (h + 2 * M) / STAGE[1]}%`; return c; };
     // All the white edges lie below all the letters, so they melt into one sticker, like the logo.
-    el.firstElementChild.innerHTML = LETTERS.map(l => pic(l, 'edge', `<path d="${l[4]}"/>`)).reverse().join('') + LETTERS.map(l => pic(l, 'let', `<path class="fill" d="${l[4]}"/><path class="ink" d="${l[5]}"/>`)).reverse().join('');
-    const [edges, lets] = ['edge', 'let'].map(k => [...el.querySelectorAll('.' + k)].reverse());
-    const go = () => new Promise(ok => {
-      const wide = innerWidth / (document.documentElement.style.zoom || 1), box = el.firstElementChild, unit = box.offsetWidth / STAGE[0], [jx, , jw] = LETTERS[0], from = (wide + box.offsetWidth) / 2 + jw * unit, times = [];
-      const ease = u => u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2, soft = u => ease(.18 + .82 * u) / 1 - ease(.18) * (1 - u); // starts already moving
-      const steps = 48, path = [...Array(steps + 1)].map((_, i) => { const u = i / steps, v = soft(Math.min(1, u)), tilt = 9 * Math.sin(Math.PI * Math.min(1, u * 1.02)); return { transform: `translateX(${(from * (1 - v)).toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)` }; });
-      const pass = l => { for (let i = 0; i <= steps; i++) if (jx * unit + from * (1 - soft(i / steps)) <= (l[0] - jw * .2) * unit) return GLIDE * i / steps; return GLIDE; };
+    const edges = LETTERS.map(l => pic(l, g => { const p = new Path2D(l[4]); g.lineWidth = 56; g.lineJoin = 'round'; g.fill(p); g.stroke(p); })), lets = LETTERS.map(l => pic(l, g => { g.fill(new Path2D(l[4])); g.fillStyle = '#0b0a0a'; g.fill(new Path2D(l[5]), 'evenodd'); }));
+    box.append(...[...edges].reverse(), ...[...lets].reverse()); sheets = LETTERS.map((_, i) => [edges[i], lets[i]]); for (const c of sheets.flat()) c.style.opacity = 0;
+    try { if (!who || who.set.sound) { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume().catch(() => { }); } } catch { }
+    setTimeout(() => play(), 2500); // a slow connection does not hold it up for long
+  }
+  // Most browsers keep an app silent until the first tap or key. Where that is so, a start button comes first, and the animation is played with its sounds.
+  async function gate() {
+    if (!ctx || ctx.state === 'running') return; await new Promise(ok => setTimeout(ok, 160)); if (ctx.state === 'running') return;
+    const b = document.createElement('button'); b.className = 'tap'; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500V19.500L20 12Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>`; b.append(t('start')); el.append(b); el.removeAttribute('aria-hidden'); b.focus({ preventScroll: true });
+    await new Promise(ok => { const go = e => { if (e.type === 'keydown' && /^(Tab|Shift|Control|Alt|Meta|Escape)$/.test(e.key)) return; e.preventDefault(); for (const k of ['click', 'keydown']) removeEventListener(k, go, true); ctx.resume().catch(() => { }); ok(); }; for (const k of ['click', 'keydown']) addEventListener(k, go, true); });
+    b.remove(); await new Promise(ok => { setTimeout(ok, 250); if (ctx.state === 'running') ok(); else ctx.onstatechange = ok; });
+  }
+  function play(ready) {
+    return shown ||= off ? Promise.resolve() : (ready ? gate() : Promise.resolve()).then(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))).then(async () => {
+      const page = innerWidth / (+document.documentElement.style.zoom || 1), box = el.firstElementChild, unit = box.offsetWidth / STAGE[0], [jx, , jw] = LETTERS[0], from = (page + box.offsetWidth) / 2 + jw * unit;
+      const ease = u => u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2, soft = u => ease(.18 + .82 * u) - ease(.18) * (1 - u); // starts already moving
+      const steps = 48, path = [...Array(steps + 1)].map((_, i) => { const u = i / steps, tilt = 9 * Math.sin(Math.PI * Math.min(1, u * 1.02)); return { transform: `translateX(${(from * (1 - soft(u))).toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)` }; });
+      const pass = l => { for (let i = 0; i <= steps; i++) if (jx * unit + from * (1 - soft(i / steps)) <= (l[0] - jw * .2) * unit) return GLIDE * i / steps; return GLIDE; }, runs = [];
       LETTERS.forEach((l, i) => {
-        for (const e of [edges[i], lets[i]]) {
-          if (!i) { e.animate(path, { duration: GLIDE, fill: 'both' }); e.animate([{ transform: 'none' }, { transform: 'scale(1.07,.93)', offset: .3 }, { transform: 'scale(.97,1.04)', offset: .62 }, { transform: 'none' }], { duration: 360, delay: GLIDE, easing: 'ease-out' }); continue; }
-          const at = pass(l); times[i] = at;
-          e.animate([{ opacity: 0, transform: 'translateX(-14%) scale(.35) rotate(-16deg)', easing: 'cubic-bezier(.2,.7,.3,1)' }, { opacity: 1, transform: 'translateX(-4%) scale(.8) rotate(-6deg)', offset: .22, easing: 'cubic-bezier(.3,.6,.4,1)' }, { opacity: 1, transform: 'scale(1.1) rotate(4deg)', offset: .5, easing: 'ease-in-out' }, { opacity: 1, transform: 'scale(.975) rotate(-1.2deg)', offset: .76, easing: 'ease-in-out' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: at, fill: 'both' });
+        for (const e of sheets[i]) {
+          if (!i) { e.style.opacity = 1; runs.push(e.animate(path, { duration: GLIDE, fill: 'both' }), e.animate([{ transform: 'none' }, { transform: 'scale(1.07,.93)', offset: .3 }, { transform: 'scale(.97,1.04)', offset: .62 }, { transform: 'none' }], { duration: 360, delay: GLIDE, easing: 'ease-out' })); continue; }
+          times[i] = pass(l);
+          runs.push(e.animate([{ opacity: 0, transform: 'translateX(-14%) scale(.35) rotate(-16deg)', easing: 'cubic-bezier(.2,.7,.3,1)' }, { opacity: 1, transform: 'translateX(-4%) scale(.8) rotate(-6deg)', offset: .22, easing: 'cubic-bezier(.3,.6,.4,1)' }, { opacity: 1, transform: 'scale(1.1) rotate(4deg)', offset: .5, easing: 'ease-in-out' }, { opacity: 1, transform: 'scale(.975) rotate(-1.2deg)', offset: .76, easing: 'ease-in-out' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: times[i], fill: 'both' }));
         }
       });
-      sound(performance.now(), times); setTimeout(ok, GLIDE + 320 + HOLD);
+      began = performance.now(); sound(); for (const k of ['pointerdown', 'keydown']) addEventListener(k, wake, true);
+      await Promise.race([Promise.all(runs.map(r => r.finished.catch(() => { }))), new Promise(ok => setTimeout(ok, 4000))]); // the word is complete, however long that took
+      await new Promise(ok => setTimeout(ok, HOLD)); for (const k of ['pointerdown', 'keydown']) removeEventListener(k, wake, true);
     });
-    shown = new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))).then(go);
-    setTimeout(() => el.remove(), 9000); // never stay in the way if the app cannot load
   }
-  // Browsers only allow sound before the first tap on some devices. Where they don't, the animation is silent.
-  function sound(t0, times) {
-    if (who && !who.set.sound) return; try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-    ctx.resume().then(() => {
-      const late = (performance.now() - t0) / 1000; if (late > .25) return; const now = ctx.currentTime - late;
-      const note = (f, at, len, vol, type = 'triangle', to) => { const o = ctx.createOscillator(), g = ctx.createGain(), n = Math.max(ctx.currentTime, now + at); o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + len); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + .01); g.gain.exponentialRampToValueAtTime(.0008, n + len); o.connect(g).connect(ctx.destination); o.start(n); o.stop(n + len + .02); };
-      note(240, 0, .95, .09, 'sine', 720); [880, 784, 698, 587, 523].forEach((f, i) => note(f, times[i + 1] / 1000 + .06, .18, .13)); [523, 784, 1047].forEach(f => note(f, GLIDE / 1000 + .05, .9, .1));
-    }).catch(() => { });
+  // A swish while the J glides by, a rising note for every letter that jumps out, and a chord when the word is there.
+  let played = false; function wake() { ctx?.resume().then(sound).catch(() => { }); }
+  function sound() {
+    if (!ctx || played) return; if (ctx.state !== 'running') { ctx.onstatechange = () => { if (ctx.state === 'running') sound(); }; return; } played = true; ctx.onstatechange = null;
+    const now = ctx.currentTime - (performance.now() - began) / 1000, out = ctx.createGain(); out.gain.value = 1.5; out.connect(ctx.destination);
+    const note = (f, at, len, vol, type = 'triangle', to) => { const n = now + at; if (n < ctx.currentTime - .03) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + len); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + .01); g.gain.exponentialRampToValueAtTime(.0008, n + len); o.connect(g).connect(out); o.start(n); o.stop(n + len + .02); };
+    if (now + GLIDE / 1000 > ctx.currentTime + .3) { const len = now + GLIDE / 1000 - ctx.currentTime, b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), n = ctx.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(420, n); f.frequency.exponentialRampToValueAtTime(2400, n + len * .55); f.frequency.exponentialRampToValueAtTime(700, n + len); g.gain.setValueAtTime(.001, n); g.gain.linearRampToValueAtTime(.16, n + len * .5); g.gain.exponentialRampToValueAtTime(.001, n + len); s.connect(f).connect(g).connect(out); s.start(n); }
+    const order = times.map((v, i) => [v, i]).filter(x => x[1]).sort((a, b) => a[0] - b[0]); order.forEach(([v], i) => { const f = [523, 587, 659, 784, 880][i]; note(f * .6, v / 1000 + .05, .12, .13, 'sine', f * 1.2); note(f, v / 1000 + .1, .22, .13); });
+    const end = GLIDE / 1000; note(170, end, .16, .22, 'sine', 80); [523, 659, 784, 1047].forEach((f, i) => note(f, end + .1 + i * .05, 1.1, .1)); [1568, 2093, 2637].forEach((f, i) => note(f, end + .42 + i * .09, .4, .035, 'sine'));
   }
   return {
-    fit, SIZES, scale,
-    get ctx() { return ctx; },
-    // Called once the app behind it is ready: fades into the screen the player was on.
-    async done() { await shown; if (!el.isConnected) return; el.classList.add('bye'); setTimeout(() => el.remove(), 420); },
+    fit, SIZES, scale, get shown() { return play(true); },
+    get ctx() { return ctx; }, get playing() { return el.isConnected && !el.classList.contains('bye'); },
+    // Called once the app behind it is ready: plays the animation and fades into the screen the player was on.
+    async done() { await play(true); if (!el.isConnected) return; el.classList.add('bye'); setTimeout(() => el.remove(), 420); },
   };
 })();

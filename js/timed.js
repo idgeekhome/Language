@@ -387,5 +387,5 @@ const TIMED = (() => {
   return T;
 })();
 // Which theme an item belongs to: its shape starts with t- (or b- for what is worn on the back).
-const themeOf = s => /^[tb]-/.test(s) && Object.hasOwn(TIMED, s.slice(2)) ? TIMED[s.slice(2)] : null;
+const themeOf = s => /^[tbn]-/.test(s) && Object.hasOwn(TIMED, s.slice(2)) ? TIMED[s.slice(2)] : null;
 const six = c => c.length === 3 ? c.replace(/./g, '$&$&') : c;

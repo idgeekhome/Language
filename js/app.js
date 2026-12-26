@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-26', items: ['c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-26', items: ['c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -67,7 +67,7 @@ const langOptions = sel => APP_LANGS.map(c => [c, LANGS[c].own]).sort((a, b) => 
 /* ---------- Character editor (used for sign-up and from the profile) ---------- */
 const EDIT_TABS = ['face', 'clothes', 'extra', 'titles'];
 // The sections of each tab: [heading, slot].
-const SECTIONS = { face: [['hair', 'hair'], ['face', 'face'], ['skin', 'skin'], ['faceAcc', 'worn']], clothes: [['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes']], extra: [['pets', 'extra'], ['badges', 'badge'], ['backs', 'back'], ['necks', 'neck'], ['emotes', 'emote']], titles: [['titles', 'title'], ['scene', 'scene']] };
+const SECTIONS = { face: [['hair', 'hair'], ['face', 'face'], ['skin', 'skin'], ['faceAcc', 'worn']], clothes: [['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes']], extra: [['pets', 'extra'], ['backs', 'back'], ['necks', 'neck'], ['emotes', 'emote']], titles: [['titles', 'title'], ['scene', 'scene']] };
 const SORTS = { new: () => t('sNew'), az: () => 'A–Z', za: () => 'Z–A', high: () => t('sHigh'), low: () => t('sLow') };
 function sorted(ids) {
   const by = S && S.set.sort || 'new', age = i => S && S.owned[i] || 0, rank = i => RARITY.indexOf(rarity(i)), name = (a, b) => itemName(a).localeCompare(itemName(b), uiLang());
@@ -149,6 +149,8 @@ document.addEventListener('click', e => {
   if (!Rig.pat(svg, r) && animOn()) { svg.classList.add('pats'); setTimeout(() => svg.classList.remove('pats'), 1500); }
   setTimeout(() => { svg.petting = false; if (svg.isConnected) heart(svg, r); }, animOn() ? 1150 : 0);
 });
+// Tapping someone in a profile makes them stumble backwards. Letting go after turning them around does not count.
+document.addEventListener('click', e => { const el = e.target.closest?.('.hero .rig'); if (el && e.target !== el && !e.target.closest('.mypet')) Rig.stumble(el); });
 function heart(svg, r) {
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('transform', `translate(${r.x + r.width / 2} ${r.y - 13})`); g.innerHTML = `<path class="love" d="${EMBLEM.heart}" transform="scale(1.500)" fill="#ff3d6e" stroke="#fff" stroke-width="1.800" stroke-linejoin="round" paint-order="stroke"/>`.replace(' transform="scale(1.500)"', ''); g.setAttribute('transform', g.getAttribute('transform') + ' scale(1.5)');
@@ -268,7 +270,7 @@ async function enter(rise) {
   if (rise) { // the sky, the clouds under it and the map below them move up together
     const m = $('#map'), sky = $('#sky'); m.classList.add('low', 'now'); void m.offsetWidth; Sound.play('whoosh'); m.classList.remove('now', 'low'); sky.classList.add('gone'); await wait(1650);
   }
-  $('#sky').hidden = true; $('#sky').innerHTML = ''; document.body.dataset.view = 'world'; $('#nav').classList.add('up'); Sound.play('pop'); checkAch(); World.challenge();
+  $('#sky').hidden = true; $('#sky').innerHTML = ''; document.body.dataset.view = 'world'; $('#nav').classList.add('up'); Sound.play('pop'); checkAch(); World.challenge(); World.arrive();
 }
 async function boot() {
   View.measure(); applySettings(); await loadLang('en'); await loadLang(guestLang).catch(() => { guestLang = 'en'; }); World.build(); World.langButton();
@@ -280,12 +282,12 @@ async function boot() {
     if (Cloud.on && Cloud.email) { try { const far = await Cloud.pull(); if (far) { await adopt(far); return Start.done(); } } catch (e) { if (signedOut(e)) Cloud.forget(); } } // signed in, but the character was not finished here
     signup(); return Start.done();
   }
-  $('#sky').hidden = true; await enter(false); await resume(); Start.done(); syncNow(); setTimeout(() => Social.poll(), 1500); if (S.tut) Tour.start(); // closed before the tutorial was over
+  $('#sky').hidden = true; await enter(false); await resume(); Start.done(); syncNow(); setTimeout(() => Social.poll(), 1500); if (S.tut) Start.shown.then(() => Tour.start()); // closed before the tutorial was over
 }
 // Goes back to where the player was when the app was last closed: the part of the map, and the screen on top of it.
 async function resume() {
   const { cont, tab } = Device.get(), l = S.learn && S.learn.lang;
-  if (cont && l && PINS[l]?.[cont]) { await loadLang(l).catch(() => { }); World.mode = 'cont'; World.cont = cont; document.body.dataset.view = 'cont'; World.langButton(); World.clouds('close'); World.jump(World.frame()); World.dropPins(); }
+  if (cont && l && PINS[l]?.[cont]) { await loadLang(l).catch(() => { }); World.resume(cont); }
   if (tab !== 'map' && ['profile', 'rewards', 'shop', 'settings', 'friends', 'board'].includes(tab)) open(tab);
 }
 let againAsked = false;
@@ -312,7 +314,7 @@ $('#nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) ret
 const PANELS = { profile: panelProfile, rewards: panelRewards, shop: panelShop, settings: panelSettings, board: panelBoard, user: panelUser, friends: panelFriends, chat: panelChat };
 // Panels are sheets that rise from below. The map stays where it is behind them.
 function open(k) {
-  const same = k === tabNow; tabNow = k; Device.set({ tab: { user: 'board', chat: 'friends' }[k] || k }); document.body.dataset.tab = k; $$('#nav [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  const same = k === tabNow; if (!same) k === 'map' ? World.mode === 'world' && World.arrive() : World.leave(); tabNow = k; Device.set({ tab: { user: 'board', chat: 'friends' }[k] || k }); document.body.dataset.tab = k; $$('#nav [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   const p = $('#panel'), b = $('#pbody'); document.body.classList.toggle('panel-open', k !== 'map'); if (k === 'map') { p.classList.remove('open'); return World.challenge(); }
   if (!same && k === 'rewards') { passTab = 'owned'; passView = S.pass; }
   const y = same ? b.scrollTop : 0; PANELS[k](b); applyDir(); b.scrollTop = y; p.classList.toggle('sky', k !== 'settings'); if (!same) { p.classList.remove('open'); void p.offsetWidth; } p.classList.add('open');
@@ -330,7 +332,7 @@ const knows = a => !!S.ach[a.id] || Object.values(S.prog).some(p => p.ach?.[a.id
 // The achievement list. `has` tells if one is earned; `count` gives the progress, which only the player's own profile has.
 function achBlock(b, lang, has, count) {
   const list = () => {
-    $('.achs', b).innerHTML = `<p class="sub">${esc(t('achSecret'))}</p>` + ACH.filter(a => a.g === achTab).map(a => { const d = has(a), open = knows(a), v = count ? Math.min(count(a), a.n) : 0; return `<div class="ach ${d ? 'done' : ''}"><span class="medal">${d ? ICON.trophy : ICON.lock}</span><div><b>${esc(nick(a))}</b>${open ? `<small>${esc(a.text())}</small>` : ''}${count && open ? `<div class="bar"><i style="width:${d ? 100 : 100 * v / a.n}%"></i></div>` : ''}</div>${a.prize ? `<span class="prize" title="${esc(t('prize'))}">${a.prize.coins ? `${ICON.coin}<b>${a.prize.coins}</b>` : itemArt(a.prize.item)}</span>` : ''}<em>${d || !count || !open ? '' : `${v.toLocaleString()}/${a.n.toLocaleString()}`}</em></div>`; }).join('');
+    $('.achs', b).innerHTML = `<p class="sub">${esc(t('achSecret'))}</p>` + ACH.filter(a => a.g === achTab).map(a => { const d = has(a), open = knows(a), v = count ? Math.min(count(a), a.n) : 0; return `<div class="ach ${d ? 'done' : ''}"><span class="medal">${d ? ICON.trophy : ICON.lock}</span><div><b>${esc(nick(a))}</b>${open ? `<small>${esc(a.text())}</small>` : ''}${count && open ? `<div class="bar"><i style="width:${d ? 100 : 100 * v / a.n}%"></i></div>` : ''}</div>${a.prize ? `<span class="prize" title="${esc(t('prize'))}">${ICON.coin}<b>${a.prize.coins}</b></span>` : ''}<em>${d || !count || !open ? '' : `${v.toLocaleString()}/${a.n.toLocaleString()}`}</em></div>`; }).join('');
     $$('[data-ach]', b).forEach(x => x.setAttribute('aria-selected', x.dataset.ach === achTab)); $('.achof', b).textContent = achTab === 'other' || !lang ? '' : langName(lang);
   };
   $('.achwrap', b).innerHTML = `<div class="ptitle"><h2>${esc(t('achievements'))} <small class="achof"></small></h2><b>${ACH.filter(has).length}/${ACH.length}</b></div><div class="tabs" role="tablist">${['pathways', 'challenges', 'other'].map(g => `<button role="tab" data-ach="${g}">${esc(t(g))}</button>`).join('')}</div><div class="achs"></div>`;
@@ -391,7 +393,7 @@ function panelUser(b) {
     b.innerHTML = `<header class="phead center"><h1>${esc(t('profile'))}</h1></header><div class="hero">${sceneBg(u.av)}${model(u.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></h2>${itemArt(u.av.title)}</div><div class="acts"><button class="btn go" id="ucos">${esc(t('cosmetics'))}</button>${btn}</div></div>${statRow(u.all.xp, u.all.levels, u.all.words, u.streak)}${mine.length ? `<div class="ptitle"><h2>${esc(t('learning'))}</h2></div>${langTabs(mine, l)}<div class="ustat"></div>` : ''}<div class="achwrap"></div>`;
     const draw = () => { const x = u.langs[l]; if (x) $('.ustat', b).innerHTML = `<div class="stats">${BOARDS.map(k => `<div><b>${x[k].toLocaleString()}</b>${k === 'xp' ? 'XP' : esc(t(k))}</div>`).join('')}</div>`; achBlock(b, l, a => a.g === 'other' ? u.ach.includes(a.id) : !!x && x.ach.includes(a.id)); };
     draw(); $$('[data-ml]', b).forEach(x => x.onclick = () => { l = x.dataset.ml; Sound.play('tap'); $$('[data-ml]', b).forEach(y => y.setAttribute('aria-selected', y === x)); draw(); });
-    const box = i => `<span class="${rClass(i)}" title="${esc(itemName(i))}">${itemArt(i, u.av)}</span>`, kinds = [['hat', 'hat'], ['glasses', 'faceAcc'], ['look', 'face'], ['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes'], ['extra', 'pets'], ['badge', 'badges'], ['back', 'backs'], ['neck', 'necks'], ['emote', 'emotes'], ['title', 'titles'], ['scene', 'scene']];
+    const box = i => `<span class="${rClass(i)}" title="${esc(itemName(i))}">${itemArt(i, u.av)}</span>`, kinds = [['hat', 'hat'], ['glasses', 'faceAcc'], ['look', 'face'], ['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes'], ['extra', 'pets'], ['back', 'backs'], ['neck', 'necks'], ['emote', 'emotes'], ['title', 'titles'], ['scene', 'scene']];
     // Everything they wear and own, sorted by kind. What every player starts with is left out.
     $('#ucos').onclick = () => {
       Sound.play('tap'); const special = i => i && !FREE_IDS.has(i), worn = kinds.map(([k]) => u.av[k]).filter(special), own = u.own.filter(special), part = (h, l) => l.length ? `<h3>${esc(h)} <small>${l.length}</small></h3><div class="haul all">${l.map(box).join('')}</div>` : '';
@@ -413,7 +415,7 @@ let passView = null, passTab = 'owned';
 function inTier(k) { return k === 'owned' ? Object.keys(S.passes).map(id => PASS[id]).filter(Boolean).sort((a, b) => (b.id === S.pass) - (a.id === S.pass) || !!passDone(a.id) - !!passDone(b.id)) : k === 'limited' ? limitedNow().map(x => x.p) : PASSES.filter(p => p.tier === k); }
 // The player dressed in everything from a time limited pass.
 const passFace = p => (p.rewards.find(r => /^hat:[pt]-/.test(r.item)) || p.rewards.find(r => /^hat/.test(r.item))).item; // the picture on its card
-const outfit = p => ({ ...S.av, badge: '', neck: '', ...Object.fromEntries(p.rewards.filter(r => r.item && !r.item.startsWith('glasses:b-')).map(r => [slotOf(r.item), r.item])) });
+const outfit = p => ({ ...S.av, neck: '', ...Object.fromEntries(p.rewards.filter(r => r.item && !r.item.startsWith('glasses:b-')).map(r => [slotOf(r.item), r.item])) });
 function panelRewards(b) {
   passView ||= S.pass; const P = PASS[passView], own = !!S.passes[P.id], lv = passLevel(P.id), xp = own ? S.passes[P.id].xp : 0, step = stepXp(P.id), ends = Object.fromEntries(limitedNow().map(x => [x.p.id, x.end])), cl = own ? claimable(P.id) : [];
   b.innerHTML = `${headRow('rewards')}<div class="tiers" role="tablist">${['owned', 'basic', 'cool', 'awesome', 'legendary', 'limited'].map(k => `<button role="tab" class="t-${k}" data-tier="${k}" aria-selected="${k === passTab}"><span>${esc(t(k === 'owned' ? 'owned' : k === 'legendary' ? 'tierLegendary' : RNAME[k]))}</span>${k === 'owned' && passClaims() ? '<i class="new"></i>' : ''}</button>`).join('')}</div><div class="passes t-${passTab}">${inTier(passTab).map(p => { const o = S.passes[p.id]; return `<button class="pcard ${p.id === P.id ? 'on' : ''}" data-pass="${p.id}" style="--p1:#${p.bg[0]};--p2:#${p.bg[1]}">${ends[p.id] ? `<em class="ends">${ICON.gTime}<span data-left="${ends[p.id]}">${esc(left(ends[p.id] - Date.now()))}</span></em>` : ''}${itemArt(passFace(p))}<b>${esc(passName(p))}</b><span>${p.id === S.pass ? ICON.tick + esc(t('active')) : o ? `${passLevel(p.id)}/${p.n}` : ICON.coin + p.cost}</span></button>`; }).join('')}</div>
@@ -436,6 +438,15 @@ ${P.tier === 'limited' ? `<p class="sub limnote">${esc(t('limNote'))}</p>` : ''}
 }
 const tryOn = id => { const av = { ...S.av, [slotOf(id)]: id }; return (av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : '') + model(av, cut(id).k === 'emote' ? emoteCls(av) : 'idle') + (cut(id).k === 'title' ? itemArt(id) : ''); };
 const dress = items => ({ ...S.av, ...Object.fromEntries(items.map(it => [slotOf(it.id), it.id])) });
+// The first tap on the UFO of the world map: an achievement and a whole alien outfit.
+function meetAlien() {
+  if (!S || S.st.ufo) return; S.st.ufo = 1; for (const id of ALIEN) S.owned[id] ||= Date.now(); save(); badge(); const me = S;
+  setTimeout(async () => {
+    if (S !== me) return; checkAch(); Sound.play('win'); confetti(); const av = dress(ALIEN.filter(id => !id.startsWith('glasses')).map(id => ({ id })));
+    const y = await ask(`<h2>${esc(t('nUfo'))}</h2><div class="try">${sceneBg(av)}${model(av)}</div><div class="haul">${ALIEN.map(id => `<span class="${rClass(id)}">${itemArt(id)}</span>`).join('')}</div>`, [[t('cont'), 'ghost', 0], [t('wear'), 'go', 1]]);
+    if (y && S === me) { S.av = av; S.st.char++; save(); Sound.play('pop'); checkAch(); }
+  }, animOn() ? 900 : 0);
+}
 const itemLine = id => `<p class="iline"><b dir="auto">${esc(itemName(id))}</b>${rTag(id)}</p>`;
 
 const left = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); const u = (n, unit) => new Intl.NumberFormat(uiLang(), { style: 'unit', unit, unitDisplay: 'narrow' }).format(n); return d ? u(d, 'day') + ' ' + u(h, 'hour') : h ? u(h, 'hour') + ' ' + u(m % 60, 'minute') : u(m, 'minute'); };
@@ -469,10 +480,10 @@ function sizeCard() {
   return `<div class="card-s sizes"><div class="szg">${opt('default', t('dEasy'), '100%', 30, 56)}${opt('small', t('szSmall'), '80%', 20, 36)}${opt('medium', t('szMed'), '92%', 25, 50)}${opt('custom', t('szCustom'), now === 'custom' ? z + '%' : '60–160%', 40, 40)}</div>${now === 'custom' ? `<div class="szc"><button class="btn" data-z="-5" aria-label="−5%" ${z <= 60 ? 'disabled' : ''}>−</button><b dir="ltr" aria-live="polite">${z}%</b><button class="btn" data-z="5" aria-label="+5%" ${z >= 160 ? 'disabled' : ''}>+</button></div>` : ''}</div>`;
 }
 function panelSettings(b) {
-  const bolt = S.set.dark ? 'boltDark' : 'rain', rain = DATA[S.lang].w[84], sw = (k, l) => `<label class="srow"><span>${esc(k === 'rain' ? rain[0].toLocaleUpperCase() + rain.slice(1) : t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
+  const sw = (k, l) => `<label class="srow"><span>${esc(t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
   const part = (k, body) => `<section class="sset"><h2 class="sh">${esc(t(k))}</h2>${body}</section>`, home = !S.guest || store.get('jargon:cur');
   b.innerHTML = headRow('settings') + part('sGen', `<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${sw('dark', 'dark')}${sw('skip', 'skip')}</div>`)
-    + part('sMove', `<div class="card-s">${sw('sound', 'sound')}${sw('anim', 'anim')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}${sw(bolt, 'lightning')}</div>`) + part('size', sizeCard())
+    + part('sMove', `<div class="card-s">${sw('sound', 'sound')}${sw('anim', 'anim')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>`) + part('size', sizeCard())
     + part('help', `<details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details><button class="btn go wide tutbtn" id="stut">${ICON.talk || ICON.map}${esc(t('tutAgain'))}</button>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>`)
     + part('sAcct', S.guest ? `<div class="card-s acct"><p><b>${esc(t('guest'))}</b></p><p class="note">${esc(t('guestOn'))}</p><button class="btn go wide" id="gout">${esc(t(home ? 'guestOff' : 'emNew'))}</button>${home ? `<p class="note">${esc(t('guestBack', { x: home }))}</p>` : ''}</div>`
@@ -536,7 +547,7 @@ async function pickLevel() {
       $('.ltell', m).innerHTML = `<h3>${esc(t(D.nm))}<span>XP ×${D.xp}</span><span>${ICON.coin}${D.coin} / ${esc(t('bonus'))}</span></h3><p>${esc(t(D.nm + 'T'))}</p>${yes ? '' : `<p class="lockline">${ICON.lock}<span>${esc(t(c === 'hard' ? 'unHard' : 'unInsane'))}</span></p>`}`;
     }; show(); $$('[data-level]', m).forEach(x => x.onclick = () => { c = x.dataset.level; Sound.play('pop'); show(); $('.ltell', m).scrollIntoView({ block: 'nearest', behavior: animOn() ? 'smooth' : 'auto' }); });
   });
-  if (!y || c === S.set.level) return; S.set.level = c; save(); World.diffButton(); Sound.play(c === 'easy' ? 'pop' : c === 'hard' ? 'whoosh' : 'thunder'); toast(ICON.flame, t(DIFF[c].nm));
+  if (!y || c === S.set.level) return; S.set.level = c; save(); World.diffButton(); Sound.play(c === 'easy' ? 'pop' : c === 'hard' ? 'whoosh' : 'alarm'); toast(ICON.flame, t(DIFF[c].nm));
 }
 $('#langBtn').onclick = () => pickLanguage();
 // Languages A to Z: all of them, or only the ones widely spoken on the continent that was tapped. Then the version, like Spanish from Mexico or from Spain.
