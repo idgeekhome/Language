@@ -14,7 +14,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
 | `js/lesson.js` | generated levels, endless mode, boat and plane challenges, bonus objectives, results |
 | `js/app.js` | sign-up, character editor, profile, rewards, shop, leaderboards, settings |
-| `lang/` | 120 words, 86 phrases and all app text for each of the 20 languages. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the 1.3 text, phrases and time limited pass names |
+| `lang/` | 120 words, 86 phrases and all app text for each of the 21 languages. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names |
 
 When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Settings are in `CHANGES` at the top of `js/app.js`.
 
