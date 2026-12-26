@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.6', CHANGES = [{ v: '1.6', d: '2026-12-26', items: ['c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.6', CHANGES = [{ v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -182,7 +182,7 @@ function creator() {
   page(`<h1>${esc(t(Cloud.on ? 'chNew' : 'create'))}</h1><label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(guest.name)}">${errLine}${langField()}<div id="ued"></div>`, 'done', async () => {
     const name = guest.name.trim(), bad = nameProblem(name); if (bad) return bad; let tag = freeTag(name);
     if (Cloud.on) { const far = await Cloud.pull(); if (far) return void await adopt(far); tag = await Cloud.claim(name, tag); }
-    S = newPlayer(name, tag, guestLang, guest.av); if (Cloud.on) S.uid = Cloud.tok.uid; guest.name = guest.email = ''; guest.av = null; store.set('jargon:cur', fullName(S)); save(); enter(true);
+    S = newPlayer(name, tag, guestLang, guest.av); if (Cloud.on) S.uid = Cloud.tok.uid; guest.name = guest.email = ''; guest.av = null; store.set('jargon:cur', fullName(S)); S.tut = 1; save(); enter(true).then(() => Tour.start());
   }, Cloud.on ? [['signOut', () => { Cloud.forget(); signup(); }]] : localNames().length ? [['have', signin]] : []);
   editor($('#ued'), guest.av); $('#uname').oninput = e => guest.name = e.target.value;
 }
@@ -258,7 +258,7 @@ async function boot() {
     if (Cloud.on && Cloud.email) { try { const far = await Cloud.pull(); if (far) { await adopt(far); return Start.done(); } } catch (e) { if (signedOut(e)) Cloud.forget(); } } // signed in, but the character was not finished here
     signup(); return Start.done();
   }
-  $('#sky').hidden = true; await enter(false); await resume(); Start.done(); syncNow(); setTimeout(() => Social.poll(), 1500);
+  $('#sky').hidden = true; await enter(false); await resume(); Start.done(); syncNow(); setTimeout(() => Social.poll(), 1500); if (S.tut) Tour.start(); // closed before the tutorial was over
 }
 // Goes back to where the player was when the app was last closed: the part of the map, and the screen on top of it.
 async function resume() {
@@ -269,7 +269,7 @@ async function resume() {
 let againAsked = false;
 async function syncNow() {
   if (!S || !Cloud.on || Lesson.on || acting) return;
-  const free = () => !Lesson.on && !$('#modal.open');
+  const free = () => !Lesson.on && !Tour.on && !$('#modal.open');
   if (!S.uid) { // an account made before cloud saves were switched on: offer an email and password, at most once a day
     if (free() && !(Date.now() - S.pwAsk < 864e5)) { S.pwAsk = Date.now(); save(); makePassword(); } return;
   }
@@ -443,6 +443,7 @@ function panelSettings(b) {
   const bolt = S.set.dark ? 'boltDark' : 'rain', rain = DATA[S.lang].w[84], sw = (k, l) => `<label class="srow"><span>${esc(k === 'rain' ? rain[0].toLocaleUpperCase() + rain.slice(1) : t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
   b.innerHTML = `${headRow('settings')}<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${sw('dark', 'dark')}${sw(bolt, 'lightning')}${sw('anim', 'anim')}${sw('sound', 'sound')}${sw('skip', 'skip')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>${sizeCard()}
 <details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details>
+<button class="btn go wide tutbtn" id="stut">${ICON.talk || ICON.map}${esc(t('tutAgain'))}</button>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>
 <div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p>${S.uid ? `<p dir="ltr">${esc(Cloud.email)}</p>` : ''}<p class="note">${esc(t(S.uid ? 'pwNote' : 'localNote'))}</p>${Cloud.on ? `<button class="btn ghost wide" id="spw">${esc(t(S.uid ? 'pwChange' : 'pwMake'))}</button>` : ''}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`;
   $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'dark') setTimeout(() => open('settings'), 260); if (x.dataset.set === 'anim') open('settings'); });
@@ -451,6 +452,7 @@ function panelSettings(b) {
   $$('[data-size]', b).forEach(x => x.onclick = () => resize(x.dataset.size === 'custom' ? { size: 'custom', zoom: Start.scale(Device.get()) } : { size: x.dataset.size }));
   $$('[data-z]', b).forEach(x => x.onclick = () => resize({ zoom: Math.min(1.6, Math.max(.6, Math.round(Start.scale(Device.get()) * 100 + +x.dataset.z) / 100)) }));
   if ($('#spw')) $('#spw').onclick = () => S.uid ? changePassword() : makePassword();
+  $('#stut').onclick = () => { Sound.play('whoosh'); Tour.start(); };
   $('#sout').onclick = async () => {
     if (!await ask(`<h2>${esc(t('signOut'))}</h2>${S.uid ? `<p>${esc(t('pwNote'))}</p><p dir="ltr"><b>${esc(Cloud.email)}</b></p>` : ''}`, [[t('cancel'), 'ghost', 0], [t('signOut'), 'go', 1]])) return;
     if (S.uid) { try { await Cloud.push(); } catch (e) { return signedOut(e) ? signInAgain() : toast(ICON.cross, t('netErr')); } store.del(acctKey(fullName(S))); Cloud.forget(); } bye();
