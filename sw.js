@@ -1,33 +1,29 @@
-// Tilde service worker: app shell offline, fonts cached on first use.
-const VERSION = 'tilde-v3';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/apple-touch-icon.png'];
+// Keeps Jargon working without a connection. Raise VERSION whenever any file changes.
+const VERSION = 'jargon-v6';
+const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha'.split(' ');
+const SHELL = [
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  ...['config', 'block', 'core', 'timed', 'avatar', 'items', 'land', 'art', 'map', 'talks', 'lesson', 'app'].map(f => `js/${f}.js`),
+  ...LANGS.map(l => `lang/${l}.js`),
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png',
+];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
-
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^(tilde|jargon)-/.test(k) && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  // Pages: network first so updates arrive, cache as fallback for offline.
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(VERSION).then(c => c.put('index.html', copy));
-      return res;
-    }).catch(() => caches.match('index.html')));
+  const url = new URL(e.request.url), font = /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (e.request.method !== 'GET' || (url.origin !== location.origin && !font)) return; // account traffic is never stored
+  if (font) { // use the stored copy, or fetch and store it
+    e.respondWith(caches.open(VERSION).then(async c => (await c.match(e.request)) || fetch(e.request).then(r => { c.put(e.request, r.clone()); return r; })));
     return;
   }
-  // Same-origin files and Google Fonts: cache first, then network.
-  if (url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-      return res;
-    })));
-  }
+  // The app's own files: newest from the network, the stored copy when offline.
+  e.respondWith(fetch(e.request).then(r => {
+    if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(VERSION).then(c => c.put(e.request, copy))); }
+    return r;
+  }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error())));
 });

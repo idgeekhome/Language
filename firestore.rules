@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /players/{uid} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == uid;
+    }
+    // The public part of a player, for the leaderboards: any player can read it, only its owner can change it.
+    match /board/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && request.resource.data.me is string
+                            && request.resource.data.me.size() < 20000
+                            && request.resource.data.size() < 100;
+    }
+  }
+}
