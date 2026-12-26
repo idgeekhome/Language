@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.3', CHANGES = [{ v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.4', CHANGES = [{ v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   map: ic('<circle cx="12" cy="12" r="10" fill="#35c9e6"/><path d="M5 5.500Q9 3 11 5T9 9 7 12 4 11 2.500 9 5 5.500ZM13 8Q17 5 20.500 7.500 22.500 12 20 16 16 18 15 14T13 8ZM8 15Q12 15 11 18T8 21Q6 18 8 15Z" fill="#3fbf4d"/>'),
@@ -383,7 +383,7 @@ async function pickLevel() {
   if (!c || c === S.set.level) return; S.set.level = c; save(); World.diffButton(); Sound.play(c === 'easy' ? 'pop' : c === 'hard' ? 'whoosh' : 'thunder'); toast(ICON.flame, t(DIFF[c].nm));
 }
 $('#langBtn').onclick = () => pickLanguage();
-// Languages A to Z: all 20, or only the ones widely spoken on the continent that was tapped.
+// Languages A to Z: all 21, or only the ones widely spoken on the continent that was tapped.
 async function pickLanguage(cont) {
   if (World.busy || $('#modal.open')) return; let c = null; const now = S.learn && S.learn.lang, list = Object.keys(LANGS).filter(k => !cont || PINS[k][cont]).sort((a, b) => langName(a).localeCompare(langName(b), uiLang()));
   Sound.play('tap'); await ask(`${cont ? `<b class="where">${esc(t(cont))}</b>` : ''}<h2>${esc(t('pickLang'))}</h2><div class="langs">${list.map(k => `<button data-l="${k}" class="${k === now ? 'on' : ''}"><b>${esc(langName(k))}</b><small lang="${k}" dir="auto">${esc(k === S.lang ? t('speakThis') : LANGS[k].own)}</small></button>`).join('')}</div>`, [[t('cancel'), 'ghost', 0]], m => $$('[data-l]', m).forEach(x => x.onclick = () => { c = x.dataset.l; $('[data-b]', m).click(); }));

@@ -19,13 +19,13 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { } },
 };
 
-/* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers) ---------- */
+/* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers), and Italian ---------- */
 const LANGS = {
   en: { own: 'English', tts: 'en' }, zh: { own: '中文', tts: 'zh', join: '' }, hi: { own: 'हिन्दी', tts: 'hi' }, es: { own: 'Español', tts: 'es' },
   ar: { own: 'العربية', tts: 'ar', rtl: 1 }, fr: { own: 'Français', tts: 'fr' }, bn: { own: 'বাংলা', tts: 'bn' }, pt: { own: 'Português', tts: 'pt' },
   id: { own: 'Bahasa Indonesia', tts: 'id' }, ur: { own: 'اردو', tts: 'ur', rtl: 1 }, ru: { own: 'Русский', tts: 'ru' }, de: { own: 'Deutsch', tts: 'de' },
   ja: { own: '日本語', tts: 'ja', join: '' }, pcm: { own: 'Naijá', tts: 'pcm' }, arz: { own: 'مصري', tts: 'ar', rtl: 1 }, mr: { own: 'मराठी', tts: 'mr' },
-  vi: { own: 'Tiếng Việt', tts: 'vi' }, te: { own: 'తెలుగు', tts: 'te' }, sw: { own: 'Kiswahili', tts: 'sw' }, ha: { own: 'Hausa', tts: 'ha' },
+  vi: { own: 'Tiếng Việt', tts: 'vi' }, te: { own: 'తెలుగు', tts: 'te' }, sw: { own: 'Kiswahili', tts: 'sw' }, ha: { own: 'Hausa', tts: 'ha' }, it: { own: 'Italiano', tts: 'it' },
 };
 const EN_NAMES = { zh: 'Chinese (Mandarin)', pcm: 'Nigerian Pidgin', arz: 'Arabic (Egyptian)' };
 function langName(code) {
@@ -53,9 +53,9 @@ cap beanie top crown party santa witch cowboy space antenna police robber pirate
 cape wings pack jet scarf chain medal tie tail balloon sack cat dog ghost ufo bird drake bot guitar penguin fox panda`.split(/\s+/);
 const TITLE_KEYS = `newcomer bookworm chatterbox snowstar giftgiver nightowl ghostwhisperer sidekick superhero stargazer explorer collector golden detective mastermind sailor captain fossil dinorider tamer firebreather shadow ninjamaster
 earlybird coffeelover traveler coolcat lucky daydreamer musicfan speedster bigbrain trendsetter legend challenger perfectionist fastthinker unstoppable nevermiss genius allrounder`.split(/\s+/);
-// Added in 1.3: more app text, and the names of the time limited passes in the order of js/timed.js.
+// Added in 1.3 and later: more app text, and the names of the time limited passes in the order of js/timed.js.
 const UI_13 = `gold goldItems bundles bundle colors rLimited passOf leaves limNote diff dEasy dHard dInsane dEasyT dHardT dInsaneT allGoals noReward endless endlessT start best record over timeUp
-nLevels nWords nXp nStar1 nStar2 nStar3 nStar4 nObj nPerfect nTime nCombo nStreak nPerf4 nAllobj h11 h12 h13 c14 c15 c16 c17 c18 c19 c20`.split(/\s+/);
+nLevels nWords nXp nStar1 nStar2 nStar3 nStar4 nObj nPerfect nTime nCombo nStreak nPerf4 nAllobj h11 h12 h13 c14 c15 c16 c17 c18 c19 c20 c21`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;

@@ -1,6 +1,6 @@
 // Keeps Jargon working without a connection. Raise VERSION whenever any file changes.
-const VERSION = 'jargon-v6';
-const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha'.split(' ');
+const VERSION = 'jargon-v7';
+const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha it'.split(' ');
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   ...['config', 'block', 'core', 'timed', 'avatar', 'items', 'land', 'art', 'map', 'talks', 'lesson', 'app'].map(f => `js/${f}.js`),
