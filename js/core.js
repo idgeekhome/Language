@@ -130,7 +130,7 @@ function applyDir() {
 let S = null;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36).padStart(2, '0')).join('');
 const newPlayer = (name, tag, lang, av) => ({
-  v: 4, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  v: 4, v17: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ver: {}, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
   set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true, intro: true, level: 'easy' },
@@ -143,12 +143,18 @@ function upgrade(p) {
     p.av.look = ''; if (faceId(p.av.glasses) !== p.av.glasses) { p.av.look = faceId(p.av.glasses); p.av.glasses = ''; }
     for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item && r.item.startsWith('look')) p.owned[r.item] ||= Date.now(); }
   }
+  if (p && !p.v17) v17(p);
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
   p.v = 4; p.set.level = 'easy'; for (const k of TINT) if (!FREE_IDS.has(p.av[k])) p.owned[p.av[k]] ||= Date.now();
   for (const s of [p.st, ...Object.values(p.prog).map(x => x.s).filter(Boolean)]) while (s.star.length < 6) s.star.push(0);
   return p;
+}
+// 1.7: passes got their own props and dances, so hand over the new item for every step that was already claimed; the old ones stay. Beards became face accessories.
+function v17(p) {
+  p.v17 = 1; p.av.emote ||= STARTER.emote[0]; for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id]?.rewards[i]; if (r?.item && !FREE_IDS.has(r.item)) p.owned[r.item] ||= Date.now(); }
+  if (!p.av.look && p.av.face > 6 && !p.av.glasses) p.av.glasses = 'glasses:beard:plain:53301c:ffffff';
 }
 function toV3(p) {
   if (p.v < 2) { p.set.dark = false; p.set.rain = true; delete p.set.boltLight; } // light mode became the default, with rain in place of lightning
@@ -311,15 +317,18 @@ function rude(n) {
 const BOARDS = ['words', 'levels', 'coins', 'xp'];
 const publicSelf = p => {
   const langs = {}; for (const [l, x] of Object.entries(p.prog)) if (x.n) langs[l] = { words: Object.keys(x.w).length, levels: x.n, coins: x.c || 0, xp: x.xp || 0, ach: Object.keys(x.ach || {}) };
-  return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 60), count: Object.keys(p.owned).length };
+  // What came out of passes is sent as one number per four steps; the rest item by item.
+  const got = {}, sent = new Set(); for (const id in p.passes) { const P = PASS[id], g = p.passes[id].got; if (!P || !Object.keys(g).length) continue; let s = ''; for (let i = 0; i < P.rewards.length; i += 4) { let n = 0; for (let j = 0; j < 4; j++) { const it = P.rewards[i + j]?.item; if (g[i + j] && it && p.owned[it]) { n |= 1 << j; sent.add(it); } } s += n.toString(16); } got[id] = s; }
+  return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).filter(i => !sent.has(i)).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 800), got, count: Object.keys(p.owned).length };
 };
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
 function cleanPublic(x, uid = x && x.uid) {
-  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]) ? v : '';
+  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]) ? v : '';
   const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
-  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'badge', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
+  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title', 'emote']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'badge', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
+  const won = Object.entries(x.got || {}).flatMap(([id, s]) => PASS[id] ? PASS[id].rewards.filter((r, i) => r.item && parseInt(String(s)[i >> 2], 16) >> i % 4 & 1).map(r => r.item) : []);
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
-  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(faceId(v))).filter(Boolean), count: num(x.count) };
+  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: [...new Set([...(Array.isArray(x.own) ? x.own : []).slice(0, 800).map(v => item(faceId(v))).filter(Boolean), ...won])], count: num(x.count) };
 }
 
 /* ---------- Sound: every effect is made in code, so there are no audio files ---------- */

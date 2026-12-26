@@ -13,7 +13,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null
                             && request.auth.uid == uid
                             && request.resource.data.me is string
-                            && request.resource.data.me.size() < 20000
+                            && request.resource.data.me.size() < 60000
                             && request.resource.data.size() < 100;
     }
     // Who has which name and number, like "dawson.5826". The first player to take one keeps it.
