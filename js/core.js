@@ -72,10 +72,11 @@ earlybird coffeelover traveler coolcat lucky daydreamer musicfan speedster bigbr
 // Added in 1.3 and later: more app text, and the names of the time limited passes in the order of js/timed.js.
 const UI_13 = `gold goldItems bundles bundle colors rLimited passOf leaves limNote diff dEasy dHard dInsane dEasyT dHardT dInsaneT allGoals noReward endless endlessT start best record over timeUp
 nLevels nWords nXp nStar1 nStar2 nStar3 nStar4 nObj nPerfect nTime nCombo nStreak nPerf4 nAllobj h11 h12 h13 c14 c15 c16 c17 c18 c19 c20 c21
-pwShort pwChange pwOld pwMake pwMany pwShow c22`.split(/\s+/);
+pwShort pwChange pwOld pwMake pwMany pwShow c22
+email emBad emTaken emNew pwForgot pwReset pwSend pwSent pwAgain pwSame pwGone pwDone chNew`.split(/\s+/);
 // Added with friends and the screen size setting.
-const UI_16 = `friends fNow fSeen fFind fGot fNone fNoSeen fNoGot fHint fMiss fAdd fYes fNo fOff fOffQ block blockQ unblock blocked fWants fNew fCant fLocal chat chatNone
-e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27`.split(/\s+/);
+const UI_16 = `friends fNow fSeen fFind fGot fNone fNoSeen fNoGot fHint fMiss fAdd fYes fNo fOff fOffQ block blockQ unblock blocked fWants fNew fCant fLocal chat chatNone pet pets backs necks
+e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27 c28`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
@@ -129,7 +130,7 @@ const newPlayer = (name, tag, lang, av) => ({
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
-  if (p) p.set.intro ??= true;
+  if (p) { p.set.intro ??= true; if (p.av.back == null) { const x = p.av.extra; p.av.back = p.av.neck = p.av.extra = ''; if (x) p.av[slotOf(x)] = x; } } // pets, back bling and neckwear shared one place before
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -163,33 +164,36 @@ function save() {
 }
 
 /* ---------- Cloud accounts: Firebase over plain HTTPS, no SDK ----------
-   Firebase needs an email and password. Players only see a username with its number, and a password they choose,
-   so the name and number are turned into a made-up address. Firebase allows one account per address,
-   so no two players can end up with the same name and number. The password is never kept on the device. */
+   Players sign in with an email and a password; Firebase allows one account per email. The password is never kept
+   on the device, and the email is only kept here and in Firebase's own list of accounts, never in a save.
+   Names are shared, so each name with its number is reserved in the "names" collection. */
 const Cloud = {
   cfg: window.JARGON_FIREBASE,
   get on() { return !!(this.cfg && this.cfg.apiKey && this.cfg.projectId); },
-  tok: null, dirty: false,
-  mail: n => n.toLowerCase().replace('#', '.') + '@players.jargon.invalid',
+  tok: null,
+  get email() { return (this.tok ||= store.get('jargon:tok'))?.email || ''; },
   auth(path) { return `${this.cfg.authHost || 'https:/'}/identitytoolkit.googleapis.com/v1/accounts:${path}?key=${this.cfg.apiKey}`; },
   docs() { return `${this.cfg.dbHost || 'https://firestore.googleapis.com'}/v1/projects/${this.cfg.projectId}/databases/(default)/documents`; },
-  async post(url, body, form) {
-    let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(body) : JSON.stringify(body) }); } catch { throw new Error('NET'); }
+  async post(url, body, form, more) {
+    let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json', ...more }, body: form ? new URLSearchParams(body) : JSON.stringify(body) }); } catch { throw new Error('NET'); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error((j.error && j.error.message || 'NET').split(' ')[0]);
     return j;
   },
-  keep(j) { this.tok = { id: j.idToken || j.id_token, ref: j.refreshToken || j.refresh_token, uid: j.localId || j.user_id, exp: Date.now() + (+(j.expiresIn || j.expires_in) - 120) * 1000 }; store.set('jargon:tok', this.tok); },
-  // Keeps the wanted number if it is free, otherwise draws another.
-  async claim(name, tag, pw) {
+  keep(j) { this.tok = { email: j.email || this.email, id: j.idToken || j.id_token, ref: j.refreshToken || j.refresh_token, uid: j.localId || j.user_id, exp: Date.now() + (+(j.expiresIn || j.expires_in) - 120) * 1000 }; store.set('jargon:tok', this.tok); },
+  async create(email, pw) { this.keep(await this.post(this.auth('signUp'), { email, password: pw, returnSecureToken: true })); return this.tok.uid; },
+  async signIn(email, pw) { this.keep(await this.post(this.auth('signInWithPassword'), { email, password: pw, returnSecureToken: true })); return this.tok.uid; },
+  // Reserves a name with its number. Keeps the wanted number if it is free, otherwise draws another.
+  nameDoc: (name, tag) => `/names/${name.toLowerCase()}.${tag}`,
+  async claim(name, tag) {
+    await this.token();
     for (let i = 0; i < 8; i++) {
-      try { return { uid: await this.create(name + '#' + tag, pw), tag }; }
-      catch (e) { if (e.message !== 'EMAIL_EXISTS') throw e; tag = freeTag(name); }
+      const at = this.nameDoc(name, tag);
+      try { await this.call('PATCH', { fields: { uid: { stringValue: this.tok.uid } } }, false, at + '?currentDocument.exists=false'); return tag; }
+      catch (e) { if (!/^HTTP4/.test(e.message)) throw e; const d = await this.call('GET', null, false, at); if (!d) throw e; if (d.fields.uid.stringValue === this.tok.uid) return tag; tag = freeTag(name); }
     }
     throw new Error('NET');
   },
-  async create(name, pw) { this.keep(await this.post(this.auth('signUp'), { email: this.mail(name), password: pw, returnSecureToken: true })); return this.tok.uid; },
-  async signIn(name, pw) { this.keep(await this.post(this.auth('signInWithPassword'), { email: this.mail(name), password: pw, returnSecureToken: true })); return this.tok.uid; },
   async token() {
     this.tok ||= store.get('jargon:tok');
     if (!this.tok) throw new Error('NOAUTH');
@@ -203,61 +207,69 @@ const Cloud = {
     if (!r.ok) throw new Error('HTTP' + r.status);
     return r.json();
   },
+  async mine() { await this.token(); if (this.tok.uid !== S.uid) throw new Error('NOAUTH'); }, // never mix up two players' saves
   async pull() { const d = await this.call('GET'); return d && d.fields && d.fields.save ? JSON.parse(d.fields.save.stringValue) : null; },
   async push(leaving) {
     clearTimeout(saveTimer); if (!S || !S.uid) return;
-    await this.token(); if (this.tok.uid !== S.uid) throw new Error('NOAUTH'); // never write one player's save into another's account
+    await this.mine(); if (!leaving) await this.ownName();
     const all = JSON.stringify(S);
     await this.call('PATCH', { fields: { save: { stringValue: all }, name: { stringValue: fullName(S) } } }, leaving && all.length < 50000);
     await this.publish().catch(() => { }); // the public part, for the leaderboards
     S.synced = S.up; store.set(acctKey(fullName(S)), S);
   },
+  // A device that was away can still hold a name that was changed elsewhere, and that someone else may have by now.
+  async ownName() {
+    const who = S, d = await this.call('GET', null, false, this.nameDoc(S.name, S.tag)); if (d && d.fields.uid.stringValue === S.uid) return;
+    const far = await this.pull(), old = acctKey(fullName(who)); if (S !== who) return;
+    if (far && fullName(far).toLowerCase() !== fullName(who).toLowerCase()) { who.name = far.name; who.tag = far.tag; } else who.tag = await this.claim(who.name, who.tag);
+    store.del(old); store.set(acctKey(fullName(who)), who); store.set('jargon:cur', fullName(who));
+  },
   // Take whichever copy is newer: this device's unsent changes, or the one another device saved.
   async sync() {
-    const who = S, far = await this.pull();
+    const who = S; await this.mine(); const far = await this.pull();
     if (S !== who) return false;
     if (far && far.up > S.up) { S = { ...far, uid: S.uid, synced: far.up }; store.set(acctKey(fullName(S)), S); return true; }
-    if (!far || S.up > far.up) await this.push();
-    return false;
+    const was = fullName(S); if (!far || S.up > far.up) await this.push();
+    return S === who && fullName(S) !== was;
   },
-  async remove(name, pw) {
-    clearTimeout(saveTimer);
-    await this.signIn(name, pw); await Social.wipe(); await this.call('DELETE', null, false, '/board/' + this.tok.uid); await this.call('DELETE');
+  async remove(pw) {
+    clearTimeout(saveTimer); await this.signIn(this.email, pw); await this.mine();
+    await Social.wipe(); await this.call('DELETE', null, false, this.nameDoc(S.name, S.tag)).catch(e => { if (e.message !== 'HTTP403') throw e; }); // 403: not this player's name
+    for (const at of ['/board/' + S.uid, '/players/' + S.uid]) await this.call('DELETE', null, false, at);
     await this.post(this.auth('delete'), { idToken: this.tok.id }); this.forget();
   },
   // What other players may see: name, character and scores. One number field per leaderboard, so Firestore can sort by it.
   async publish() {
     const me = publicSelf(S), n = {}; for (const [l, x] of Object.entries({ all: me.all, ...me.langs })) for (const k of BOARDS) n[`${l}_${k}`] = { integerValue: String(x[k] || 0) };
-    await this.call('PATCH', { fields: { me: { stringValue: JSON.stringify(me) }, find: { stringValue: fullName(S).toLowerCase() }, ...n } }, false, '/board/' + this.tok.uid);
+    await this.call('PATCH', { fields: { me: { stringValue: JSON.stringify(me) }, ...n } }, false, '/board/' + this.tok.uid);
   },
   async top(lang, by) {
     const f = { fieldPath: `${lang}_${by}` }, r = await this.call('POST', { structuredQuery: { from: [{ collectionId: 'board' }], where: { fieldFilter: { field: f, op: 'GREATER_THAN', value: { integerValue: '0' } } }, orderBy: [{ field: f, direction: 'DESCENDING' }], limit: 50 } }, false, ':runQuery');
     return r.filter(x => x.document).map(x => { try { return { ...JSON.parse(x.document.fields.me.stringValue), uid: x.document.name.split('/').pop() }; } catch { return null; } });
   },
-  // Names belong to accounts, so a new name means a new account that takes over the save. The old one is removed last.
-  async rename(name, pw) {
-    const who = S; await this.signIn(fullName(S), pw);
-    if (name.toLowerCase() === S.name.toLowerCase()) { who.name = name; return this.push().catch(() => { }); } // only the capitals changed
-    const old = this.tok, was = S.uid, c = await this.claim(name, S.tag, pw); who.name = name; who.tag = c.tag; who.uid = c.uid;
-    try { await this.push(); } catch { return; } // the next sync sends it
-    const now = this.tok; this.tok = old; try { await this.call('DELETE', null, false, '/board/' + was); await this.call('DELETE', null, false, '/players/' + was); await this.post(this.auth('delete'), { idToken: old.id }); } catch { } this.tok = now; store.set('jargon:tok', now);
+  async rename(name) {
+    const who = S, old = this.nameDoc(S.name, S.tag); await this.mine();
+    if (name.toLowerCase() !== S.name.toLowerCase()) { who.tag = await this.claim(name, S.tag); who.name = name; const up = who.up; who.up = Date.now(); try { await this.push(); } catch { who.up = up; return; } await this.call('DELETE', null, false, old).catch(() => { }); }
+    who.name = name;
   },
   // Firebase signs every other device out when a password changes.
-  async password(old, pw) { await this.signIn(fullName(S), old); this.keep(await this.post(this.auth('update'), { idToken: this.tok.id, password: pw, returnSecureToken: true })); },
-  // Signs the current player in again, after the password or name was changed on another device.
-  async again(name, pw) {
-    const was = this.tok, id = await this.signIn(name, pw); if (id === S.uid) return;
-    try {
-      const far = await this.pull(); if (!far || far.pid !== S.pid) throw new Error('BAD');
-      const key = acctKey(fullName(S)); S = { ...(far.up > S.up ? far : S), name: far.name, tag: far.tag, uid: id }; store.del(key); store.set(acctKey(fullName(S)), S); store.set('jargon:cur', fullName(S));
-    } catch (e) { this.tok = was; was ? store.set('jargon:tok', was) : store.del('jargon:tok'); throw e; }
+  async password(old, pw) { await this.signIn(this.email, old); this.keep(await this.post(this.auth('update'), { idToken: this.tok.id, password: pw, returnSecureToken: true })); },
+  // Signs the current player in again, after the password was changed on another device.
+  async again(email, pw) {
+    const was = this.tok; await this.signIn(email, pw); if (this.tok.uid === S.uid) return;
+    this.tok = was; was ? store.set('jargon:tok', was) : store.del('jargon:tok'); throw new Error('BAD');
   },
+  // Sends the email with the link to choose a new password. Never tells whether the address has an account.
+  async forgot(email) { const l = { arz: 'ar', pcm: 'en' }[uiLang()] || uiLang(); try { await this.post(this.auth('sendOobCode'), { requestType: 'PASSWORD_RESET', email }, false, { 'X-Firebase-Locale': l }); } catch (e) { if (e.message !== 'EMAIL_NOT_FOUND') throw e; } },
+  // Checks the code from that link, and with a password sets it. Gives back the email it is for.
+  async reset(code, pw) { return (await this.post(this.auth('resetPassword'), { oobCode: code, ...(pw && { newPassword: pw }) })).email; },
   forget() { this.tok = null; store.del('jargon:tok'); },
 };
-// True when this device has to sign in again, because the password was changed or the account was renamed or deleted elsewhere.
+// True when this device has to sign in again, because the password was changed or the account was deleted elsewhere.
 const signedOut = e => /^(TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN|INVALID_ID_TOKEN|NOAUTH|HTTP401)$/.test(e.message);
 // The text to show for an error from the account server.
-const authErr = e => /^(INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL|USER_DISABLED|BAD)$/.test(e.message) ? 'pwBad' : /^(WEAK_PASSWORD|PASSWORD_DOES_NOT_MEET)/.test(e.message) ? 'pwShort' : /^TOO_MANY/.test(e.message) ? 'pwMany' : 'netErr';
+const authErr = e => /^(INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|USER_DISABLED|BAD)$/.test(e.message) ? 'pwBad' : /^(INVALID_EMAIL|MISSING_EMAIL)$/.test(e.message) ? 'emBad' : e.message === 'EMAIL_EXISTS' ? 'emTaken' : /_OOB_CODE$/.test(e.message) ? 'pwGone' : /^(WEAK_PASSWORD|PASSWORD_DOES_NOT_MEET)/.test(e.message) ? 'pwShort' : /^TOO_MANY/.test(e.message) ? 'pwMany' : 'netErr';
+const cleanMail = v => v.trim().toLowerCase(), mailProblem = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanMail(v)) ? null : 'emBad';
 const cleanPw = v => v.normalize('NFC'); // the same letters, however a keyboard types their accents
 const pwProblem = v => [...cleanPw(v)].length < 8 ? 'pwShort' : null;
 
@@ -293,9 +305,9 @@ const publicSelf = p => {
 function cleanPublic(x, uid = x && x.uid) {
   if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) ? v : '';
   const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
-  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'extra', 'badge']) av[k] = item(a[k], k); if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
+  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'badge']) av[k] = item(a[k], k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
-  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', raw: `${x.name}#${x.tag}`.toLowerCase(), name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(v)).filter(Boolean), count: num(x.count) };
+  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(v)).filter(Boolean), count: num(x.count) };
 }
 
 /* ---------- Sound: every effect is made in code, so there are no audio files ---------- */

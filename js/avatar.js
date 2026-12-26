@@ -209,7 +209,7 @@ function drawBadge(id) {
 }
 /* Draw a whole character. o.view crops: 'head' or 'full'. */
 function avatar(a, o = {}) {
-  const sk = SKINS[a.skin] || SKINS[1], SK = '#' + sk, dk = shade(sk, -.13), sh = drawShirt(a.shirt), h = hair(a.hair, hairHex(a.hairC)), ex = a.extra ? drawExtra(a.extra) : { back: '', front: '' }, F = FACE[a.face] || FACE[0];
+  const sk = SKINS[a.skin] || SKINS[1], SK = '#' + sk, dk = shade(sk, -.13), sh = drawShirt(a.shirt), h = hair(a.hair, hairHex(a.hairC)), ex = ['back', 'neck', 'extra'].map(k => a[k]).filter(Boolean).map(drawExtra).reduce((x, y) => ({ back: x.back + (y.back || ''), front: x.front + (y.front || '') }), { back: '', front: '' }), F = FACE[a.face] || FACE[0];
   const eye = EYES[F[0]](x => `<g transform="translate(79 92)">${x}</g><g transform="translate(121 92)">${x}</g>`), mo = F[1], open = mo === 1 || mo === 4, worn = cut(a.hat).s, mask = cut(a.glasses).s, brim = themeOf(worn) ? themeOf(worn).brim : BRIM[worn], hid = ++uid;
   // Tucks hair under a hat; the big round style keeps showing behind it.
   const under = (x, back) => !x || !back && /^(clown|robot)$/.test(mask) ? '' : brim && !(back && a.hair === 8) ? `<clipPath id="h${hid}${back ? 'b' : 'f'}"><path d="M-20 ${brim}H220V300H-20Z"/></clipPath><g clip-path="url(#h${hid}${back ? 'b' : 'f'})">${x}</g>` : x;

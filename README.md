@@ -22,20 +22,23 @@ When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Set
 
 Names can be shared. Every player gets a 4-digit number (`Dawson #5826`), and progress, coins, passes, cosmetics, achievements and settings are saved separately for each player.
 
-Without any setup, accounts live on the device they were made on. To let players sign in on other devices, and to guarantee that no two players get the same name and number:
+Without any setup, accounts live on the device they were made on and need no email. With Firebase, players make an account with an email and a password, then a name and character, and can sign in on any device. One email has one account.
 
 1. Create a project at https://console.firebase.google.com.
-2. In Authentication, turn on the Email/Password sign-in method. Players never see an email; the app makes a hidden one.
-3. Create a Firestore database and paste `firestore.rules` into its Rules tab.
-4. Add a web app and copy its `apiKey` and `projectId` into `js/config.js`.
+2. In Authentication, turn on the Email/Password sign-in method.
+3. Create a Firestore database and paste `firestore.rules` into its Rules tab. Paste it again whenever that file changes.
+4. In Authentication, open Templates, choose Password reset, press the pencil and then "customize action URL", and enter the address of the app, https://idgeekhome.github.io/Language/. The link in the email then opens the app's own page, where the new password is typed twice. Without this step Firebase's own page opens instead.
+5. Add a web app and copy its `apiKey` and `projectId` into `js/config.js`.
 
-The same setup turns on the worldwide leaderboards. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see; the rest of a save stays private.
+The free Firebase plan sends up to 150 password reset emails a day.
 
-If you set up Firebase before version 1.2, paste the current `firestore.rules` again.
+The same setup turns on the worldwide leaderboards. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see. The rest of a save stays private, and the email is never part of it.
 
-Players choose a password (8 characters or more) and sign in with their name, number and password. The password is only sent to Firebase and never stored on the device. Changing the name or password and deleting the account ask for it again. There is no reset for a forgotten password, because no email is collected.
+Each name with its number is reserved in the `names` collection, so no two players have the same. A new name keeps the account and its uid.
 
-Accounts made earlier on a device are asked to choose a password, at most once a day, and then move to the cloud with all their progress. Until then they keep working on that device.
+Passwords have 8 characters or more, are only sent to Firebase, and are never stored on the device. Players stay signed in until they sign out, delete the account, or change the password on another device.
+
+Accounts made earlier on a device are asked for an email and password, at most once a day, and then move to the cloud with all their progress. Until then they keep working on that device.
 
 ## Credits
 

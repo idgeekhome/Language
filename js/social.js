@@ -29,7 +29,7 @@ const OnlineSocial = {
     if (!ids.length) return []; const base = `projects/${Cloud.cfg.projectId}/databases/(default)/documents/board/`;
     const r = await Cloud.call('POST', { documents: ids.map(i => base + i) }, false, ':batchGet'); return r.filter(x => x.found).map(x => this.open({ key: x.found.name.split('/').pop(), ...undoc(x.found) })).filter(Boolean);
   },
-  async find(full) { return (await this.list('board', 'find', 'EQUAL', 5, full)).map(x => this.open(x)).filter(u => u && u.raw === full); },
+  async find(name, tag) { const d = await Cloud.call('GET', null, false, Cloud.nameDoc(name, tag)); return d ? this.people([d.fields.uid.stringValue]) : []; },
   put(path, o) { return Cloud.call('PATCH', fdoc(o), false, path); },
   del(path) { return Cloud.call('DELETE', null, false, path); },
   ask(u) { return this.put('/links/' + pairId(this.me, u), { who: [this.me, u].sort(), from: this.me, state: 'ask' }); },
@@ -50,7 +50,7 @@ const LocalSocial = {
   async sent(to) { return this.get().emotes[`${this.me}_${to}`] || []; },
   all() { return localNames().map(n => { const p = n === fullName(S) ? S : upgrade(store.get(acctKey(n))); return cleanPublic(publicSelf(p), p.pid); }).filter(Boolean); },
   async people(ids) { return this.all().filter(u => ids.includes(u.uid)); },
-  async find(full) { return this.all().filter(u => u.raw === full); },
+  async find(name, tag) { const u = localNames().find(n => n.toLowerCase() === name + '#' + tag); return u ? this.all().filter(x => x.uid === (u === fullName(S) ? S : store.get(acctKey(u))).pid) : []; },
   async ask(u) { const d = this.get(); if (d.blocks[`${this.me}_${u}`] || d.blocks[`${u}_${this.me}`]) throw new Error('HTTP403'); this.edit(d => d.links[pairId(this.me, u)] ||= { who: [this.me, u].sort(), from: this.me, state: 'ask' }); },
   async accept(u) { this.edit(d => { const l = d.links[pairId(this.me, u)]; if (!l) throw new Error('HTTP403'); l.state = 'yes'; }); },
   async drop(u) { this.edit(d => { delete d.links[pairId(this.me, u)]; delete d.emotes[`${this.me}_${u}`]; delete d.emotes[`${u}_${this.me}`]; }); },
@@ -148,7 +148,7 @@ function panelFriends(b) {
       box.innerHTML = `<form class="ffind"><label for="ffull">${esc(t('fHint', { x: 'Dawson#5826' }))}</label><div><input id="ffull" class="field" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(foundText)}"><button class="btn go">${esc(t('fFind'))}</button></div><p class="err" role="alert"></p></form><div class="hits" aria-live="polite"></div>`;
       const err = $('.err', box), go = async () => {
         const full = $('#ffull').value.replace(/\s/g, '').toLowerCase(), hits = $('.hits', box); foundText = $('#ffull').value.trim(); err.textContent = ''; hits.innerHTML = ''; if (!full) return; if (!/^\w{3,16}#\d{4}$/.test(full)) { err.textContent = t('fHint', { x: 'Dawson#5826' }); return Sound.play('wrong'); }
-        hits.classList.add('wait'); try { const l = (await Social.store.find(full)).filter(u => !Social.isMe(u)); if (!live()) return; hits.innerHTML = l.map((u, i) => row(u, i, `<span class="fbtns">${linkBtn(u, 'small')}</span>`)).join(''); wire(l); if (!l.length) err.textContent = t('fMiss'); Sound.play(l.length ? 'pop' : 'off'); } catch { err.textContent = t('netErr'); } hits.classList.remove('wait');
+        hits.classList.add('wait'); try { const l = (await Social.store.find(...full.split('#'))).filter(u => !Social.isMe(u)); if (!live()) return; hits.innerHTML = l.map((u, i) => row(u, i, `<span class="fbtns">${linkBtn(u, 'small')}</span>`)).join(''); wire(l); if (!l.length) err.textContent = t('fMiss'); Sound.play(l.length ? 'pop' : 'off'); } catch { err.textContent = t('netErr'); } hits.classList.remove('wait');
       };
       $('form', box).onsubmit = e => { e.preventDefault(); go(); }; if (foundText) go(); return;
     }

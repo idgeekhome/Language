@@ -29,8 +29,11 @@ const RARE = {}; // itemKey -> rarity, for everything in a pass or won with a tr
 const rarity = id => { const k = itemKey(id); if (/^\w+:[tb]-/.test(id)) return 'limited'; return FREE.has(k) ? 'basic' : S && S.rare[k] || RARE[k] || 'common'; };
 const themeName = k => (DATA[uiLang()] || DATA.en).themes?.[k] || DATA.en.themes[k];
 const titleText = id => themeOf(cut(id).s) ? themeName(cut(id).s.slice(2)) : (DATA[uiLang()] || DATA.en).titles[cut(id).s] || DATA.en.titles[cut(id).s] || '';
-const SLOT_NAME = { glasses: 'faceAcc', extra: 'extra' };
-const itemName = id => { const { k, s, p } = cut(id); return k === 'title' ? titleText(id) : themeOf(s) ? themeName(s.slice(2)) + ' · ' + t(SLOT_NAME[k] || k) : p === 'gold' ? ((DATA[uiLang()] || DATA.en).names[s] || s) + ' · ' + t('gold') : k === 'badge' ? t('badge') : k === 'scene' ? t('scene') : (DATA[uiLang()] || DATA.en).names[s] || s; };
+const SLOT_NAME = { glasses: 'faceAcc', extra: 'pet', back: 'backs', neck: 'necks' };
+// Extras are worn in three places: around the neck, on the back, or as a pet beside the player. One of each can be worn.
+const NECK = new Set(['scarf', 'chain', 'medal', 'tie']), BACK = new Set(['cape', 'wings', 'pack', 'jet', 'tail', 'balloon', 'guitar', 'sack']);
+const slotOf = id => { const { k, s } = cut(id); return k !== 'extra' ? k : NECK.has(s) ? 'neck' : BACK.has(s) || s.startsWith('b-') ? 'back' : 'extra'; };
+const itemName = id => { const { k, s, p } = cut(id); return k === 'title' ? titleText(id) : themeOf(s) ? themeName(s.slice(2)) + ' · ' + t(SLOT_NAME[slotOf(id)] || k) : p === 'gold' ? ((DATA[uiLang()] || DATA.en).names[s] || s) + ' · ' + t('gold') : k === 'badge' ? t('badge') : k === 'scene' ? t('scene') : (DATA[uiLang()] || DATA.en).names[s] || s; };
 const FREE = new Set(Object.values(STARTER).flat().map(itemKey));
 const FREE_IDS = new Set(Object.values(STARTER).flat());
 const owns = id => !id || FREE_IDS.has(id) || !!(S && S.owned[id]);
