@@ -3,6 +3,10 @@
 const VERSION = '1.5', CHANGES = [{ v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
+  friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
+  chat: ic('<path d="M12 3C6.500 3 2 6.600 2 11.200c0 2.600 1.500 4.900 3.800 6.400L5 21.500l4.600-2.300c.8.100 1.600.200 2.400.200 5.500 0 10-3.600 10-8.200S17.500 3 12 3Z" fill="#35b84b"/><g fill="#fff"><circle cx="7.500" cy="11.200" r="1.500"/><circle cx="12" cy="11.200" r="1.500"/><circle cx="16.500" cy="11.200" r="1.500"/></g>'),
+  more: ic('<g fill="currentColor"><circle cx="12" cy="5" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="12" cy="19" r="2.200"/></g>'),
+  phone: ic('<rect x="6" y="2" width="12" height="20" rx="3" fill="#46b4f2"/><rect x="7.800" y="4.500" width="8.400" height="13" rx="1" fill="#fff"/><circle cx="12" cy="19.700" r="1.100" fill="#fff"/>'),
   map: ic('<circle cx="12" cy="12" r="10" fill="#35c9e6"/><path d="M5 5.500Q9 3 11 5T9 9 7 12 4 11 2.500 9 5 5.500ZM13 8Q17 5 20.500 7.500 22.500 12 20 16 16 18 15 14T13 8ZM8 15Q12 15 11 18T8 21Q6 18 8 15Z" fill="#3fbf4d"/>'),
   profile: ic('<circle cx="12" cy="8" r="5.500" fill="#ffc592"/><path d="M6.500 8Q6 2 12 2T17.500 8Q15 4.500 12 5T6.500 8Z" fill="#7a4522"/><path d="M2.500 22Q3 14.500 12 14.500T21.500 22Z" fill="#ff5a1f"/>'),
   rewards: ic('<rect x="3" y="10" width="18" height="12" rx="2" fill="#e6334a"/><rect x="2" y="6.500" width="20" height="5" rx="1.500" fill="#ff5b6e"/><path d="M10 6.500H14V22H10Z" fill="#ffd23f"/><path d="M12 6.500Q4 6 6 2.500T12 6.500 18 2.500 12 6.500Z" fill="none" stroke="#ffd23f" stroke-width="2.200"/>'),
@@ -88,7 +92,7 @@ function editor(root, av, start = 'face') {
       const mine = won(k); if (!mine.length && !STARTER[k].length) return `<p class="empty">${ICON.rewards}${esc(t('earnIt'))}</p>`; return (k === 'extra' || k === 'badge' ? b(k, '', !av[k], none) : '') + sorted([...STARTER[k], ...mine]).map(i => item(k, i, av[k] === i)).join('');
     };
     o.innerHTML = SECTIONS[tab].map(([h, k]) => `<h4 data-ui>${esc(t(h))}</h4><div class="strip ${k}" data-s="${k}">${list(k)}</div>${TINT.has(k) ? `<div class="strip dyes" data-s="${k}C">${list(k + 'C')}</div>` : ''}`).join('');
-    $$('.strip', o).forEach(x => { if (was[x.dataset.s] != null) x.scrollLeft = was[x.dataset.s]; else { const on = $('.on', x); if (on) x.scrollLeft += on.getBoundingClientRect().left - x.getBoundingClientRect().left - (x.clientWidth - on.clientWidth) / 2; } }); applyDir(); placeBars();
+    $$('.strip', o).forEach(x => { if (was[x.dataset.s] != null) x.scrollLeft = was[x.dataset.s]; else { const on = $('.on', x); if (on) x.scrollLeft += View.rect(on).left - View.rect(x).left - (x.clientWidth - on.clientWidth) / 2; } }); applyDir(); placeBars();
   };
   // The color wheel for hair: hue around, strength outwards, brightness on the slider.
   const openWheel = () => {
@@ -104,7 +108,7 @@ function editor(root, av, start = 'face') {
     el.onpointerdown = e => { el.setPointerCapture(e.pointerId); at(e); Sound.play('tile'); }; el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) at(e); };
     el.onkeydown = e => { const d = { ArrowRight: [6, 0], ArrowLeft: [-6, 0], ArrowUp: [0, .06], ArrowDown: [0, -.06] }[e.key]; if (d) { e.preventDefault(); h = (h + d[0] + 360) % 360; s = clamp(s + d[1], 0, 1); put(); } };
     rng.oninput = () => { v = rng.value / 100; put(); }; $$('[data-q]', w).forEach(b => b.onclick = e => { e.stopPropagation(); [h, s, v] = toHsv(b.dataset.q); Sound.play('pop'); put(); });
-    $('.wok', w).onclick = e => { e.stopPropagation(); Sound.play('tap'); shut(); }; put(false); const box = root.closest('.popup,.box'); if (box) box.scrollBy({ top: root.getBoundingClientRect().bottom + 10 - (box.getBoundingClientRect().bottom - ($('.pdone', box)?.offsetHeight || 0)), behavior: animOn() ? 'smooth' : 'auto' });
+    $('.wok', w).onclick = e => { e.stopPropagation(); Sound.play('tap'); shut(); }; put(false); const box = root.closest('.popup,.box'); if (box) box.scrollBy({ top: View.rect(root).bottom + 10 - (View.rect(box).bottom - ($('.pdone', box)?.offsetHeight || 0)), behavior: animOn() ? 'smooth' : 'auto' });
   }, shut = () => { $('.wheelpop', root).hidden = true; };
   if ($('.edsort select', root)) $('.edsort select', root).onchange = e => { S.set.sort = e.target.value; save(); Sound.play('tap'); $$('.strip', root).forEach(x => x.removeAttribute('data-s')); opts(); };
   root.onclick = e => {
@@ -201,17 +205,23 @@ async function signInAgain() {
   if (y) { badge(); if (tabNow !== 'map') open(tabNow); syncNow(); }
 }
 async function enter(rise) {
-  await loadLang(S.lang).catch(() => { }); applySettings(); World.texts(); nav(); badge(); World.mode = 'world'; World.cont = null; World.clouds('hide'); World.jump(World.frame());
+  Social.reset(); Device.fit(); await loadLang(S.lang).catch(() => { }); applySettings(); World.texts(); nav(); badge(); World.mode = 'world'; World.cont = null; World.clouds('hide'); World.jump(World.frame());
   if (rise) { // the sky, the clouds under it and the map below them move up together
     const m = $('#map'), sky = $('#sky'); m.classList.add('low', 'now'); void m.offsetWidth; Sound.play('whoosh'); m.classList.remove('now', 'low'); sky.classList.add('gone'); await wait(1650);
   }
   $('#sky').hidden = true; $('#sky').innerHTML = ''; document.body.dataset.view = 'world'; $('#nav').classList.add('up'); Sound.play('pop'); checkAch(); World.challenge();
 }
 async function boot() {
-  applySettings(); await loadLang('en'); await loadLang(guestLang).catch(() => { guestLang = 'en'; }); World.build(); World.langButton();
+  View.measure(); applySettings(); await loadLang('en'); await loadLang(guestLang).catch(() => { guestLang = 'en'; }); World.build(); World.langButton();
   try { localStorage.removeItem('tilde-v1'); } catch { }
-  const cur = store.get('jargon:cur'); S = cur ? upgrade(store.get(acctKey(cur))) : null; if (!S) { World.clouds('hide'); return signup(); }
-  $('#sky').hidden = true; await enter(false); syncNow();
+  const cur = store.get('jargon:cur'); S = cur ? upgrade(store.get(acctKey(cur))) : null; if (!S) { World.clouds('hide'); signup(); return Start.done(); }
+  $('#sky').hidden = true; await enter(false); await resume(); Start.done(); syncNow(); setTimeout(() => Social.poll(), 1500);
+}
+// Goes back to where the player was when the app was last closed: the part of the map, and the screen on top of it.
+async function resume() {
+  const { cont, tab } = Device.get(), l = S.learn && S.learn.lang;
+  if (cont && l && PINS[l]?.[cont]) { await loadLang(l).catch(() => { }); World.mode = 'cont'; World.cont = cont; document.body.dataset.view = 'cont'; World.langButton(); World.clouds('close'); World.jump(World.frame()); World.dropPins(); }
+  if (tab !== 'map' && ['profile', 'rewards', 'shop', 'settings', 'friends', 'board'].includes(tab)) open(tab);
 }
 let againAsked = false;
 async function syncNow() {
@@ -233,10 +243,10 @@ function nav() {
   $('#nav').innerHTML = ['map', 'profile', 'rewards', 'shop', 'settings'].map(k => `<button data-tab="${k}" class="${k === tabNow ? 'on' : ''}" aria-label="${esc(t(k))}" ${k === tabNow ? 'aria-current="page"' : ''}>${ICON[k]}<span>${esc(t(k))}</span></button>`).join(''); applyDir();
 }
 $('#nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; if (k === tabNow) { if (k === 'map' && World.mode === 'cont') World.toWorld(); return; } Sound.play(k === 'map' ? 'down' : 'whoosh'); open(k); };
-const PANELS = { profile: panelProfile, rewards: panelRewards, shop: panelShop, settings: panelSettings, board: panelBoard, user: panelUser };
+const PANELS = { profile: panelProfile, rewards: panelRewards, shop: panelShop, settings: panelSettings, board: panelBoard, user: panelUser, friends: panelFriends, chat: panelChat };
 // Panels are sheets that rise from below. The map stays where it is behind them.
 function open(k) {
-  const same = k === tabNow; tabNow = k; document.body.dataset.tab = k; $$('#nav [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  const same = k === tabNow; tabNow = k; Device.set({ tab: { user: 'board', chat: 'friends' }[k] || k }); document.body.dataset.tab = k; $$('#nav [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   const p = $('#panel'), b = $('#pbody'); document.body.classList.toggle('panel-open', k !== 'map'); if (k === 'map') { p.classList.remove('open'); return World.challenge(); }
   const y = same ? b.scrollTop : 0; PANELS[k](b); applyDir(); b.scrollTop = y; p.classList.toggle('sky', k !== 'settings'); if (!same) { p.classList.remove('open'); void p.offsetWidth; } p.classList.add('open');
 }
@@ -263,7 +273,7 @@ function panelProfile(b) {
   if (!$('.wordbox', b)) wordsOpen = false;
   const live = S.streak.day >= dayNo() - 1 ? S.streak.n : 0, mine = Object.keys(S.prog).filter(l => S.prog[l].n).sort((x, y) => S.prog[y].n - S.prog[x].n);
   if (!mine.includes(langView)) langView = S.learn && mine.includes(S.learn.lang) ? S.learn.lang : mine[0] || null;
-  b.innerHTML = `${headRow('profile')}<div class="hero">${sceneBg(S.av)}${avatar(S.av, { cls: 'idle' })}</div><div class="who-am"><div><h2 dir="ltr">${esc(S.name)} <small>#${esc(S.tag)}</small><button class="mini" id="pname" aria-label="${esc(t('rename'))}" title="${esc(t('rename'))}">${ICON.pencil}</button></h2>${itemArt(S.av.title || STARTER.title[0])}</div><button class="btn go" id="pedit">${esc(t('edit'))}</button></div>
+  b.innerHTML = `${headRow('profile').replace('<span class="mycoins">', `<button class="btn" id="pfriends">${ICON.friends}${esc(t('friends'))}<i class="count" hidden></i></button><span class="mycoins">`)}<div class="hero">${sceneBg(S.av)}${avatar(S.av, { cls: 'idle' })}</div><div class="who-am"><div><h2 dir="ltr">${esc(S.name)} <small>#${esc(S.tag)}</small><button class="mini" id="pname" aria-label="${esc(t('rename'))}" title="${esc(t('rename'))}">${ICON.pencil}</button></h2>${itemArt(S.av.title || STARTER.title[0])}</div><button class="btn go" id="pedit">${esc(t('edit'))}</button></div>
 ${statRow(S.xp, S.st.levels, val.words(), live)}
 <div class="ptitle"><h2>${esc(t('learned'))}</h2></div>${mine.length ? `<p class="sub">${esc(t('learning'))}</p>${langTabs(mine, langView)}<div class="card-s wordbox"></div>` : `<div class="card-s"><p class="empty">${ICON.map}${esc(t('noWords'))}</p></div>`}<div class="achwrap"></div>`;
   const words = async () => {
@@ -273,7 +283,7 @@ ${statRow(S.xp, S.st.levels, val.words(), live)}
     box.innerHTML = `<button class="lbar" aria-expanded="${wordsOpen}"><b>${esc(t('words'))}</b><div class="bar"><i style="width:${100 * know.length / T.w.length}%"></i></div><b dir="ltr">${know.length}/${T.w.length}</b><i class="arr"></i></button><div class="wlist" ${wordsOpen ? '' : 'hidden'}>${bad.length ? part('struggled', bad.length, `<div class="wchips">${bad.map(w => chip(w, 'bad')).join('')}</div>`) : ''}${full.length ? part('mastered', full.length, `<div class="wchips">${full.map(w => chip(w, 'full')).join('')}</div>`) : ''}${part('learnedN', know.length - full.length, `<div class="wchips">${know.filter(w => !full.includes(w)).map(w => chip(w)).join('')}</div>`)}</div>`;
     $('.lbar', box).onclick = e => { wordsOpen = !wordsOpen; Sound.play(wordsOpen ? 'pop' : 'off'); e.currentTarget.setAttribute('aria-expanded', wordsOpen); $('.wlist', box).hidden = !wordsOpen; };
   }, ach = () => achBlock(b, langView, a => !!achDone(a, langView), a => a.get(a.g === 'other' ? null : langView ? progOf(langView) : NO_LANG));
-  words(); ach(); $$('[data-ml]', b).forEach(x => x.onclick = () => { langView = x.dataset.ml; wordsOpen = false; Sound.play('tap'); $$('[data-ml]', b).forEach(y => y.setAttribute('aria-selected', y === x)); words(); ach(); }); $('#pedit').onclick = () => edit(); $('#pname').onclick = rename;
+  words(); ach(); $$('[data-ml]', b).forEach(x => x.onclick = () => { langView = x.dataset.ml; wordsOpen = false; Sound.play('tap'); $$('[data-ml]', b).forEach(y => y.setAttribute('aria-selected', y === x)); words(); ach(); }); $('#pedit').onclick = () => edit(); $('#pname').onclick = rename; $('#pfriends').onclick = () => { Sound.play('whoosh'); open('friends'); }; Social.dots();
 }
 // A new name keeps the number when that is still free, and moves the save to the new name.
 async function rename() {
@@ -300,14 +310,14 @@ function panelBoard(b) {
   const draw = async () => {
     const box = $('.brows', b), turn = ++board.at; box.classList.add('wait'); let rows; try { rows = await boardRows(); } catch { if (turn === board.at) { box.classList.remove('wait'); box.innerHTML = `<p class="empty">${ICON.cross}${esc(t('netErr'))}</p>`; } return; } if (turn !== board.at || !box.isConnected) return; box.classList.remove('wait');
     box.innerHTML = rows.length ? rows.map(({ u, n }, i) => { const hid = S.hide[u.id], me = u.id === S.pid; return `<div class="brow ${me ? 'me' : ''} ${hid ? 'hid' : ''}" style="--i:${Math.min(i, 12)}"><button class="bopen" data-u="${i}"><b class="rank n${i + 1}">${i + 1}</b><span class="bface">${hid ? blank : avatar(u.av, { view: 'head' })}</span><span class="bname">${hid ? `<b>${esc(t('hidden'))}</b>` : `<b dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></b>${itemArt(u.av.title)}`}</span><span class="bval">${hid ? '' : unit(board.by, n)}</span></button>${me ? '' : `<button class="mini" data-h="${i}" aria-label="${esc(t(hid ? 'showAgain' : 'hide'))}" title="${esc(t(hid ? 'showAgain' : 'hide'))}">${hid ? ICON.shut : ICON.eye}</button>`}</div>`; }).join('') : `<p class="empty">${ICON.trophy}${esc(t('nobody'))}</p>`;
-    $$('[data-u]', box).forEach(x => x.onclick = () => { userView = rows[x.dataset.u].u; Sound.play('whoosh'); open('user'); }); $$('[data-h]', box).forEach(x => x.onclick = () => { hideUser(rows[x.dataset.h].u); draw(); });
+    $$('[data-u]', box).forEach(x => x.onclick = () => { const u = rows[x.dataset.u].u; Social.viewed(u); viewUser(u, 'board'); }); $$('[data-h]', box).forEach(x => x.onclick = () => { hideUser(rows[x.dataset.h].u); draw(); });
   };
   $('#blang').onchange = e => { board.lang = e.target.value; Sound.play('tap'); draw(); }; $$('[data-by]', b).forEach(x => x.onclick = () => { board.by = x.dataset.by; Sound.play('tap'); $$('[data-by]', b).forEach(y => y.setAttribute('aria-selected', y === x)); draw(); }); draw();
 }
 function hideUser(u) { if (S.hide[u.id]) delete S.hide[u.id]; else S.hide[u.id] = 1; Sound.play(S.hide[u.id] ? 'off' : 'pop'); save(); }
 // Someone else's profile, opened from a leaderboard. A hidden player's profile is blank until they are shown again.
 function panelUser(b) {
-  const u = userView, hid = S.hide[u.id], me = u.id === S.pid, btn = me ? '' : `<button class="btn ghost" id="uhide">${hid ? ICON.eye : ICON.shut}${esc(t(hid ? 'showAgain' : 'hide'))}</button>`;
+  const u = userView, hid = S.hide[u.id], me = Social.isMe(u), btn = me ? '' : `${Social.can && u.uid ? linkBtn(u) + (Social.with(u.uid) === 'blocked' ? '' : `<button class="btn ghost" data-do="block" data-uid="${esc(u.uid)}">${esc(t('block'))}</button>`) : ''}<button class="btn ghost" id="uhide">${hid ? ICON.eye : ICON.shut}${esc(t(hid ? 'showAgain' : 'hide'))}</button>`;
   if (hid) b.innerHTML = `<header class="phead center"><h1>${esc(t('profile'))}</h1></header><div class="hero none">${blank.replace('36 -6 128 146', '0 -30 200 320')}</div><div class="who-am"><h2>${esc(t('hidden'))}</h2>${btn}</div>`;
   else {
     const mine = Object.keys(u.langs).sort((x, y) => u.langs[y].levels - u.langs[x].levels); let l = board.lang !== 'all' && u.langs[board.lang] ? board.lang : mine[0] || null;
@@ -318,6 +328,8 @@ function panelUser(b) {
     $('#ucos').onclick = () => { Sound.play('tap'); ask(`<div class="try">${sceneBg(u.av)}${avatar(u.av, { cls: 'idle' })}</div><h3>${esc(t('wearing'))}</h3><div class="haul">${worn.map(box).join('')}</div>${u.own.length ? `<h3>${esc(t('owned'))} (${u.count})</h3><div class="haul">${u.own.map(box).join('')}</div>` : ''}`, [[t('cont'), 'go', 1]]); };
   }
   if ($('#uhide')) $('#uhide').onclick = () => { hideUser(u); open('user'); };
+  linkClicks(b, () => u, () => { if (tabNow === 'user' && userView === u) open('user'); });
+  if (!Social.ready && Social.can) Social.load().then(ok => { Social.ready = ok; if (ok && tabNow === 'user' && userView === u) open('user'); }).catch(() => { });
 }
 
 async function edit(slot) {
@@ -337,9 +349,9 @@ function panelRewards(b) {
 ${P.tier === 'limited' ? `<p class="sub limnote">${esc(t('limNote'))}</p>` : ''}<section class="pinfo ${P.tier === 'limited' ? 'show' : ''}" style="--p1:#${P.bg[0]};--p2:#${P.bg[1]}">${P.tier === 'limited' ? `<div class="model">${sceneBg(outfit(P))}${avatar(outfit(P), { cls: 'idle' })}</div><div class="mtext">` : ''}<h2>${esc(passName(P))}</h2><p>${esc(t('nRewards', { n: P.n }))} · ${esc(t('earnCoins', { n: P.gain }))}</p>${ends[P.id] ? `<p class="ends">${ICON.gTime}<span>${esc(t('leaves', { t: left(ends[P.id] - Date.now()) }))}</span></p>` : ''}${own ? `<div class="bar"><i style="width:${lv >= P.n ? 100 : 100 * (xp % step) / step}%"></i></div><p><b>${lv}/${P.n}</b>${lv < P.n ? ` · ${xp % step}/${step} XP` : ''}</p>` : ''}
 <div class="acts">${!own ? P.tier === 'limited' && !ends[P.id] ? '' : `<button class="btn gold" id="pbuy">${esc(t('buy'))} ${ICON.coin}${P.cost}</button>` : P.id !== S.pass ? `<button class="btn white" id="puse">${esc(t('usePass'))}</button>` : `<span class="tagon">${ICON.tick}${esc(t('active'))}</span>`}${cl.length ? `<button class="btn green" id="pall">${esc(t('claimAll'))} (${cl.length})</button>` : ''}</div>${P.tier === 'limited' ? '</div>' : ''}</section>
 <div class="track">${P.rewards.map((r, i) => { const got = own && S.passes[P.id].got[i], can = own && i < lv && !got; return `<button class="rw ${r.item ? rClass(r.item) : ''} ${got ? 'got' : can ? 'can' : 'far'} ${r.coins ? 'c' : ''}" data-r="${i}" aria-label="${i + 1}${r.coins ? ' ' + esc(t('coins')) : ''} ${esc(t(got ? 'owned' : can ? 'claim' : 'locked'))}"><small>${i + 1}</small>${r.coins ? `${ICON.coin}<b>${r.coins}</b>` : itemArt(r.item)}${got ? `<i class="ok">${ICON.tick}</i>` : can ? `<u>${esc(t('claim'))}</u>` : ''}</button>`; }).join('')}</div>`;
-  const row = $('.passes', b), on = $('.pcard.on', b); row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.clientWidth) / 2;
+  const row = $('.passes', b), on = $('.pcard.on', b); row.scrollLeft += View.rect(on).left - View.rect(row).left - (row.clientWidth - on.clientWidth) / 2;
   $$('[data-pass]', b).forEach(x => x.onclick = () => { passView = x.dataset.pass; Sound.play('tap'); const s = row.scrollLeft; panelRewards(b); applyDir(); $('.passes', b).scrollLeft = s; });
-  const sel = $('.tiers [aria-selected=true]', b); sel.parentNode.scrollLeft += sel.getBoundingClientRect().left - sel.parentNode.getBoundingClientRect().left - (sel.parentNode.clientWidth - sel.offsetWidth) / 2; // the chosen tab stays in view
+  const sel = $('.tiers [aria-selected=true]', b); sel.parentNode.scrollLeft += View.rect(sel).left - View.rect(sel.parentNode).left - (sel.parentNode.clientWidth - sel.offsetWidth) / 2; // the chosen tab stays in view
   $$('[data-tier]', b).forEach(x => x.onclick = () => { const l = inTier(x.dataset.tier); passView = (l.find(p => p.id === S.pass) || l.find(p => S.passes[p.id]) || l[0]).id; Sound.play('tap'); panelRewards(b); applyDir(); $('.passes', b).classList.add('slid'); });
   const again = () => { const s = row.scrollLeft; panelRewards(b); applyDir(); $('.passes', b).scrollLeft = s; badge(); };
   if ($('#pbuy')) $('#pbuy').onclick = async () => { if (S.coins < P.cost) { Sound.play('wrong'); return toast(ICON.coin, t('notEnough')); } if (!await ask(`<h2>${esc(passName(P))}</h2><p class="price">${coinTag(P.cost)}</p>`, [[t('cancel'), 'ghost', 0], [t('buy'), 'go', 1]])) return; if (S.coins < P.cost || S.passes[P.id] || P.tier === 'limited' && !limitedNow().some(x => x.p === P)) return; S.coins -= P.cost; S.passes[P.id] = { xp: 0, got: {} }; S.st.passes++; if (passDone(S.pass)) S.pass = P.id; Sound.play('claim'); confetti(); save(); checkAch(); again(); };
@@ -378,15 +390,23 @@ function panelShop(b) {
 }
 setInterval(() => { if (tabNow === 'shop' && S) { if ($$('[data-end]').some(e => +e.dataset.end <= Date.now()) && !$('#modal.open')) open('shop'); else $$('[data-end]').forEach(e => e.textContent = t('newIn', { t: left(e.dataset.end - Date.now()) })); } }, 30000);
 
-const HELP = [['map', 'map', 'h1'], ['gPerfect', 'levels', 'h2'], ['gHint', 'bonus', 'h3'], ['boat', 'chalTitle', 'h4'], ['flame', 'diff', 'h11'], ['gold', 'endless', 'h12'], ['rewards', 'rewards', 'h5'], ['shop', 'shop', 'h6'], ['gTime', 'rLimited', 'h13'], ['profile', 'profile', 'h7'], ['shirt', 'edit', 'h8'], ['trophy', 'board', 'h9'], ['settings', 'settings', 'h10']];
+const HELP = [['map', 'map', 'h1'], ['gPerfect', 'levels', 'h2'], ['gHint', 'bonus', 'h3'], ['boat', 'chalTitle', 'h4'], ['flame', 'diff', 'h11'], ['gold', 'endless', 'h12'], ['rewards', 'rewards', 'h5'], ['shop', 'shop', 'h6'], ['gTime', 'rLimited', 'h13'], ['profile', 'profile', 'h7'], ['shirt', 'edit', 'h8'], ['trophy', 'board', 'h9'], ['settings', 'settings', 'h10'], ['friends', 'friends', 'h14'], ['phone', 'size', 'h15']];
+// The screen size is kept on the device, so a phone and a computer can each have their own.
+function sizeCard() {
+  const d = Device.get(), now = d.size || 'default', z = Math.round(Start.scale(d) * 100), opt = (k, name, note, w, h) => `<button data-size="${k}" aria-pressed="${k === now}"><span class="szp"><i style="width:${w}px;height:${h}px"></i></span><b>${esc(name)}</b><small>${esc(note)}</small></button>`;
+  return `<div class="card-s sizes"><h2>${esc(t('size'))}</h2><div class="szg">${opt('default', t('dEasy'), '100%', 30, 56)}${opt('small', t('szSmall'), t('szSmallT'), 20, 36)}${opt('medium', t('szMed'), t('szMedT'), 25, 50)}${opt('custom', t('szCustom'), now === 'custom' ? z + '%' : '60–160%', 40, 40)}</div>${now === 'custom' ? `<div class="szc"><button class="btn" data-z="-5" aria-label="−5%" ${z <= 60 ? 'disabled' : ''}>−</button><b dir="ltr" aria-live="polite">${z}%</b><button class="btn" data-z="5" aria-label="+5%" ${z >= 160 ? 'disabled' : ''}>+</button></div>` : ''}</div>`;
+}
 function panelSettings(b) {
   const bolt = S.set.dark ? 'boltDark' : 'rain', rain = DATA[S.lang].w[84], sw = (k, l) => `<label class="srow"><span>${esc(k === 'rain' ? rain[0].toLocaleUpperCase() + rain.slice(1) : t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
-  b.innerHTML = `${headRow('settings')}<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${sw('dark', 'dark')}${sw(bolt, 'lightning')}${sw('anim', 'anim')}${sw('sound', 'sound')}${sw('skip', 'skip')}</div>
+  b.innerHTML = `${headRow('settings')}<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${sw('dark', 'dark')}${sw(bolt, 'lightning')}${sw('anim', 'anim')}${sw('sound', 'sound')}${sw('skip', 'skip')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>${sizeCard()}
 <details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>
 <div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p><p class="note">${esc(t(S.uid ? 'pwNote' : 'localNote'))}</p>${Cloud.on ? `<button class="btn ghost wide" id="spw">${esc(t(S.uid ? 'pwChange' : 'pwMake'))}</button>` : ''}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`;
-  $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'dark') setTimeout(() => open('settings'), 260); });
+  $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'dark') setTimeout(() => open('settings'), 260); if (x.dataset.set === 'anim') open('settings'); });
   $('#slang').onchange = async e => { try { await loadLang(e.target.value); } catch { e.target.value = S.lang; return toast(ICON.cross, t('netErr')); } S.lang = e.target.value; guestLang = S.lang; save(); World.texts(); World.langButton(); nav(); open('settings'); };
+  const resize = o => { Device.set(o); Device.fit(); Sound.play('pop'); open('settings'); $('.sizes', b).scrollIntoView({ block: 'nearest' }); };
+  $$('[data-size]', b).forEach(x => x.onclick = () => resize(x.dataset.size === 'custom' ? { size: 'custom', zoom: Start.scale(Device.get()) } : { size: x.dataset.size }));
+  $$('[data-z]', b).forEach(x => x.onclick = () => resize({ zoom: Math.min(1.6, Math.max(.6, Math.round(Start.scale(Device.get()) * 100 + +x.dataset.z) / 100)) }));
   if ($('#spw')) $('#spw').onclick = () => S.uid ? changePassword() : makePassword();
   $('#sout').onclick = async () => {
     if (!await ask(`<h2>${esc(t('signOut'))}</h2>${S.uid ? `<p>${esc(t('pwNote'))}</p><p class="code" dir="ltr"><b>${esc(fullName(S))}</b></p>` : ''}`, [[t('cancel'), 'ghost', 0], [t('signOut'), 'go', 1]])) return;
@@ -395,15 +415,15 @@ function panelSettings(b) {
   $('#sdel').onclick = async () => {
     const me = fullName(S), online = S.uid && Cloud.on, ph = t('delPhrase'), same = v => [ph, DATA.en.ui.delPhrase].some(x => x.toLowerCase() === v.trim().toLowerCase().replace(/\s+/g, ' '));
     const y = await ask(`<h2>${esc(t('del'))}</h2><p>${esc(t('delMsg', { x: ph }))}</p><input class="field" id="delin" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(ph)}">${online ? pwField('dpass', 'password', 'current-password') : ''}${errLine}`, [[t('cancel'), 'ghost', 0], [t('sure'), 'red', 1]], m => { const b1 = $('[data-b="1"]', m); b1.disabled = true; $('#delin').oninput = e => b1.disabled = !same(e.target.value); $('#delin').focus(); }, online && (() => Cloud.remove(me, cleanPw($('#dpass').value))));
-    if (!y) return; clearTimeout(saveTimer); store.del(acctKey(me)); bye();
+    if (!y) return; if (!online) await Social.wipe(); clearTimeout(saveTimer); store.del(acctKey(me)); bye();
   };
 }
-function bye() { clearTimeout(saveTimer); store.del('jargon:cur'); guestLang = S.lang; S = null; passView = null; $('#panel').classList.remove('open'); document.body.classList.remove('panel-open'); tabNow = document.body.dataset.tab = 'map'; langView = userView = null; board.lang = 'all'; World.challenge(); Sound.play('down'); applySettings(); World.mode = 'world'; World.cont = null; $('#pins').innerHTML = ''; World.clouds('hide'); World.langButton(); signup(); }
+function bye() { clearTimeout(saveTimer); store.del('jargon:cur'); guestLang = S.lang; S = null; Social.reset(); Device.fit(); passView = null; $('#panel').classList.remove('open'); document.body.classList.remove('panel-open'); tabNow = document.body.dataset.tab = 'map'; langView = userView = null; board.lang = 'all'; World.challenge(); Sound.play('down'); applySettings(); World.mode = 'world'; World.cont = null; $('#pins').innerHTML = ''; World.clouds('hide'); World.langButton(); signup(); }
 
 /* ---------- Signs on the map ---------- */
 $('#backBtn').innerHTML = woodSign(76, 58) + ICON.back; $('#langBtn').innerHTML = woodSign(230, 58) + '<span class="cl-text"></span>';
 $('#boardBtn').innerHTML = woodSign(210, 58) + ICON.trophy + '<span class="cl-text"></span>'; $('#boardBtn').onclick = () => { if (World.busy) return; Sound.play('whoosh'); open('board'); };
-$('#backBtn').onclick = () => { if (tabNow === 'user' || tabNow === 'board') { Sound.play('whoosh'); return open(tabNow === 'user' ? 'board' : 'map'); } World.toWorld(); };
+$('#backBtn').onclick = () => { const up = { user: userFrom, board: 'map', friends: 'profile', chat: 'friends' }[tabNow]; if (up) { Sound.play('whoosh'); return open(up); } World.toWorld(); };
 $('#diffBtn').innerHTML = woodSign(170, 58) + ICON.flame + '<span class="cl-text"></span>'; $('#diffBtn').onclick = () => pickLevel();
 // A living room that shows how hard things are: calm, tipped over, or on fire. The player's own character is in it.
 function levelArt(k) {

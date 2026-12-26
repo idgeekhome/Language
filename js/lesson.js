@@ -305,8 +305,8 @@ async function startPin([x, y, stars]) {
 // Into the boat or plane with the yellow outline. The challenge is used up as soon as it starts.
 async function startChallenge(spr) {
   const c = S.chal; if (World.busy || !c || c.end <= Date.now()) return; Sound.play('whoosh'); try { await Promise.all([loadLang(c.lang), loadLang(S.lang)]); } catch { return toast(ICON.cross, t('netErr')); } if (S.chal !== c) return;
-  $('#nav').classList.remove('up'); World.clouds('part'); spr.style.animationPlayState = 'paused'; S.chal = null; save(); const r = $('svg', spr).getBoundingClientRect(), z = World.cam.z;
-  const f = World.fly({ x: (r.left + r.width / 2 - innerWidth / 2) / z + World.cam.x, y: (r.top + r.height / 2 - innerHeight / 2) / z + World.cam.y, z: Math.min(z * 9, innerWidth / (r.width / z) * 1.1) }, 1500); await wait(950);
+  $('#nav').classList.remove('up'); World.clouds('part'); spr.style.animationPlayState = 'paused'; S.chal = null; save(); const r = View.rect($('svg', spr)), z = World.cam.z;
+  const f = World.fly({ x: (r.left + r.width / 2 - View.w / 2) / z + World.cam.x, y: (r.top + r.height / 2 - View.h / 2) / z + World.cam.y, z: Math.min(z * 9, View.w / (r.width / z) * 1.1) }, 1500); await wait(950);
   await toWhite(async () => { await f; spr.style.animationPlayState = ''; await Lesson.start({ lang: c.lang, stars: 4, cont: c.cont, chal: c.s.startsWith('plane') ? 'air' : 'sea' }); });
 }
 async function toWhite(mid) { const w = $('#white'); w.classList.add('on'); await wait(480); await mid(); await wait(120); w.classList.remove('on'); }

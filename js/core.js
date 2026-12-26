@@ -19,6 +19,22 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { } },
 };
 
+// Sizes and positions in the page's own pixels. With another screen size in Settings these differ from the browser's.
+const View = {
+  get w() { return document.body.clientWidth; }, get h() { return document.body.clientHeight; }, k: 1,
+  // How many browser pixels one page pixel takes, measured because browsers differ.
+  measure() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:1px;visibility:hidden'; document.body.append(d); this.k = d.getBoundingClientRect().width / 100 || 1; d.remove(); },
+  rect(el) { const r = el.getBoundingClientRect(), k = this.k; return { left: r.left / k, right: r.right / k, top: r.top / k, bottom: r.bottom / k, width: r.width / k, height: r.height / k }; },
+  x(e) { return e.clientX / this.k; }, y(e) { return e.clientY / this.k; },
+};
+// What this device remembers for each player: the screen size, and where they were last.
+const Device = {
+  get() { return (store.get('jargon:dev') || {})[S.pid] || {}; },
+  set(o) { if (!S) return; const all = store.get('jargon:dev') || {}; all[S.pid] = { ...all[S.pid], ...o }; store.set('jargon:dev', all); },
+  // Applies the screen size and lays the map out again.
+  fit() { Start.fit(S ? this.get() : null); View.measure(); dispatchEvent(new Event('resize')); },
+};
+
 /* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers), and Italian ---------- */
 const LANGS = {
   en: { own: 'English', tts: 'en' }, zh: { own: '中文', tts: 'zh', join: '' }, hi: { own: 'हिन्दी', tts: 'hi' }, es: { own: 'Español', tts: 'es' },
@@ -57,6 +73,9 @@ earlybird coffeelover traveler coolcat lucky daydreamer musicfan speedster bigbr
 const UI_13 = `gold goldItems bundles bundle colors rLimited passOf leaves limNote diff dEasy dHard dInsane dEasyT dHardT dInsaneT allGoals noReward endless endlessT start best record over timeUp
 nLevels nWords nXp nStar1 nStar2 nStar3 nStar4 nObj nPerfect nTime nCombo nStreak nPerf4 nAllobj h11 h12 h13 c14 c15 c16 c17 c18 c19 c20 c21
 pwShort pwChange pwOld pwMake pwMany pwShow c22`.split(/\s+/);
+// Added with friends and the screen size setting.
+const UI_16 = `friends fNow fSeen fFind fGot fNone fNoSeen fNoGot fHint fMiss fAdd fYes fNo fOff fOffQ block blockQ unblock blocked fWants fNew fCant fLocal chat chatNone
+e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
@@ -73,6 +92,8 @@ function LY(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null, D = DATA[code], u = cut(o.u), k = cut(o.k); UI_13.forEach((x, i) => D.ui[x] = u[i]); D.themes = Object.fromEntries(Object.keys(TIMED).map((x, i) => [x, k[i]]));
   D.p = D.p.concat(cut(o.p)); if (D.pr && o.pr) D.pr = D.pr.concat(cut(o.pr));
 }
+// Text for friends and the screen size setting.
+function LF(code, u) { u = u.trim().split(/[\n|]/); UI_16.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 const loading = {};
 function loadLang(code) {
   if (DATA[code]) return Promise.resolve(DATA[code]);
@@ -104,10 +125,11 @@ const newPlayer = (name, tag, lang, av) => ({
   v: 4, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
-  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true, level: 'easy' },
+  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true, intro: true, level: 'easy' },
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
+  if (p) p.set.intro ??= true;
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -200,17 +222,17 @@ const Cloud = {
   },
   async remove(name, pw) {
     clearTimeout(saveTimer);
-    await this.signIn(name, pw); await this.call('DELETE', null, false, '/board/' + this.tok.uid); await this.call('DELETE');
+    await this.signIn(name, pw); await Social.wipe(); await this.call('DELETE', null, false, '/board/' + this.tok.uid); await this.call('DELETE');
     await this.post(this.auth('delete'), { idToken: this.tok.id }); this.forget();
   },
   // What other players may see: name, character and scores. One number field per leaderboard, so Firestore can sort by it.
   async publish() {
     const me = publicSelf(S), n = {}; for (const [l, x] of Object.entries({ all: me.all, ...me.langs })) for (const k of BOARDS) n[`${l}_${k}`] = { integerValue: String(x[k] || 0) };
-    await this.call('PATCH', { fields: { me: { stringValue: JSON.stringify(me) }, ...n } }, false, '/board/' + this.tok.uid);
+    await this.call('PATCH', { fields: { me: { stringValue: JSON.stringify(me) }, find: { stringValue: fullName(S).toLowerCase() }, ...n } }, false, '/board/' + this.tok.uid);
   },
   async top(lang, by) {
     const f = { fieldPath: `${lang}_${by}` }, r = await this.call('POST', { structuredQuery: { from: [{ collectionId: 'board' }], where: { fieldFilter: { field: f, op: 'GREATER_THAN', value: { integerValue: '0' } } }, orderBy: [{ field: f, direction: 'DESCENDING' }], limit: 50 } }, false, ':runQuery');
-    return r.filter(x => x.document).map(x => { try { return JSON.parse(x.document.fields.me.stringValue); } catch { return null; } });
+    return r.filter(x => x.document).map(x => { try { return { ...JSON.parse(x.document.fields.me.stringValue), uid: x.document.name.split('/').pop() }; } catch { return null; } });
   },
   // Names belong to accounts, so a new name means a new account that takes over the save. The old one is removed last.
   async rename(name, pw) {
@@ -268,18 +290,18 @@ const publicSelf = p => {
   return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 60), count: Object.keys(p.owned).length };
 };
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
-function cleanPublic(x) {
+function cleanPublic(x, uid = x && x.uid) {
   if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) ? v : '';
   const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
   for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'extra', 'badge']) av[k] = item(a[k], k); if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
-  return { id: x.id, name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(v)).filter(Boolean), count: num(x.count) };
+  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', raw: `${x.name}#${x.tag}`.toLowerCase(), name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(v)).filter(Boolean), count: num(x.count) };
 }
 
 /* ---------- Sound: every effect is made in code, so there are no audio files ---------- */
 const Sound = {
   ctx: null,
-  start() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); },
+  start() { this.ctx ||= Start.ctx; if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); },
   get ok() { return this.ctx && (!S || S.set.sound); },
   note(f, at, len, type = 'sine', vol = .15, to) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), n = c.currentTime + at;

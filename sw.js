@@ -1,11 +1,11 @@
 // Keeps Jargon working without a connection. Raise VERSION whenever any file changes.
-const VERSION = 'jargon-v8';
+const VERSION = 'jargon-v9';
 const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha it'.split(' ');
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  ...['config', 'block', 'core', 'timed', 'avatar', 'items', 'land', 'art', 'map', 'talks', 'lesson', 'app'].map(f => `js/${f}.js`),
+  ...['start', 'config', 'block', 'core', 'timed', 'avatar', 'items', 'land', 'art', 'map', 'social', 'talks', 'lesson', 'app'].map(f => `js/${f}.js`),
   ...LANGS.map(l => `lang/${l}.js`),
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png', 'icons/word.webp', 'icons/word-j.webp',
 ];
 
 self.addEventListener('install', e => {
