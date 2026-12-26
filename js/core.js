@@ -64,7 +64,7 @@ levels words streak edit save achievements pathways challenges other appLang dar
 a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_ufo a_char a_talk
 c7 color earnIt c4 c5 c6 kDrink kFood kAnimal kNature kPerson kPlace kVehicle kThing kNumber kBody kWear kWeather kTime`.split(/\s+/);
 const UI_MORE = `learned learning learnedN struggled mastered noWords rename faceAcc clothes badges badge titles title scene pets sortBy sNew sHigh sLow rBasic rCommon rUncommon rCool rAwesome
-refresh soldOut prize board bWords bLevels bCoins bXp allLangs hide showAgain hidden view cosmetics boardLocal nobody wearing tierLegendary
+refresh soldOut prize board bWords bLevels bCoins bRun allLangs hide showAgain hidden view cosmetics boardLocal nobody wearing tierLegendary
 qDone xRight xHard xTime xWrong xDouble chalOn chalTitle chalQuit chalMsg chalLeave chalGone skip help
 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 c8 c9 c10 c11 c12 c13 nLangs nCont nMeet nMeetall nOwn nBuy nCoins nPass nGetpass nPet nUfo nChar nTalk achSecret`.split(/\s+/);
 // Names of clothes and other items, and of the titles players can wear.
@@ -87,7 +87,7 @@ const UI_17 = `passes sGen sMove sAcct dEasyT dHardT dInsaneT unHard unInsane un
 gift giftWho giftWrap giftSend giftSent giftNone giftFrom giftOpen giftDup h13 h16 h17
 emotes em_cheer em_wave em_clap em_twist em_disco em_moonwalk em_stomp em_robot em_flip em_headspin em_spin em_dab em_floss em_worm
 pToys pOcean pBugs pWest pRobots pKnights pGods pNeon pCrystal bu_winter bu_beach bu_sports bu_royal bu_garden bu_music bu_kitchen bu_night bu_viking bu_fire bu_party bu_pets
-c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43`.split(/\s+/);
+c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43 em_bow em_salute em_jacks em_drums em_guitar em_hula em_chicken em_running em_swim em_flex em_kicks em_cartwheel em_handstand em_float em_ballet c44 c45 c46`.split(/\s+/);
 const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache'];
 const DATA = {};
 function L(code, o) {
@@ -332,19 +332,19 @@ function rude(n) {
 }
 
 /* ---------- What other players see ---------- */
-const BOARDS = ['words', 'levels', 'coins', 'xp'];
+const BOARDS = ['words', 'levels', 'coins', 'endless'];
 const publicSelf = p => {
-  const langs = {}; for (const [l, x] of Object.entries(p.prog)) if (x.n) langs[l] = { words: Object.keys(x.w).length, levels: x.n, coins: x.c || 0, xp: x.xp || 0, ach: Object.keys(x.ach || {}) };
+  const langs = {}; for (const [l, x] of Object.entries(p.prog)) if (x.n) langs[l] = { words: Object.keys(x.w).length, levels: x.n, coins: x.c || 0, endless: x.s?.endless || 0, ach: Object.keys(x.ach || {}) };
   // What came out of passes is sent as one number per four steps; the rest item by item.
   const got = {}, sent = new Set(); for (const id in p.passes) { const P = PASS[id], g = p.passes[id].got; if (!P || !Object.keys(g).length) continue; let s = ''; for (let i = 0; i < P.rewards.length; i += 4) { let n = 0; for (let j = 0; j < 4; j++) { const it = P.rewards[i + j]?.item; if (g[i + j] && it && p.owned[it]) { n |= 1 << j; sent.add(it); } } s += n.toString(16); } got[id] = s; }
-  return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).filter(i => !sent.has(i)).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 800), got, count: Object.keys(p.owned).length };
+  return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, endless: Object.values(langs).reduce((n, x) => Math.max(n, x.endless), 0), xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).filter(i => !sent.has(i)).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 800), got, count: Object.keys(p.owned).length };
 };
 // Whether something is the id of an item that exists, of kind k if that is given.
 const itemOk = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z0-9-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tbn]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]);
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
 function cleanPublic(x, uid = x && x.uid) {
   if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => itemOk(v, k) ? v : '';
-  const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
+  const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries([...BOARDS, 'xp'].map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
   for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title', 'emote']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!(cut(av.title).s in DATA.en.titles) && !themeOf(cut(av.title).s)) av.title = d.title;
   const won = Object.entries(x.got || {}).flatMap(([id, s]) => PASS[id] ? PASS[id].rewards.filter((r, i) => r.item && parseInt(String(s)[i >> 2], 16) >> i % 4 & 1).map(r => r.item) : []);
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
@@ -382,7 +382,10 @@ const Sound = {
       talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
       alarm: () => { n(330, 0, .2, 'square', .06, 220); n(330, .22, .3, 'square', .06, 180); }, tick: () => n(1000, 0, .04, 'square', .04),
       turn: () => { this.noise(0, .32, 500, 1500, .1); n(420, 0, .16, 'triangle', .1, 640); }, ufo: () => { for (let i = 0; i < 5; i++) n(500 + i * 90, i * .11, .16, 'sine', .11, 900 + i * 90); n(1500, .6, .5, 'sine', .07, 700); },
-      stumble: () => { n(300, 0, .16, 'triangle', .14, 150); this.noise(.12, .12, 500, 200, .12, .8); this.noise(.34, .1, 420, 180, .09, .8); }, pocket: () => this.noise(0, .22, 900, 2200, .05, .7), key: () => { n(1500 + rnd(500), 0, .025, 'square', .022); this.noise(0, .03, 2600, 1800, .05, 2); }, sent: () => n(620, 0, .16, 'sine', .08, 1240),
+      stumble: () => { n(300, 0, .16, 'triangle', .14, 150); this.noise(.12, .12, 500, 200, .12, .8); this.noise(.34, .1, 420, 180, .09, .8); }, pocket: () => this.noise(0, .22, 900, 2200, .05, .7), key: () => { n(1500 + rnd(500), 0, .025, 'square', .022); this.noise(0, .03, 2600, 1800, .05, 2); }, dizzy: () => { for (let i = 0; i < 9; i++) n(520 + i % 2 * 130 - i * 14, i * .17, .2, 'sine', .08, 640 - i % 2 * 160 - i * 14); }, pat: () => { for (let i = 0; i < 4; i++) this.noise(.45 + i * .3, .07, 300, 160, .13, .8); },
+      erupt: () => { this.noise(0, 1.7, 90, 260, .5, .6); this.noise(.25, 1.1, 500, 1300, .16, .7); }, bell: () => [0, .75, 1.5].forEach(d => { n(311, d, 1.1, 'sine', .16); n(622, d, .8, 'sine', .06); n(933, d, .5, 'sine', .03); }), snow: () => this.noise(0, 1.5, 700, 180, .2, .6), fair: () => [784, 988, 1175, 1568, 1319].forEach((f, i) => n(f, i * .11, .34, 'sine', .09)),
+      boom: () => [0, .45, .9].forEach(d => { n(260, d, .3, 'sine', .07, 1300); this.noise(d + .3, .5, 1500, 300, .16, .6); }), gust: () => this.noise(0, 1.4, 300, 900, .15, 1.4), stone: () => { this.noise(0, .5, 160, 90, .4, .7); this.noise(.2, .8, 380, 140, .2, .8); }, spray: () => this.noise(0, 1.5, 1500, 700, .17, .7),
+      sent: () => n(620, 0, .16, 'sine', .08, 1240),
     })[k]?.();
   },
 };

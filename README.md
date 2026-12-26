@@ -19,6 +19,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/map.js` | world map, clouds, pins, golden pin, difficulty, boats and planes, the UFO |
 | `js/land.js` | continent outlines, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 | `js/art.js` | the map's vector drawings (landmarks, nature, vehicles) |
+| `js/wonders.js` | what landmarks do when they are tapped, and their moving parts (clock hands, sails, beam) |
 | `js/paint.js` | paints the map: land as finished pictures, everything that moves on one canvas above it |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
 | `js/lesson.js` | generated levels, endless mode, boat and plane challenges, bonus objectives, results |

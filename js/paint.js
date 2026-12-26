@@ -80,7 +80,7 @@ const Paint = {
   get seen() { return !!document.body.dataset.view && !Lesson.on && !Start.playing && (tabNow === 'map' || performance.now() - (this.left || 0) < 700); },
   tick(now) {
     const dt = now - (this.at || now); if (tabNow === 'map') this.left = now; const seen = this.seen, live = seen && animOn(); if (!live && !this.dirty) { this.at = 0; return; }
-    const move = World.busy || World.moved;
+    const move = World.busy || World.moved; World.sway(live ? dt : 0);
     // A slow device gets a slightly softer picture while the map moves, and fewer pictures per second while nothing else happens.
     if (live && dt > 0 && dt < 120) { this.pace += (dt - this.pace) * .06; if (World.flying && this.pace > 21 && this.q > .5 && now - (this.eased || 0) > 260) { this.q -= .17; this.eased = now; this.pace = 17; } }
     this.at = now; if (!move && !this.dirty && ($('#modal.open') || this.calm) && (this.odd = !this.odd)) return;
@@ -103,15 +103,17 @@ const Paint = {
       this.move(it, T, dt, inView); const [dx, dy, rot, sx, sy] = it.pos; if (!inView(it.x + dx - 12, it.y + dy - 12, it.w + 24, it.h + 24)) return void (it.show = false); it.show = true;
       const gone = it.aside ? 0 : 1; if (it.a !== gone) { it.a = dt ? clamp(it.a + (gone - it.a > 0 ? 1 : -1) * dt * 2.6, 0, 1) : gone; } const al = it.a * (it.fade ?? 1); if (al <= 0) return; g.globalAlpha = al;
       const b = !it.near || it.far && Math.abs(Math.log(it.far.s / need)) < Math.abs(Math.log(it.near.s / need)) && it.far.s > need * .97 ? it.far : it.near; if (!b) return; const X = ox + (it.x + dx + it.w / 2) * z, Y = oy + (it.y + dy + it.h / 2) * z;
-      if (!rot && sx === 1 && sy === 1 && it.mv === 'still') { g.drawImage(b.c, snap(ox + b.x * z), snap(oy + b.y * z), b.w * z, b.h * z); return; }
-      const cs = Math.cos(rot) * res, sn = Math.sin(rot) * res; g.setTransform(cs * sx, sn * sx, -sn * sy, cs * sy, X * res, Y * res); g.drawImage(b.c, (b.x - it.x - it.w / 2) * z, (b.y - it.y - it.h / 2) * z, b.w * z, b.h * z); g.setTransform(res, 0, 0, res, 0, 0);
+      const more = Wonders.live(it), extra = () => { const k = it.w / (ART[it.art][0] + 8) * z; g.scale(k, k); g.translate(-ART[it.art][0] / 2, 2 - ART[it.art][1] / 2); Wonders.draw(g, it, T, !dt); };
+      if (!rot && sx === 1 && sy === 1 && !dx && !dy && it.mv === 'still') { g.drawImage(b.c, snap(ox + b.x * z), snap(oy + b.y * z), b.w * z, b.h * z); if (more) { g.setTransform(res, 0, 0, res, X * res, Y * res); extra(); g.setTransform(res, 0, 0, res, 0, 0); } return; }
+      const cs = Math.cos(rot) * res, sn = Math.sin(rot) * res; g.setTransform(cs * sx, sn * sx, -sn * sy, cs * sy, X * res, Y * res); g.drawImage(b.c, (b.x - it.x - it.w / 2) * z, (b.y - it.y - it.h / 2) * z, b.w * z, b.h * z); if (more) extra(); g.setTransform(res, 0, 0, res, 0, 0);
     };
     // The land that was drawn for this view shows on top of the picture of the whole world, and fades as the camera moves away from it.
     const TL = this.tile; if (TL) { const o = z * this.full > this.land.s * 1.02 ? clamp(1.7 - Math.abs(Math.log2(TL.s / (z * this.full))), 0, 1).toFixed(2) : '0'; if (o !== TL.o) TL.c.style.opacity = TL.o = o; }
     if (this.lit) { const p = this.shape[this.lit], ink = Math.min(2.4, 5 / z); g.setTransform(res * z, 0, 0, res * z, (ox) * res, (oy + 5 * z) * res); g.fillStyle = '#e0a800'; g.fill(p); g.translate(0, -5); g.fillStyle = '#ffee1f'; g.fill(p); g.lineWidth = ink; g.lineJoin = 'round'; g.strokeStyle = '#2b2733'; g.stroke(p); for (const [x, y, r, q] of ISLETS) if (q === this.lit) { g.beginPath(); g.ellipse(x, y, r, r * .4, 0, 0, 7); g.fill(); g.stroke(); } g.setTransform(res, 0, 0, res, 0, 0); }
     g.lineWidth = 2 * z; g.strokeStyle = '#fff'; g.lineCap = 'round';
     for (const [x, y, d] of this.waves) { if (!inView(x, y, 40, 12)) continue; const s = Math.sin((T + d) * 1.05); if (s < .05) continue; g.globalAlpha = .55 * s; const X = ox + (x - 12 * Math.cos((T + d) * 1.05)) * z, Y = oy + y * z; g.beginPath(); g.moveTo(X, Y + 5 * z); g.quadraticCurveTo(X + 8 * z, Y - 3 * z, X + 16 * z, Y + 5 * z); g.quadraticCurveTo(X + 24 * z, Y - 3 * z, X + 32 * z, Y + 5 * z); g.stroke(); }
-    for (const l of [0, 1, 1.5, 2]) for (const it of this.items) if (it.layer === l) one(it); g.globalAlpha = 1;
+    // Whatever puts on a show stands in front of its neighbours.
+    for (const l of [0, 1, 1.5, 2]) { for (const it of this.items) if (it.layer === l && !it.fx) one(it); for (const it of this.items) if (it.layer === l && it.fx) one(it); } g.globalAlpha = 1;
     if (col.dark) { g.fillStyle = '#0b12366b'; g.fillRect(0, 0, W, H); }
     this.clouds(g, W, H, hole, col, T); World.follow(ox, oy);
   },
@@ -130,6 +132,7 @@ const Paint = {
       }
       o[3] = it.art === 'ufo' ? 1 : Math.abs(it.face) < .08 ? .08 * it.dir : it.face;
     }
+    if (it.fx) Wonders.shake(it, o);
     if (it.poke) { const p = (performance.now() - it.poke) / 700; if (p >= 1) it.poke = 0; else { const hop = Math.sin(Math.min(1, p / .5) * Math.PI), sq = p > .45 ? Math.sin((p - .45) / .55 * Math.PI * 2) * .1 : 0; o[1] -= hop * it.h * .32; o[3] *= 1 + sq; o[4] *= 1 - sq; } }
   },
   // The clouds: two rows of puffs around the opening, each with everything outside it filled in.
@@ -143,9 +146,9 @@ const Paint = {
     g.fillStyle = col.c2; const k0 = Math.max(.8, Math.min(W, H) / 500) * (hole.k || 1);
     for (const m of this.curls) { const [x, y] = at(m.u, r * 2.4 + m.d * 62 * k0), s = m.r * k0; if (x < -2.5 * s || x > W + s || y < -s || y > H + s) continue; const X = x + Math.sin(T * .5 + m.a) * 7; g.beginPath(); g.moveTo(X, y); g.quadraticCurveTo(X + s, y - s, X + 2 * s, y + .2 * s); g.quadraticCurveTo(X + s, y - .45 * s, X, y); g.fill(); }
   },
-  // The drawing under a point on the screen, the topmost first.
-  find(x, y, test) {
-    if (!World.inside(x, y)) return null; const c = World.cam, wx = (x - View.w / 2) / c.z + c.x, wy = (y - View.h / 2) / c.z + c.y, m = 5 / c.z;
-    return this.items.filter(i => i.mv !== 'text' && !i.plant && i.show && i.a > .5 && (!test || test(i))).sort((a, b) => a.layer - b.layer).reverse().find(i => { const [dx, dy] = i.pos; return wx > i.x + dx - m && wx < i.x + dx + i.w + m && wy > i.y + dy - m && wy < i.y + dy + i.h + m; }) || null;
+  // The drawing under a point on the screen, the topmost first. slim: how much of its edge does not count.
+  find(x, y, test, slim = 0) {
+    if (!World.inside(x, y)) return null; const c = World.cam, wx = (x - View.w / 2) / c.z + c.x, wy = (y - View.h / 2) / c.z + c.y, near = 5 / c.z;
+    return this.items.filter(i => i.mv !== 'text' && i.show && i.a > .5 && (!test || test(i))).sort((a, b) => a.layer - b.layer).reverse().find(i => { const [dx, dy] = i.pos, m = slim ? -slim * Math.min(i.w, i.h) : near; return wx > i.x + dx - m && wx < i.x + dx + i.w + m && wy > i.y + dy - m && wy < i.y + dy + i.h + m; }) || null;
   },
 };

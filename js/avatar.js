@@ -20,6 +20,32 @@ const EMBLEM = {
   talk: 'M-10-9H10V4H0L-6 10V4H-10Z', print: 'M0 11C-4 5-3 1-6-6L-3-7-1-2V-11H2L2-2 5-8 8-6C4 1 5 5 0 11Z', scale: 'M-10-6A5 5 0 0 0 0-6 5 5 0 0 0 10-6V-1A5 5 0 0 1 5 4 5 5 0 0 1 0 9 5 5 0 0 1-5 4 5 5 0 0 1-10-1Z',
 };
 const emblem = (n, x, y, s, c) => `<path fill-rule="evenodd" fill="#${c}" transform="translate(${x} ${y}) scale(${s})" d="${EMBLEM[n] || EMBLEM.star}"/>`;
+/* ---------- Depth ----------
+   Characters and everything they wear are drawn in plain colors. As the last step every plain fill turns into a soft gradient of that color,
+   lit from the upper left, and patterns get a layer of light and shadow on top. The gradients are shared by all drawings on the page. */
+const Depth = {
+  box: null, have: new Set(),
+  add(html) {
+    if (!this.box) {
+      const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('aria-hidden', 'true'); s.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; this.box = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); s.append(this.box); document.body.append(s);
+      const layer = (id, kind, at, stops) => `<${kind}Gradient id="${id}" ${at}>${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</${kind}Gradient>`, W = '#fff', K = '#000';
+      this.box.insertAdjacentHTML('beforeend', layer('d-ball', 'radial', 'cx=".34" cy=".24" r=".9"', [[0, W, .32], [.42, W, 0], [.5, K, 0], [1, K, .3]]) + layer('d-body', 'radial', 'cx=".36" cy=".42" r=".78"', [[0, W, .2], [.4, W, 0], [.5, K, 0], [1, K, .34]]) + layer('d-legs', 'linear', 'gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="100" y2="0" spreadMethod="repeat"', [[0, K, .2], [.26, W, .02], [.4, W, .16], [.6, K, 0], [1, K, .28]]));
+    } if (html) this.box.insertAdjacentHTML('beforeend', html);
+  },
+  fill(hex) {
+    const h = (hex.length < 6 ? [...hex.slice(0, 3)].map(x => x + x).join('') : hex).toLowerCase(); if (!this.have.has(h)) { this.have.add(h); this.add(`<radialGradient id="d-${h}" cx=".34" cy=".24" r=".92"><stop stop-color="${shade(h, .26)}"/><stop offset=".45" stop-color="#${h}"/><stop offset="1" stop-color="${shade(h, -.27)}"/></radialGradient>`); } return `url(#d-${h})`;
+  },
+  // Goes over a finished drawing. data-flat keeps a shape as it is.
+  on(svg) {
+    this.box || this.add(); return svg.split(/(<pattern.*?<\/pattern>|<clipPath.*?<\/clipPath>)/s).map((s, i) => i % 2 ? s : s.replace(/<(?:path|rect|circle|ellipse)\b[^>]*>/g, e => {
+      if (e.includes('data-flat')) return e; const m = /fill="(?:#([0-9a-f]{6}|[0-9a-f]{3})|url\(#p\d+\))"/i.exec(e); if (!m) return e;
+      if (m[1]) return /^0+$/.test(m[1]) ? e : e.replace(m[0], `fill="${this.fill(m[1])}"`);
+      return e + e.replace(m[0], 'fill="url(#d-ball)"').replace(/ (?:stroke|data-j)="[^"]*"/g, '');
+    })).join('');
+  },
+  // An arm or a leg: a line with darker edges and a light streak along the middle.
+  tube(d, c, w) { const h = c.replace('#', ''); return `<g fill="none" stroke-linecap="round"><path d="${d}" stroke="${shade(h, -.2)}" stroke-width="${w}"/><path d="${d}" stroke="${c}" stroke-width="${w * .72}"/><path d="${d}" stroke="${shade(h, .2)}" stroke-width="${w * .26}" opacity=".7"/></g>`; },
+};
 // A fill for a clothing pattern. Returns [defs, paint].
 function paint(pat, a, b) {
   const id = 'p' + (++uid), A = '#' + a, B = '#' + b, P = (w, h, x, tr = '') => [`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" ${tr}><rect width="${w}" height="${h}" fill="${A}"/>${x}</pattern>`, `url(#${id})`];
@@ -63,10 +89,11 @@ function drawPants(id, bib) {
   const T = themeOf(cut(id).s); if (T) return drawPants(baseId(id), bib) + (bib ? '' : T.pants[3]);
   const { s, p, a, b } = cut(id), [d, f] = paint(isEmblem(p) ? 'plain' : p === 'side' ? (s === 'skirt' ? 'bars' : 'plain') : p, a, b); let o;
   if (s === 'skirt') o = `<path d="M66 204H134L146 246Q100 258 54 246Z" fill="${f}"/>`;
-  else { const y = s === 'shorts' ? 238 : 268, w = s === 'baggy' ? 5 : s === 'flare' ? 10 : 0; o = `<path d="M65 204H135L${134 + w} ${y}H106L100 226 94 ${y}H${66 - w}Z" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/>`; if (p === 'side' && s !== 'skirt') o += `<path d="M69 206V${y}M131 206V${y}" stroke="#${b}" stroke-width="5"/>`; }
+  else { const y = s === 'shorts' ? 238 : 268, w = s === 'baggy' ? 5 : s === 'flare' ? 10 : 0; o = `<path d="M65 204H135L${134 + w} ${y}H106L100 226 94 ${y}H${66 - w}Z" data-flat="" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/>`; if (p === 'side' && s !== 'skirt') o += `<path d="M69 206V${y}M131 206V${y}" stroke="#${b}" stroke-width="5"/>`; }
   if (s === 'cargo') o += `<path d="M62 232H78V250H62ZM122 232H138V250H122Z" fill="${shade(a, -.2)}"/>`; if (s === 'overall') o = (bib ? '' : o) + `<path d="M80 172H120V206H80Z" fill="${f}"/><path d="M82 176 76 140M118 176 124 140" stroke="${shade(a, -.18)}" stroke-width="7"/><circle cx="83" cy="176" r="3" fill="#${b}"/><circle cx="117" cy="176" r="3" fill="#${b}"/>`;
   if (bib) return `<defs>${d}</defs>${o}`;
   if (isEmblem(p)) { const y = s === 'shorts' || s === 'skirt' ? 226 : 244; o += emblem(p, 80, y, .85, b) + emblem(p, 120, y, .85, b); }
+  const leg = /<path d="(M65 204[^"]+)"/.exec(o); if (leg) o += `<path d="${leg[1]}" fill="url(#d-legs)"/>`; // light runs down each leg
   return `<defs>${d}</defs>${o}<rect x="65" y="203" width="70" height="7" fill="#000" opacity=".16"/>`;
 }
 function drawShoes(id, solo) {
@@ -232,23 +259,23 @@ ${F[2] === 1 ? `<g fill="${dk}"><circle cx="68" cy="108" r="2"/><circle cx="74" 
 function avatar(a, o = {}) {
   if (o.view !== 'head' && (o.rig || /\bem-/.test(o.cls))) return Rig.draw(a, o);
   const { SK, dk, sk, sh, ex, pet, face, hairBack, hairFront, hat, sleeve, bib } = partsOf(a), full = o.view !== 'head';
-  const arm = p => p ? `<path d="${p}" fill="none" stroke="${sleeve}" stroke-width="22" stroke-linecap="round"/>` : '';
+  const arm = p => p ? Depth.tube(p, sleeve, 22) : '';
   // An arm that holds something is raised, with the thing drawn in its hand.
-  const armOf = (r, item) => { const g = `<path d="${r ? 'M128 150Q148 168 149 194' : 'M72 150Q52 168 51 194'}" fill="none" stroke="${SK}" stroke-width="18" stroke-linecap="round"/>${arm(r ? sh.arm2 : sh.arm)}`, x = r ? 149 : 51, hand = `<circle cx="${x}" cy="200" r="10" fill="${SK}"/>`; return item ? `<g class="holds"><g transform="rotate(${r ? -62 : 62} ${r ? 128 : 72} 150)">${g}</g><g transform="translate(${r ? 182 : 18} 155)">${item}<circle r="9" fill="${SK}"/></g></g>` : `<g class="arm-${r ? 'r' : 'l'}">${g}${hand}</g>`; };
-  return `<svg class="av ${o.cls || ''}" viewBox="${full ? '0 -30 200 320' : '36 -6 128 146'}" style="--skin:${SK};--nose:${dk}" aria-hidden="true"><g class="av-all">${full ? '<ellipse cx="100" cy="281" rx="52" ry="7" fill="#000" opacity=".12"/>' : ''}<g>${ex.back}</g>${full ? `<g><path d="M82 206V${o.sit ? 244 : 270}M118 206V${o.sit ? 244 : 270}" stroke="${SK}" stroke-width="20"/>${o.sit ? `<g transform="translate(0 -28)">${drawShoes(a.shoes)}</g><g transform="translate(0 82.400) scale(1 .6)">${drawPants(a.pants)}</g>` : drawShoes(a.shoes) + drawPants(a.pants)}</g>` : ''}
+  const armOf = (r, item) => { const g = `${Depth.tube(r ? 'M128 150Q148 168 149 194' : 'M72 150Q52 168 51 194', SK, 18)}${arm(r ? sh.arm2 : sh.arm)}`, x = r ? 149 : 51, hand = `<circle cx="${x}" cy="200" r="10" fill="${SK}"/>`; return item ? `<g class="holds"><g transform="rotate(${r ? -62 : 62} ${r ? 128 : 72} 150)">${g}</g><g transform="translate(${r ? 182 : 18} 155)">${item}<circle r="9" fill="${SK}"/></g></g>` : `<g class="arm-${r ? 'r' : 'l'}">${g}${hand}</g>`; };
+  return Depth.on(`<svg class="av ${o.cls || ''}" viewBox="${full ? '0 -30 200 320' : '36 -6 128 146'}" style="--skin:${SK};--nose:${dk}" aria-hidden="true"><g class="av-all">${full ? '<ellipse cx="100" cy="281" rx="52" ry="7" fill="#000" opacity=".12"/>' : ''}<g>${ex.back}</g>${full ? `<g>${Depth.tube(`M82 206V${o.sit ? 244 : 262}M118 206V${o.sit ? 244 : 262}`, SK, 20)}${o.sit ? `<g transform="translate(0 -28)">${drawShoes(a.shoes)}</g><g transform="translate(0 82.400) scale(1 .6)">${drawPants(a.pants)}</g>` : drawShoes(a.shoes) + drawPants(a.pants)}</g>` : ''}
 <g class="av-top">${hairBack}${armOf(0, o.left)}${armOf(1, o.right)}
 <rect x="88" y="120" width="24" height="24" rx="8" fill="${dk}"/><defs>${sh.defs}</defs>${sh.body}${bib && full ? drawPants(a.pants, 1) : ''}
-<g class="av-head">${headArt(sk)}${face}${hairFront}${hat}</g></g>${ex.front}${pet ? `<g class="mypet">${pet}</g>` : ''}</g></svg>`;
+<g class="av-head">${headArt(sk)}${face}${hairFront}${hat}</g></g>${ex.front}${pet ? `<g class="mypet">${pet}</g>` : ''}</g></svg>`);
 }
 // A picture of one item on its own, for the shop, passes and wardrobe.
 const VIEW = { shirt: '34 118 132 106', pants: '48 196 104 80', shoes: '54 236 92 50', glasses: '40 60 120 66', look: '34 34 132 118', hat: '20 -34 164 184', extra: '0 6 206 280', scene: '0 0 200 300' };
 function itemArt(id, who) {
   const k = cut(id).k; let x, v = VIEW[k]; if (k === 'emote') return `<span class="emoteart">${avatar({ ...(S ? S.av : DEFAULT_AV()), extra: '', back: '', ...who }, { cls: 'em-' + cut(id).s })}</span>`; if (k === 'title') return `<span class="titleart" dir="auto">${esc(titleText(id))}</span>`;
-  if (k === 'shirt') { const s = drawShirt(id), c = s.fill.startsWith('url') ? '#' + cut(baseId(id)).a : s.fill; x = `<defs>${s.defs}</defs>${s.arm ? `<path d="${s.arm}" fill="none" stroke="${c}" stroke-width="22" stroke-linecap="round"/><path d="${s.arm2}" fill="none" stroke="${c}" stroke-width="22" stroke-linecap="round"/>` : ''}${s.body}`; }
+  if (k === 'shirt') { const s = drawShirt(id), c = s.fill.startsWith('url') ? '#' + cut(baseId(id)).a : s.fill; x = `<defs>${s.defs}</defs>${s.arm ? Depth.tube(s.arm + s.arm2, c, 22) : ''}${s.body}`; }
   else if (k === 'pants') { x = drawPants(id); if (/:overall/.test(baseId(id))) v = '40 134 120 140'; } else if (k === 'shoes') x = drawShoes(id); else if (k === 'glasses') { x = drawGlasses(id); if (/:(clown|skull|kitty|robot|snorkel|beard|stache|[tpbn]-)/.test(id)) v = '22 10 156 130'; }
   else if (k === 'hat') { x = drawHat(id); v = /:[tp]-/.test(id) ? '4 -40 192 170' : /:(space|knight|dino)/.test(id) ? '24 -20 160 176' : '20 -34 164 112'; }
   else if (k === 'look') { const sk = WHOLE[cut(id).s]?.skin || SKINS[S ? S.av.skin : 1] || SKINS[1]; x = `<g style="--skin:#${sk};--nose:${shade(sk, -.13)}">${headArt(sk)}${drawLook(id)}</g>`; }
   else if (k === 'scene') x = drawScene(id);
   else { const e = drawExtra(id), s = cut(id).s, P = propOf(s); x = e.back + e.front; v = { cape: '30 124 140 150', wings: '0 90 200 110', pack: '38 126 124 92', jet: '34 130 132 110', scarf: '54 124 92 80', chain: '66 128 68 62', medal: '66 128 68 66', tie: '70 128 60 34', tail: '112 184 90 96', balloon: '126 6 74 116', guitar: '20 60 150 160', sack: '112 136 84 94', bird: '132 98 56 74' }[s] || (P ? { back: '-10 60 220 210', pet: '118 178 108 108', neck: '54 118 92 100' }[P.slot] : s.startsWith('b-') ? '-10 60 220 210' : s.startsWith('t-') ? '132 198 80 90' : s.startsWith('n-') ? '62 126 76 70' : '') || '134 198 72 86'; }
-  return `<svg class="item" viewBox="${v}" aria-hidden="true">${x}</svg>`;
+  return `<svg class="item" viewBox="${v}" aria-hidden="true">${k === 'scene' ? x : Depth.on(x)}</svg>`;
 }

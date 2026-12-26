@@ -22,7 +22,7 @@ const Rig = (() => {
     L: [-49, 50, 0], R: [49, 50, 0], eL: [-1, .2, -.5], eR: [1, .2, -.5], reach: 1, fL: 0, fR: 0, // hands seen from the middle of the chest, where the elbows point, a pointing finger
     lf: [-18, 0, 0], rf: [18, 0, 0], kL: [-.35, 0, 1], kR: [.35, 0, 1], la: 0, ra: 0, lt: 65, rt: 65, // feet: place and height above the ground, where the knees point, foot angle, how far the toes turn out
     sh: 1, abs: 0, prone: 0, slide: 0, side: 0, // the shadow, hands placed on the sheet instead of from the chest, lying on the belly, a move that is seen from the side
-    shut: 0, open: 0, phone: 0, goal: 0, home: 0, // closed eyes, open mouth, a phone in the hand, how far a hand reaches for the pet, how far the character turns back to the front
+    shut: 0, open: 0, phone: 0, goal: 0, home: 0, dizzy: 0, rub: 0, dab: 0, low: 0, wob: 0, // closed eyes, open mouth, a phone in the hand, how far a hand reaches for the pet, how far the character turns back to the front
   });
   const loop = (t, d) => ((t % d) + d) % d, beat = (t, d) => sin(t / d * TAU), both = (o, f) => { o.L = f(-1); o.R = f(1); };
   const EM = {
@@ -113,12 +113,83 @@ const Rig = (() => {
       const asin = v => Math.asin(max(-.9, min(.9, v))) / DEG, hm = lift(.6); o.p1 = asin((hh - hm) / 28); o.p2 = asin((hm - hc) / 28); o.nod = -18 - o.p2 + asin((hc - hn) / 40);
       o.lf = [-13, 3, -hf]; o.rf = [13, 3, -hf]; o.la = o.ra = -62; o.kL = [0, 0, 1]; o.kR = [0, 0, 1]; const hz = F - 6; o.L = [-34, CHEST - 26, hz]; o.R = [34, CHEST - 26, hz]; o.eL = [-1, .6, -1]; o.eR = [1, .6, -1]; o.shY = 1; return o;
     },
+    // A deep bow with one arm across the belly, first to one side and then to the other.
+    bow(t) {
+      const o = rest(), u = loop(t, 3), m = loop(t, 6) < 3 ? 1 : -1, d = key(u, [[.2, 0], [.9, 1], [1.7, 1], [2.4, 0]]); o.pitch = d * 46; o.curl = d * 14; o.nod = d * 22; o.hz = -d * 12; o.hy = 1 + d * 5; o.lean = m * d * 5; const over = mix([m * 49, 50, 2], [-m * 12, 34, 34], d), wide = mix([-m * 49, 50, 2], [-m * 74, 8, -8], d);
+      if (m > 0) { o.R = over; o.L = wide; } else { o.L = over; o.R = wide; } o.reach = 1 + d * .12; o.eL = [-1, .3, -.3]; o.eR = [1, .3, -.3]; o[m > 0 ? 'rf' : 'lf'] = [m * (18 + d * 6), 0, -d * 14]; return o;
+    },
+    // Heels together, hand to the brow, and a stamp.
+    salute(t) {
+      const o = rest(), u = loop(t, 3.2), h = key(u, [[.2, 0], [.55, 1], [2.1, 1], [2.45, 0]]), st = key(u, [[2.4, 0], [2.6, 1], [2.75, 0]]), near = key(u, [[0, 0], [.3, 1], [2.4, 1], [2.9, 0]]); o.pitch = -5 * h; o.nod = -4 * h; o.hy = .5 - h; o.R = mix([49, 50, 2], [45, -62, 26], h); o.eR = [1, .15 * h + .2, -.2]; o.reach = 1 + h * .22; o.L = [-47, 52, 2];
+      o.lf = [-18 + near * 6, st * 26, st * 10]; o.rf = [18 - near * 6, 0, 0]; o.lt = o.rt = 65 - near * 20; o.y = h * -1.5; return o;
+    },
+    jacks(t) {
+      const o = rest(), a = .5 - .5 * cos(t / .95 * TAU), hop = abs(sin(t / .95 * TAU)); o.y = -hop * 13; o.sh = 1 - hop * .15; o.hy = 6 - hop * 5; o.lf = [-17 - a * 21, 0, 0]; o.rf = [17 + a * 21, 0, 0]; o.la = -hop * 12; o.ra = hop * 12; o.reach = 1.1 + a * .42; both(o, m => a < .5 ? mix([m * 47, 50, 4], [m * 84, -14, 4], a * 2) : mix([m * 84, -14, 4], [m * 24, -92, 6], a * 2 - 1)); o.eL = [-1, .4, 0]; o.eR = [1, .4, 0]; o.nod = -a * 5; return o;
+    },
+    // Sticks that nobody can see: quick hits in front, then a crash to the side.
+    drums(t) {
+      const o = rest(), u = loop(t, 2.4), c = key(u, [[1.7, 0], [1.9, 1], [2.1, 1], [2.4, 0]]), l = max(0, sin(t * 15)) * (1 - c), q = max(0, -sin(t * 15)) * (1 - c), b = beat(t, .6); o.hy = 7 + abs(b) * 3; o.pitch = 9 - c * 6; o.nod = b * 7 - c * 12; o.tw = beat(t, 1.2) * 9 * (1 - c) + c * 26; o.lean = c * 6; o.L = mix([-24, 22 - l * 34, 44], [-6, -30, 46], c); o.R = mix([24, 22 - q * 34, 44], [64, -46, 24], c); if (u > 1.95 && u < 2.12) o.R[1] += 22;
+      o.eL = [-1, .5, -.2]; o.eR = [1, .5, -.2]; o.lf = [-24, 0, 0]; o.rf = [24, abs(b) * 5, 4]; o.ra = -abs(b) * 10; o.kL = [-.7, 0, 1]; o.kR = [.7, 0, 1]; return o;
+    },
+    guitar(t) {
+      const o = rest(), s = beat(t, .32), b = beat(t, .64), solo = key(loop(t, 5.1), [[2.4, 0], [2.8, 1], [4.6, 1], [5.1, 0]]); o.L = [-58 + solo * 12 + beat(t, 1.28) * 7, 2 - solo * 20, 26]; o.R = [16, 42 + s * 12, 36]; o.eL = [-.7, 1, -.2]; o.eR = [1, .1, -.6]; o.reach = 1.12; o.pitch = 6 - solo * 24; o.nod = b * 9 - solo * 12; o.lean = -4 - solo * 4; o.tw = -10; o.hy = 8 + abs(b) * 4 + solo * 8; o.hx = b * 3; o.tilt = b * 5; o.lf = [-27, 0, 0]; o.rf = [27, solo * 3, 6]; o.kL = [-.8, 0, 1]; o.kR = [.8, 0, 1]; o.open = solo * .5; return o;
+    },
+    // Hips go round and round while both arms make waves to one side, then to the other.
+    hula(t) {
+      const o = rest(), w = t / 1.1 * TAU, side = -cos(loop(t, 6.6) / 6.6 * TAU), s = max(-1, min(1, side * 3)), v = q => sin(t * 5.5 + q) * 9; o.hx = cos(w) * 10; o.hz = sin(w) * 7; o.hr = cos(w) * 8; o.ht = sin(w) * 12; o.hy = 6 + sin(w) * 2; o.lean = -cos(w) * 5; o.bend = -cos(w) * 9; o.turn = s * 26; o.tilt = s * 6; o.tw = s * 10;
+      o.reach = 1.12; o.R = mix([-14, 6 + v(1), 44], [76, 4 + v(0), 14], (s + 1) / 2); o.L = mix([-76, 4 + v(0), 14], [14, 6 + v(1), 44], (s + 1) / 2); o.eL = [-1, .7, 0]; o.eR = [1, .7, 0]; o.lf = [-15, 0, 0]; o.rf = [15, 0, 0]; o.kL = [-.5 + cos(w) * .5, 0, 1]; o.kR = [.5 + cos(w) * .5, 0, 1]; return o;
+    },
+    // Wings flap, the head pecks, the tail wiggles.
+    chicken(t) {
+      const o = rest(), u = loop(t, 3.2), wig = key(u, [[1.6, 0], [1.75, 1], [3, 1], [3.2, 0]]), f = sin(t * 15) * (1 - wig * .3), b = beat(t, .8); both(o, m => [m * 27, 2 + f * 4, 16]); o.eL = [-1, -.1 - f * .7, -.1]; o.eR = [1, -.1 - f * .7, -.1]; o.reach = .96; o.hy = 9 + abs(b) * 4 + wig * 9; o.pitch = 12 + wig * 8; o.nod = max(0, sin(t * 7.8)) * 15 * (1 - wig) - 8; o.hx = wig * sin(t * 17) * 8; o.ht = wig * sin(t * 17) * 16; o.kL = [-.9, 0, 1]; o.kR = [.9, 0, 1];
+      const l = max(0, b) * (1 - wig), r = max(0, -b) * (1 - wig); o.lf = [-19, l * 15, l * 8]; o.rf = [19, r * 15, r * 8]; o.la = l * -14; o.ra = r * 14; return o;
+    },
+    // Running on the spot: one knee comes up while the other foot slides back.
+    running(t) {
+      const o = rest(), P = .92, foot = q => { const v = loop(t / P + q, 1); return v < .5 ? { z: mix(16, -20, ease(v * 2)), h: 0 } : { z: mix(-20, 16, ease(v * 2 - 1)), h: sin((v - .5) * TAU) * 26 }; }, l = foot(0), r = foot(.5), s = sin(t / P * TAU), turn = loop(t, 7.36) < 3.68 ? 1 : -1; o.yaw = turn * 52; o.pitch = 11; o.hy = 7 - abs(s) * 4; o.lf = [-9, l.h, l.z]; o.rf = [9, r.h, r.z]; o.kL = [-.1, 0, 1]; o.kR = [.1, 0, 1]; o.lt = o.rt = 16; o.tw = s * 10; o.nod = 2;
+      o.L = [-32, 24 - s * 10, 22 + s * 26]; o.R = [32, 24 + s * 10, 22 - s * 26]; o.eL = [-.4, .6, -1]; o.eR = [.4, .6, -1]; return o;
+    },
+    // Front crawl on dry land, with a breath to the side.
+    swim(t) {
+      const o = rest(), w = t / 1.5 * TAU, arm = (m, q) => { const c = cos(w + q), s = sin(w + q); return [m * (34 + max(0, -s) * 16), -8 - s * 52, 22 + c * 40]; }, air = max(0, sin(t / 3 * TAU)) ** 3, k = beat(t, .5); o.yaw = 24; o.pitch = 26; o.nod = -14; o.L = arm(-1, 0); o.R = arm(1, PI); o.eL = [-1, -.3, -.4]; o.eR = [1, -.3, -.4]; o.reach = 1.2; o.tw = sin(w) * 20; o.turn = air * 46; o.tilt = air * 10; o.open = air * .7; o.hx = sin(w) * 4; o.hy = 7; o.bend = sin(w) * 4; o.lf = [-18, max(0, k) * 7, 0]; o.rf = [18, max(0, -k) * 7, 0]; return o;
+    },
+    // Shows off the muscles: both arms up, fists on the hips, then one side at a time.
+    flex(t) {
+      const o = rest(), k = l => key(loop(t, 6), l.map((v, i) => [i * 1.5, v]).concat([[6, l[0]]]), .34), pump = max(0, sin(t * 8.4)) * 3, up = m => [m * 50, -34 + pump, 14], hip = m => [m * 34, 44, 14], fwd = m => [m * 10, 22, 42]; o.L = k([up(-1), hip(-1), up(-1), fwd(-1)]); o.R = k([up(1), hip(1), fwd(1), up(1)]); o.eL = k([[-1, .3, 0], [-1, -.2, 0], [-1, .3, 0], [-1, .2, 0]]); o.eR = k([[1, .3, 0], [1, -.2, 0], [1, .2, 0], [1, .3, 0]]); o.reach = 1.12;
+      o.turn = k([0, 0, -30, 30]); o.tw = k([0, 0, 16, -16]); o.pitch = -5; o.hy = k([3, 1, 6, 6]) - pump * .4; o.lean = k([0, 0, 6, -6]); o.nod = k([-4, -8, 4, 4]); o.lf = [-25, 0, 0]; o.rf = [25, 0, 0]; o.kL = [-.7, 0, 1]; o.kR = [.7, 0, 1]; return o;
+    },
+    // Deep down on one leg, kicking out the other.
+    kicks(t) {
+      const o = rest(), P = .56, m = Math.floor(t / P) % 2 ? 1 : -1, k = sin(loop(t, P) / P * PI); o.hy = 28 - (1 - k) * 5; o.y = -(1 - k) * 5; o.pitch = -4; o.lf = m < 0 ? [-18 - k * 32, k * 17, k * 30] : [-15 + k * 9, 0, 0]; o.rf = m > 0 ? [18 + k * 32, k * 17, k * 30] : [15 - k * 9, 0, 0]; o.la = m < 0 ? k * 34 : 0; o.ra = m > 0 ? -k * 34 : 0; o.kL = [-1, 0, .7]; o.kR = [1, 0, .7]; o.lean = -m * k * 5; o.hx = -m * k * 5;
+      o.L = [13, 12, 36]; o.R = [-13, 16, 40]; o.eL = [-1, .1, .1]; o.eR = [1, .1, .1]; o.nod = -4; o.tilt = m * k * 4; return o;
+    },
+    cartwheel(t) {
+      const o = rest(), u = loop(t, 2.7), m = loop(t, 5.4) < 2.7 ? 1 : -1, r = key(u, [[.5, 0], [1.75, 1]]), up = key(u, [[.05, 0], [.4, 1], [1.8, 1], [2.3, 0]]), w = sin(min(1, r) * PI); o.k = .82; o.pv = 166; o.y = 19; o.roll = m * 360 * r; o.x = m * (-24 + 48 * r) * up; o.reach = 1 + .5 * up; both(o, q => mix([q * 49, 50, 2], [q * 40, -88, 4], up)); o.eL = [-1, .3, 0]; o.eR = [1, .3, 0]; o.lf = [-18 - w * 30, w * 8, 0]; o.rf = [18 + w * 30, w * 8, 0]; o.la = w * 26; o.ra = -w * 26; o.sh = 1 + w * .3; o.lean = -m * (up - w) * 6; o.kL = [-1, 0, .4]; o.kR = [1, 0, .4]; return o;
+    },
+    // Up on the hands, a few steps like that, and down again.
+    handstand(t) {
+      const o = rest(), u = loop(t, 5), up = key(u, [[.3, 0], [1, 1], [4, 1], [4.6, 0]]), on = key(u, [[.8, 0], [1.2, 1], [3.8, 1], [4.1, 0]]), s = sin(u * 5.2) * on, low = key(u, [[0, 0], [.25, 14], [.6, 0], [4.4, 0], [4.7, 12], [5, 0]]), c = beat(t, 1.8) * on; o.roll = 180 * up; o.pv = 162; o.k = 1 - .18 * sin(up * PI) - .06 * up; o.y = 5 * up; o.reach = 1 + .5 * up; both(o, m => mix([m * 49, 50, 2], [m * 32, -92 + max(0, m * s) * 13, 4], up)); o.eL = [-1, .2, 0]; o.eR = [1, .2, 0]; o.x = s * 5; o.bend = s * 6; o.nod = -18 * up; o.hy = low; o.pitch = low;
+      o.lf = [-16 - max(0, c) * 24, max(0, -c) * 26, max(0, -c) * 8]; o.rf = [16 + max(0, -c) * 24, max(0, c) * 26, max(0, c) * 8]; o.la = 30 * on; o.ra = -30 * on; o.sh = 1.1; return o;
+    },
+    // Legs crossed, eyes closed, a little above the ground.
+    float(t) {
+      const o = rest(), b = beat(t, 3.4), a = ease(min(1, t / 1.2)); o.y = -a * (24 + b * 7); o.sh = 1 - a * (.3 + b * .05); o.hy = 1 + a * 9; o.lf = mix([-18, 0, 0], [13, 30, 25], a); o.rf = mix([18, 0, 0], [-13, 27, 31], a); o.kL = [-1, .2, .5]; o.kR = [1, .2, .5]; o.la = a * 20; o.ra = a * -20; o.L = mix([-49, 50, 2], [-45, 40 + b, 26], a); o.R = mix([49, 50, 2], [45, 40 + b, 26], a); o.eL = [-1, .3, -.2]; o.eR = [1, .3, -.2]; o.shut = key(t, [[.5, 0], [1, 1]]); o.nod = 3 + b * 2; o.tilt = beat(t, 6.8) * 2; return o;
+    },
+    // Up on one toe, two turns with the arms in a ring, then a leg stretched out behind.
+    ballet(t) {
+      const o = rest(), u = loop(t, 5.2), g = key(u, [[.5, 0], [2.4, 1]]), up = key(u, [[.2, 0], [.6, 1], [2.3, 1], [2.7, 0]]), a = key(u, [[2.7, 0], [3.3, 1], [4.5, 1], [5.1, 0]]); o.yaw = 720 * g; o.y = -up * 6; o.hy = key(u, [[0, 1], [.25, 9], [.6, 0], [2.4, 0], [2.7, 7], [3.2, 0]]); both(o, m => mix([m * 49, 50, 2], [m * 25, -76, 14], up)); o.reach = 1 + up * .35 + a * .2; o.eL = [-1, .3, .3]; o.eR = [1, .3, .3]; o.rf = mix(mix([18, 0, 0], [3, 33, 9], up), [62, 46, -8], a); o.lf = mix(mix([-18, 0, 0], [-1, 0, 0], up), [-4, 0, 0], a); o.kR = [1, 0, .4]; o.la = -18 * up; o.ra = 30 * up - 40 * a;
+      o.lean = -a * 21; o.hx = -a * 3; o.L = mix(o.L, [-80, -34, 12], a); o.R = mix(o.R, [66, 0, -4], a); o.tilt = a * 10; return o;
+    },
   };
   const typing = t => t > 2.5 && t < 9.2 && !(t > 5.4 && t < 6.5);
   // Small things to do in between: petting, and what a character does when nothing has happened for a while. [seconds, pose]
   const EXTRA = {
     pet: [2.1, t => {
       const o = rest(), w = key(t, [[0, 0], [.4, 1], [1.7, 1], [2.1, 0]]), rub = sin(max(0, t - .4) * 9.5) * key(t, [[.4, 0], [.6, 1], [1.5, 1], [1.7, 0]]); o.home = w; o.goal = w; o.rub = rub * 9; o.low = w; o.yaw = 0; o.nod = 6 * w; o.reach = 1 + .3 * w; o.eR = [1, -.2, .3]; o.eL = [-1, -.2, .3]; o.turn = 0; o.wob = rub * 2; return o;
+    }],
+    // Seen from behind: down on the knees, a look over the shoulder and quick pats, bouncing along.
+    petBack: [2.5, t => {
+      const o = rest(), w = key(t, [[0, 0], [.42, 1], [2, 1], [2.5, 0]]), p = max(0, sin((t - .42) / .3 * PI)) * (t > .42 && t < 1.9 ? 1 : 0); o.goal = w; o.low = w; o.dab = -p * 15; o.hy = w * (9 - p * 3); o.nod = 4 * w; o.wob = p * 4; o.reach = 1 + .36 * w; o.eR = [1, -.4, .1]; o.eL = [-1, -.4, .1]; o.hx = beat(t, .3) * w * 1.6; o.ht = beat(t, .6) * w * 9; o.look = w; return o;
     }],
     yawn: [5.4, t => {
       const o = rest(), w = key(t, [[.3, 0], [1.5, 1], [3.7, 1], [4.7, 0]]), y = key(t, [[.5, 0], [1.4, 1], [2.9, 1], [3.6, 0]]), s = key(t, [[1.4, 0], [2.1, 1], [2.8, -1], [3.5, 0]]); o.open = y; o.shut = key(t, [[.4, 0], [1, 1], [3.4, 1], [3.8, 0], [4.2, 0], [4.3, 1], [4.4, 0]]);
@@ -142,12 +213,23 @@ const Rig = (() => {
       both(o, m => mix([m * 49, 50, 0], [m * (56 + 8 * sin(spin + m)), -16 + 26 * cos(spin + m * .8), 22 + 10 * sin(spin * .8 + m)], wave)); o.eL = [-1, .5, -.2]; o.eR = [1, .5, -.2]; o.reach = 1 + .18 * wave;
       const up = (a, b) => t > a && t < b ? sin((t - a) / (b - a) * PI) : 0, l1 = up(.04, .3), r1 = up(.26, .54), l2 = up(.5, .72), r2 = up(1.2, 1.45), l3 = up(1.42, 1.7); o.lf = [-18 - back * 8, (l1 * 24 + l2 * 12 + l3 * 11), l1 * 22 + l3 * 12]; o.rf = [18 + back * 8, r1 * 20 + r2 * 11, r1 * 16 + r2 * 12]; o.la = -l1 * 16; o.ra = r1 * 14; o.open = key(t, [[0, 0], [.1, .55], [.6, .45], [1, 0]]); return o;
     }],
+    // Pushed from behind: lurches away on one leg with the arms flung back, catches itself, and looks around to see who that was.
+    trip: [3.1, t => {
+      const o = rest(), go = key(t, [[0, 0], [.2, .6], [.62, 1], [2.3, 1], [2.9, 0]]), fall = key(t, [[0, 0], [.18, 1], [.5, .85], [.85, -.12], [1.1, 0]]), fling = key(t, [[0, 0], [.14, 1], [.55, .9], [1, 0]]), see = key(t, [[1, 0], [1.4, 1], [2.1, 1], [2.5, 0]]), hop = (a, b) => t > a && t < b ? sin((t - a) / (b - a) * PI) : 0, h1 = hop(.08, .34), h2 = hop(.36, .62), h3 = hop(.64, .86);
+      o.pv = 276; o.k = 1 - go * .15; o.y = -go * 12 - (h1 + h2) * 5; o.sh = 1 - go * .15; o.pitch = fall * 36; o.curl = fall * 12; o.nod = -fall * 18; o.hy = 2 + fall * 7; o.lean = sin(t * 12) * fall * 7; o.tilt = -sin(t * 12) * fall * 8; both(o, m => mix([m * 49, 50, 0], [m * 66, -4 + 12 * sin(t * 15 + m), -34], fling)); o.eL = [-1, .2, .5]; o.eR = [1, .2, .5]; o.reach = 1 + .2 * fling;
+      o.lf = [-18, h1 * 12 + h3 * 16, -h1 * 10 + h3 * 8]; o.rf = [18, fling * 27 + h2 * 6, -fling * 24]; o.la = -h1 * 20; o.ra = fling * 26; o.kL = [-.3, 0, 1]; o.kR = [.3, 0, 1]; o.tw = see * 42; o.turn = see * 74; o.ht = see * 16; o.R = mix(o.R, [34, 44, 12], see); o.eR = mix(o.eR, [1, -.2, -.3], see); return o;
+    }],
+    // Turned around while still stumbling: spins far too fast and sways with swirling eyes until the stars are gone.
+    dizzy: [5, t => {
+      const o = rest(), s = key(t, [[1.1, 0], [1.6, 1], [3.6, .8], [4.8, 0]]), w = t * 4.1, spin = min(1, t / 1.7), out = key(t, [[0, 0], [.25, 1], [1.2, 1], [1.8, 0]]); o.yaw = 1080 * (1 - (1 - spin) ** 2.2); o.dizzy = key(t, [[.7, 0], [1.2, 1], [4.2, 1], [4.7, 0]]); o.hx = sin(w) * 11 * s; o.hz = cos(w) * 7 * s; o.lean = sin(w + .5) * 11 * s; o.bend = -sin(w) * 9 * s; o.pitch = cos(w) * 8 * s; o.tilt = sin(w + 1.1) * 15 * s; o.nod = cos(w + 1) * 9 * s; o.hy = 3 + s * 6 + out * 3; o.roll = sin(w * .5) * 3 * s; o.open = s * .3;
+      both(o, m => mix(mix([m * 49, 50, 2], [m * 78, 4, 0], out), [m * (52 + 9 * sin(w + m)), 26 + 13 * cos(w + m), 16], s)); o.reach = 1.06; o.eL = [-1, .4, 0]; o.eR = [1, .4, 0]; const a = max(0, sin(w)) * s, b = max(0, -sin(w)) * s; o.lf = [-18 + a * 13, a * 10 + out * max(0, sin(t * 16)) * 7, a * 9]; o.rf = [18 - b * 13, b * 10 + out * max(0, -sin(t * 16)) * 7, b * 9]; return o;
+    }],
   }, BORED = ['yawn', 'look', 'phone'];
   // Sounds that go with them: [seconds, sound]. Every time the thumb comes down on the phone there is a click.
-  const CUES = { stumble: [[0, 'stumble']], phone: [[.7, 'pocket'], [9.25, 'sent'], [10.45, 'pocket']] }; for (let t = PI / 2 / 17; t < 9.3; t += TAU / 17) if (typing(t)) CUES.phone.push([t, 'key']);
+  const CUES = { stumble: [[0, 'stumble']], trip: [[0, 'stumble'], [.4, 'pop']], petBack: [[0, 'pat']], dizzy: [[.9, 'dizzy']], phone: [[.7, 'pocket'], [9.25, 'sent'], [10.45, 'pocket']] }; for (let t = PI / 2 / 17; t < 9.3; t += TAU / 17) if (typing(t)) CUES.phone.push([t, 'key']);
   // Between two poses: 0 is the first, 1 the second.
   const blend = (a, b, u) => { const o = { ...b }; for (const k in a) o[k] = k in b ? mix(a[k], b[k], u) : a[k]; return o; };
-  const POSTER = { idle: 0, cheer: .55, wave: .15, clap: .16, twist: .21, disco: .2, moonwalk: .6, stomp: 1, robot: .3, flip: 1, headspin: 1.6, spin: 2.7, dab: .8, floss: .3, worm: .9 }; // the moment shown when motion is off
+  const POSTER = { idle: 0, cheer: .55, wave: .15, clap: .16, twist: .21, disco: .2, moonwalk: .6, stomp: 1, robot: .3, flip: 1, headspin: 1.6, spin: 2.7, dab: .8, floss: .3, worm: .9, bow: 1.2, salute: 1, jacks: .48, drums: 2, guitar: 3.4, hula: .8, chicken: .3, running: .3, swim: .5, flex: .6, kicks: .28, cartwheel: .95, handstand: 2, float: 2, ballet: 3.8 }; // the moment shown when motion is off
 
   /* ---------- Drawing ---------- */
   // The back of a hat: the same hat without the faces, badges and signs on its front, and closed where a face looks out.
@@ -184,18 +266,20 @@ const Rig = (() => {
   function draw(a, o = {}) {
     const P = partsOf(a), { SK, dk, sh, ex, sleeve } = P, n = ++uid, pid = baseId(a.pants), ps = cut(pid).s, skirt = ps === 'skirt', robe = sh.s === 'robe', pants = drawPants(a.pants), shoe = drawShoes(a.shoes, 1), hairy = (P.hairBack || P.hairFront) && a.hair, long = sh.arm && !/Q60 158/.test(sh.arm), rear = hairy ? P.under(hairRear(a.hair, hairHex(a.hairC)), a.hair === 8) : '';
     const line = (y, c, w, y0 = 0) => `<path d="M0 ${y0}V${y}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-    const arm = k => g('a' + k, g('a' + k + '1s', line(UP, SK, 18)) + g('a' + k + '2s', line(LOW - 3, SK, 18)) + (sh.arm ? g('a' + k + '1c', line(long ? UP : 17, sleeve, 22)) + (long ? g('a' + k + '2c', line(LOW - 14, sleeve, 22)) : '') : '') + g('a' + k + 'h', `<path data-j="a${k}f" d="M0 0V20" stroke="${SK}" stroke-width="8" stroke-linecap="round"/><circle cy="1" r="10" fill="${SK}"/><ellipse cx="${k === 'L' ? 8 : -8}" cy="-3" rx="4.500" ry="6.500" fill="${SK}"/>`));
+    // The parts of a limb in three layers, dark edge, color and light streak, so that both halves melt together at the joint.
+    const limbs = (n, parts, c, w) => [[shade(c.slice(1), -.2), w, ''], [c, w * .72, 'm'], [shade(c.slice(1), .2), w * .26, 'h']].map(([q, v, s]) => parts.map(([k, y]) => g(n + k + s, line(y, q, v))).join('')).join('');
+    const arm = k => g('a' + k, limbs('a' + k, [['1s', UP], ['2s', LOW - 3]], SK, 18) + (sh.arm ? limbs('a' + k, long ? [['1c', UP], ['2c', LOW - 14]] : [['1c', 17]], sleeve, 22) : '') + g('a' + k + 'h', `<path data-j="a${k}f" d="M0 0V20" stroke="${SK}" stroke-width="8" stroke-linecap="round"/><circle cy="1" r="10" fill="${SK}"/><ellipse cx="${k === 'L' ? 8 : -8}" cy="-3" rx="4.500" ry="6.500" fill="${SK}"/>`));
     const clip = (id, d, m) => `<clipPath id="${id}"><path d="${d}"${m > 0 ? ' transform="translate(200) scale(-1 1)"' : ''}/></clipPath>`;
-    const leg = (k, m) => { const X = m < 0 ? -81 : -119, piece = (nm, d, y) => clip(nm + k + n, d, m) + `<g clip-path="url(#${nm}${k}${n})" transform="translate(${X} ${y})">${pants}</g>`; return g('l' + k, g('l' + k + '1s', line(LEG, SK, 20)) + g('l' + k + '2s', line(LEG - 2, SK, 20)) + g('l' + k + 'o', shoe) + (skirt ? '' : (ps === 'shorts' ? '' : g('l' + k + 'k', `<circle r="14.500" fill="#${cut(pid).a}"/>`)) + g('l' + k + '1p', piece('t', 'M30 199H100V238.500H30ZM61 238A20 20 0 1 1 101 238 20 20 0 1 1 61 238Z', -HIP)) + (ps === 'shorts' ? '' : g('l' + k + '2p', piece('u', 'M30 238H100V290H30ZM61 239A20 20 0 1 1 101 239 20 20 0 1 1 61 239Z', -HIP - 32))))); };
+    const leg = (k, m) => { const X = m < 0 ? -81 : -119, piece = (nm, d, y) => clip(nm + k + n, d, m) + `<g clip-path="url(#${nm}${k}${n})" transform="translate(${X} ${y})">${pants}</g>`; return g('l' + k, limbs('l' + k, [['1s', LEG], ['2s', LEG - 2]], SK, 20) + g('l' + k + 'o', shoe) + (skirt ? '' : (ps === 'shorts' ? '' : g('l' + k + 'k', `<circle r="14.500" fill="#${cut(pid).a}"/>`)) + g('l' + k + '1p', piece('t', 'M30 199H100V238.500H30ZM61 238A20 20 0 1 1 101 238 20 20 0 1 1 61 238Z', -HIP)) + (ps === 'shorts' ? '' : g('l' + k + '2p', piece('u', 'M30 238H100V290H30ZM61 239A20 20 0 1 1 101 239 20 20 0 1 1 61 239Z', -HIP - 32))))); };
     const hem = robe ? `<path data-j="rk" fill="${sh.fill}"/><path data-j="rh" fill="none" stroke="#${sh.b}" stroke-width="5"/><g data-j="belt"><rect x="-36" y="-20" width="72" height="11" fill="#${sh.b}"/></g><g data-j="ties"><path d="M-8-10-14 14M-3-10-2 16" stroke="#${sh.b}" stroke-width="6"/></g>` : '';
     const skirtIn = skirt ? `<defs>${(/<defs>(.*?)<\/defs>/s.exec(pants) || [])[1] || ''}</defs><path data-j="skt" fill="${(/<path d="M66 204H134L146 246Q100 258 54 246Z" fill="([^"]+)"/.exec(pants) || [])[1] || '#' + cut(pid).a}"/>${g('sd', pants.replace(/<path d="M66 204H134L146 246Q100 258 54 246Z"[^>]*>/, ''))}` : clip('pl' + n, 'M40 190H160V214L128 222 100 229 72 222 40 214Z') + `<g data-j="pp"><g clip-path="url(#pl${n})" transform="translate(-100 -206)">${pants}</g></g>`;
     const front = (robe ? sh.deco.replace(/<path d="M65 196H135L141 246[^>]*>/, '').replace(/<path d="M60 243[^>]*>/, '').replace(/<rect x="64.500" y="186"[^>]*>/, '').replace(/<path d="M92 196 86 220[^>]*>/, '') : sh.deco) + (P.bib ? drawPants(a.pants, 1) : '');
     const bibBack = P.bib ? (() => { const c = '#' + cut(pid).a, d = shade(cut(pid).a, -.18); return `<path d="M82 138 118 190M118 138 82 190" stroke="${d}" stroke-width="7"/><path d="M76 188H124V208H76Z" fill="${c}"/>`; })() : '';
     const seat = skirt || robe ? '' : g('seat', `<path d="M-26 8H-8V19Q-17 25-26 19ZM8 8H26V19Q17 25 8 19Z" fill="#000" opacity=".16"/>`);
     const ear = k => g('e' + k, `<circle r="10" fill="${SK}"/><circle r="5" fill="${dk}" data-j="i${k}"/>`), noEar = P.brim > 900 && a.hat || hairy && [4, 8, 9, 10].includes(a.hair);
-    const hood = P.hat && P.brim > 900, head = g('sk', `<rect x="51" y="40" width="98" height="94" rx="44" fill="${SK}"/>`) + (noEar ? '' : ear('L') + ear('R')) + g('fc', P.face) + g('hf', P.hairFront) + `<clipPath id="hr${n}"><path data-j="cr"/></clipPath>` + (rear ? `<g data-j="hr" clip-path="url(#hr${n})">${rear}</g>` : '') + (P.hat ? g('ht', P.hat) + g('hk', g('hq', hatBack(a.hat, P.hat, P.brim)), hood ? ` clip-path="url(#hr${n})"` : '') : '');
+    const hood = P.hat && P.brim > 900, head = g('sk', `<rect x="51" y="40" width="98" height="94" rx="44" fill="${SK}"/>`) + (noEar ? '' : ear('L') + ear('R')) + g('fc', P.face + g('dz', [79, 121].map((x, i) => `<g transform="translate(${x} 92)"><circle r="14" fill="#fff" stroke="#3a3a52" stroke-width="2"/>${g('d' + i, '<path d="M0 0Q3-4 6 0T0 7-8 0 0-10 11 0" fill="none" stroke="#5a4fb0" stroke-width="3" stroke-linecap="round"/>')}</g>`).join(''), ' style="display:none"')) + g('hf', P.hairFront) + `<clipPath id="hr${n}"><path data-j="cr"/></clipPath>` + (rear ? `<g data-j="hr" clip-path="url(#hr${n})">${rear}</g>` : '') + (P.hat ? g('ht', P.hat) + g('hk', g('hq', hatBack(a.hat, P.hat, P.brim)), hood ? ` clip-path="url(#hr${n})"` : '') : '');
     const name = (/\bem-(\w+)/.exec(o.cls) || [])[1] || 'idle';
-    return `<svg class="av rig ${o.cls || ''}" data-em="${EM[name] ? name : 'cheer'}" data-hair="${a.hair}"${hood ? ' data-hood="1"' : ''} viewBox="0 -30 200 320" style="--skin:${SK};--nose:${dk}" aria-hidden="true"><ellipse data-j="shadow" cx="100" cy="281" rx="52" ry="7" fill="#000" opacity=".12"/><defs>${sh.defs}</defs>${g('all', g('bl', ex.back) + g('h0', g('hb', P.hairBack)) + arm('L') + arm('R') + leg('L', -1) + leg('R', 1) + g('pel', skirtIn + hem + seat) + g('tor', `<rect x="-12" y="-30" width="24" height="24" rx="8" fill="${dk}"/><path data-j="body" fill="${sh.fill}"/>${robe ? '' : '<path data-j="hem" fill="#000" opacity=".12"/>'}${g('df', front)}${g('db', shirtBack(sh) + bibBack)}`) + g('hd', head) + g('nk', ex.front) + g('ph', `<g data-j="phb"><rect x="-11" y="-19" width="22" height="38" rx="5" fill="#23304a"/><rect x="-9" y="-17" width="18" height="34" rx="3.500" fill="#3d4d73"/><rect x="-7" y="-15" width="9" height="9" rx="3" fill="#23304a"/><circle cx="-2.500" cy="-10.500" r="2.300" fill="#8fd0ff"/></g><g data-j="phf"><rect x="-11" y="-19" width="22" height="38" rx="5" fill="#23304a"/><rect x="-9" y="-16" width="18" height="32" rx="2.500" fill="#bfe9ff"/><path d="M-6-10H4M-2-4H6M-6 2H3M-6 10H6" stroke="#1c7fe0" stroke-width="3" stroke-linecap="round"/></g>`))}${P.pet ? `<g class="mypet">${P.pet}</g>` : ''}</svg>`;
+    return Depth.on(`<svg class="av rig ${o.cls || ''}" data-em="${EM[name] ? name : 'cheer'}" data-hair="${a.hair}"${hood ? ' data-hood="1"' : ''} viewBox="0 -30 200 320" style="--skin:${SK};--nose:${dk}" aria-hidden="true"><ellipse data-j="shadow" cx="100" cy="281" rx="52" ry="7" fill="#000" opacity=".12"/><defs>${sh.defs}</defs>${g('all', g('bl', ex.back) + g('h0', g('hb', P.hairBack)) + arm('L') + arm('R') + leg('L', -1) + leg('R', 1) + g('pel', skirtIn + hem + seat) + g('tor', `<rect x="-12" y="-30" width="24" height="24" rx="8" fill="${dk}"/><path data-j="body" data-flat="" fill="${sh.fill}"/>${robe ? '' : '<path data-j="hem" fill="#000" opacity=".12"/>'}${g('df', front)}${g('db', shirtBack(sh) + bibBack)}<path data-j="bv" fill="url(#d-body)"/>`) + g('hd', head) + g('nk', ex.front) + g('sr', [0, 1, 2, 3].map(i => g('s' + i, `<path d="${EMBLEM.star}" fill="#ffd23f" stroke="#c98a12" stroke-width="1.500"/>`)).join(''), ' style="display:none"') + g('ph', `<g data-j="phb"><rect x="-11" y="-19" width="22" height="38" rx="5" fill="#23304a"/><rect x="-9" y="-17" width="18" height="34" rx="3.500" fill="#3d4d73"/><rect x="-7" y="-15" width="9" height="9" rx="3" fill="#23304a"/><circle cx="-2.500" cy="-10.500" r="2.300" fill="#8fd0ff"/></g><g data-j="phf"><rect x="-11" y="-19" width="22" height="38" rx="5" fill="#23304a"/><rect x="-9" y="-16" width="18" height="32" rx="2.500" fill="#bfe9ff"/><path d="M-6-10H4M-2-4H6M-6 2H3M-6 10H6" stroke="#1c7fe0" stroke-width="3" stroke-linecap="round"/></g>`))}${P.pet ? `<g class="mypet">${P.pet}</g>` : ''}</svg>`);
   }
 
   /* ---------- Placing the joints ---------- */
@@ -220,7 +304,7 @@ const Rig = (() => {
     // chest: the outline follows the curve of the spine
     const rad = aC * DEG, rc = cos(rad), rn = sin(rad), wT = wide(yC, .68), wP = wide(yP, .66), local = v => { const x = v[0] - k2[0], y = v[1] - k2[1]; return f(x * rc + y * rn) + ' ' + f(-x * rn + y * rc); };
     const skin = (x, y) => { const u = (HIP - y) / 56, a = 2 * (u - .5) * (u - 1), b = -4 * u * (u - 1), c = 2 * u * (u - .5), da = 4 * u - 3, db = 4 - 8 * u, dc = 4 * u - 1, q = [0, 1].map(i => a * h2[i] + b * m2[i] + c * k2[i]); let tx = da * h2[0] + db * m2[0] + dc * k2[0], ty = da * h2[1] + db * m2[1] + dc * k2[1]; const l = hypot(tx, ty); if (l < 8) { tx = rn; ty = -rc; } else { tx /= l; ty /= l; } const w = (x - 100) * (wP + (wT - wP) * max(0, min(1, u))); return local([q[0] - ty * w, q[1] + tx * w]); }, path = d => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => skin(+x, +y));
-    tr('tor', `translate(${f(k2[0])} ${f(k2[1])}) rotate(${f(aC)})`); set('body', 'd', path('M66 152Q66 135 84 134L116 134Q134 135 134 152L135 180 136 210Q100 220 64 210L65 180Z')); if (B.hem) set('hem', 'd', path('M64 204 64 210Q100 220 136 210L135.7 204Q100 214 64 204Z'));
+    tr('tor', `translate(${f(k2[0])} ${f(k2[1])}) rotate(${f(aC)})`); const coat = path('M66 152Q66 135 84 134L116 134Q134 135 134 152L135 180 136 210Q100 220 64 210L65 180Z'); set('body', 'd', coat); set('bv', 'd', coat); if (B.hem) set('hem', 'd', path('M64 204 64 210Q100 220 136 210L135.7 204Q100 214 64 204Z'));
     const facing = cC >= 0, dx = 16 * qC, ds = max(.12, wT - .44 * abs(qC)); show('df', facing); show('db', !facing); tr('df', `translate(${f(dx)} 0) scale(${f(ds)} ${f(sC)}) translate(-100 ${-CHEST})`); tr('db', `translate(${f(-dx)} 0) scale(${f(ds)} ${f(sC)}) translate(-100 ${-CHEST})`);
     tr('nk', `translate(${f(k2[0] + dx)} ${f(k2[1])}) rotate(${f(aC)}) scale(${f((facing ? 1 : -1) * ds)} ${f(sC)}) translate(-100 ${-CHEST})`); tr('bl', `translate(${f(k2[0] - 20 * qC)} ${f(k2[1])}) rotate(${f(aC)}) scale(${f((facing ? 1 : -1) * (.36 + .64 * abs(cC)))} ${f(max(.7, sC))}) translate(-100 ${-CHEST})`);
     // head: the face slides around it, hair and hat show their other side
@@ -234,7 +318,7 @@ const Rig = (() => {
     // legs
     const legs = {}; for (const [k, m] of [['L', -1], ['R', 1]]) {
       const F = p[k === 'L' ? 'lf' : 'rf'], a = add(H, rh, m * 19), [j, e] = limb(a, [F[0] + m, 270.5 - F[1], F[2]], LEG, LEG, p['k' + k]), a2 = out(a), j2 = out(j), e2 = out(e), bone = (s, t, l) => `translate(${f(s[0])} ${f(s[1])}) rotate(${f(ang(s, t) + 180)}) scale(1 ${f(max(.12, len(s, t) / l))})`, t1 = bone(a2, j2, LEG), t2 = bone(j2, e2, LEG);
-      tr('l' + k + '1s', t1); tr('l' + k + '2s', t2); tr('l' + k + '1p', t1); tr('l' + k + '2p', t2); tr('l' + k + 'k', `translate(${f(j2[0])} ${f(j2[1])})`); const turn = sin(yaw + m * p[k === 'L' ? 'lt' : 'rt'] * DEG) / .906, tw = min(1, max(.5, abs(turn))) * (turn < 0 ? -1 : 1); tr('l' + k + 'o', `translate(${f(e2[0] + (tw > 0 ? 4 : -4))} ${f(e2[1] + 3.5)}) rotate(${f(p[k === 'L' ? 'la' : 'ra'])}) scale(${f(tw)} 1)`); legs[k] = { a: a2, j: j2, e: e2 };
+      for (const q of ['', 'm', 'h']) { tr('l' + k + '1s' + q, t1); tr('l' + k + '2s' + q, t2); } tr('l' + k + '1p', t1); tr('l' + k + '2p', t2); tr('l' + k + 'k', `translate(${f(j2[0])} ${f(j2[1])})`); const turn = sin(yaw + m * p[k === 'L' ? 'lt' : 'rt'] * DEG) / .906, tw = min(1, max(.5, abs(turn))) * (turn < 0 ? -1 : 1); tr('l' + k + 'o', `translate(${f(e2[0] + (tw > 0 ? 4 : -4))} ${f(e2[1] + 3.5)}) rotate(${f(p[k === 'L' ? 'la' : 'ra'])}) scale(${f(tw)} 1)`); legs[k] = { a: a2, j: j2, e: e2 };
     }
     // hips, and a skirt that follows the knees
     const aP = p.hr * cos(yaw) + (abs(p.roll) === 90 || p.p1 != null ? ang(h2, m2) : ang(h2, m2) * .35), ph = aP * DEG; tr('pel', `translate(${f(h2[0])} ${f(h2[1])}) rotate(${f(aP)})`); const near = v => { const x = v[0] - h2[0], y = v[1] - h2[1]; return [x * cos(ph) + y * sin(ph), -x * sin(ph) + y * cos(ph)]; };
@@ -246,18 +330,20 @@ const Rig = (() => {
       if (B.rk) { const [a, b, d] = hemOf(-10, 35, 41, 1); set('rk', 'd', d); set('rh', 'd', `M${f(a[0] + 1)} ${f(a[1] - 3)}Q${f((a[0] + b[0]) / 2)} ${f((a[1] + b[1]) / 2 + 6)} ${f(b[0] - 1)} ${f(b[1] - 3)}`); tr('belt', `scale(${f(wP)} 1)`); show('ties', cP > 0); tr('ties', `translate(${f(16 * sin(yP))} 0)`); }
     }
     // arms. The one next to a pet can reach for it, whichever way the character faces.
-    const pat = o => { const x = st.pet[0] - 100 + (o.rub || 0), z = 14; return [x * C - z * S, st.pet[1], x * S + z * C]; };
+    const pat = o => { const x = st.pet[0] - 100 + (o.rub || 0), z = 14; return [x * C - z * S, st.pet[1] + o.dab, x * S + z * C]; };
     const arms = {}, y0 = cos(p.tw * DEG), y1 = sin(p.tw * DEG), a0 = (p.lean + p.bend / 2) * DEG, chest = v => { const x = v[0] * y0 + v[2] * y1, z = v[2] * y0 - v[0] * y1; return [x * cos(a0) - v[1] * sin(a0), x * sin(a0) + v[1] * cos(a0), z]; };
     for (const [k, m] of [['L', -1], ['R', 1]]) {
       const a = add(K, rs, m * 28), [j, e] = limb(a, p.abs ? p[k] : p.goal && k === st.near ? mix(add(K, chest(p[k])), pat(p), p.goal) : add(K, chest(p[k])), UP * p.reach, LOW * p.reach, chest(p['e' + k])), a2 = out(a), j2 = out(j), e2 = out(e), bone = (s, t, l) => `translate(${f(s[0])} ${f(s[1])}) rotate(${f(ang(s, t) + 180)}) scale(1 ${f(max(.1, len(s, t) / l))})`, t1 = bone(a2, j2, UP), t2 = bone(j2, e2, LOW);
-      tr('a' + k + '1s', t1); tr('a' + k + '1c', t1); tr('a' + k + '2s', t2); tr('a' + k + '2c', t2); tr('a' + k + 'h', `translate(${f(e2[0])} ${f(e2[1])}) rotate(${f(ang(j2, e2) + 180)})`); show('a' + k + 'f', !!p['f' + k]); arms[k] = p.goal > .3 && k === st.near ? 50 : max(j2[2], e2[2]) - k2[2];
+      for (const q of ['', 'm', 'h']) { tr('a' + k + '1s' + q, t1); tr('a' + k + '1c' + q, t1); tr('a' + k + '2s' + q, t2); tr('a' + k + '2c' + q, t2); } tr('a' + k + 'h', `translate(${f(e2[0])} ${f(e2[1])}) rotate(${f(ang(j2, e2) + 180)})`); show('a' + k + 'f', !!p['f' + k]); arms[k] = p.goal > .3 && k === st.near ? 50 : max(j2[2], e2[2]) - k2[2];
     }
     const held = p.phone > .02, deep = held && out(add(K, chest(p.L)))[2] < k2[2] - 4; show('ph', held); if (held) { const h = out(add(K, chest(add(p.L, [11, -13, 6])))); tr('ph', `translate(${f(h[0])} ${f(h[1])}) rotate(${f(-6 * C)}) scale(${f(max(.2, abs(C)) * p.phone)} ${f(p.phone)})`); show('phb', C >= 0); show('phf', C < 0); }
+    const giddy = p.dizzy > .02; if (st.giddy !== giddy) { st.giddy = giddy; show('dz', giddy); show('sr', giddy); for (const e of st.el.querySelectorAll('.eyes')) e.style.opacity = giddy ? 0 : ''; }
+    if (giddy) { const T = performance.now() / 1000; tr('d0', `rotate(${f(T * 420 % 360)})`); tr('d1', `rotate(${f(-T * 420 % 360)})`); for (let i = 0; i < 4; i++) { const w = T * 4.6 + i * PI / 2, q = sin(w); tr('s' + i, `translate(${f(d2[0] + cos(w) * 58)} ${f(d2[1] - 50 + q * 13)}) scale(${f((.78 + q * .26) * p.dizzy)}) rotate(${f(w * 40 % 360)})`); } }
     face(st, p.shut, p.open);
     // what is in front of what
     const place = { L: '', R: '' }; for (const k of ['L', 'R']) place[k] = arms[k] > 40 ? 'z' : arms[k] > 9 ? 'm' : 'a'; const by = q => ['L', 'R'].filter(k => place[k] === q).sort((x, y) => arms[x] - arms[y]).map(k => 'a' + k), lz = legs.L.j[2] > legs.R.j[2] ? ['lR', 'lL'] : ['lL', 'lR'];
     if (p.prone && abs(C) > .5) order(st, 'all', C > 0 ? [...lz, 'pel', 'bl', 'h0', 'tor', 'aL', 'aR', 'hd', 'nk'] : ['nk', 'h0', 'aL', 'aR', 'hd', 'tor', 'bl', 'pel', ...lz]);
-    else order(st, 'all', [...(facing ? ['bl'] : ['nk']), ...(held && deep ? ['ph'] : []), 'h0', ...by('a'), ...lz, 'pel', 'tor', ...by('m'), ...(held && !deep ? ['ph'] : []), 'hd', ...(facing ? ['nk'] : []), ...by('z'), ...(facing ? [] : ['bl'])]);
+    else order(st, 'all', [...(facing ? ['bl'] : ['nk']), ...(held && deep ? ['ph'] : []), 'h0', ...by('a'), ...lz, 'pel', 'tor', ...by('m'), ...(held && !deep ? ['ph'] : []), 'hd', ...(facing ? ['nk'] : []), ...by('z'), ...(facing ? [] : ['bl']), ...(giddy ? ['sr'] : [])]);
     const tail = st.style === 6 && (qH < -.2 || !see), eF = k => (k === 'L' ? qH : -qH) > .3; order(st, 'h0', see && !tail ? ['hb'] : crown ? [] : ['fc']); order(st, 'hd', [...(see ? [] : crown ? ['fc'] : ['hf']), ...['L', 'R'].filter(k => !eF(k)).map(k => 'e' + k), 'sk', ...(see ? ['fc'] : tail ? [] : ['hb']), 'hr', ...(crown ? ['hf'] : []), ...(tail ? ['hb'] : []), ...['L', 'R'].filter(eF).map(k => 'e' + k), 'ht', 'hk']);
     // While it is petted, the pet stands right behind the hand.
     const over = p.goal > .3; if (over || st.over) { const pet = st.pal ||= st.el.querySelector('.mypet'), hand = B['a' + st.near]; if (over ? pet.nextSibling !== hand : st.over) over ? B.all.insertBefore(pet, hand) : st.el.append(pet); st.over = over; }
@@ -282,14 +368,14 @@ const Rig = (() => {
   function begin(st, k) { const now = performance.now(); st.from = (st.doing || st.from) && st.last ? { p: st.last, at: now } : null; st.doing = { k, at: now }; }
   // Bends down as far as the pet needs: only a little for a big one, and not at all for a bird on the shoulder.
   function crouch(st, p) {
-    const w = p.low, [x, y] = st.pet, m = x < 100 ? -1 : 1, low = max(0, min(1, (y - 178) / 50)), far = max(0, min(1, abs(x - 100) / 80)); p.hy += w * low * 25; p.lean += w * m * (4 + low * 13 * far); p.bend += w * m * low * 10; p.pitch += w * low * 10; p.tilt += w * m * 7 + p.wob; p.turn += w * m * 26; p.nod += w * low * 9; p.tw += w * m * 10; p.kL = [-.8, 0, 1]; p.kR = [.8, 0, 1];
+    const w = p.low, [x, y] = st.pet, m = (x < 100 ? -1 : 1) * (cos(st.turn * DEG) < 0 && !p.home ? -1 : 1), low = max(0, min(1, (y - 178) / 50)), far = max(0, min(1, abs(x - 100) / 80)); p.hy += w * low * 25; p.lean += w * m * (4 + low * 13 * far); p.bend += w * m * low * 10; p.pitch += w * low * 10; p.tilt += w * m * 7 + p.wob; p.turn += w * m * (p.look ? 62 : 26); p.nod += w * low * 9; p.tw += w * m * 10; p.kL = [-.8, 0, 1]; p.kR = [.8, 0, 1];
   }
   // Pets the animal that is with the character. Answers whether it can.
   function pat(el, box) {
-    if (!el.classList.contains('rig') || !animOn()) return false; const st = state(el); if (st.doing?.k === 'pet') return true; st.pet = [box.x + box.width / 2, box.y + min(12, box.height * .25)]; st.near = st.pet[0] < 100 ? 'L' : 'R'; begin(st, 'pet'); return true;
+    if (!el.classList.contains('rig') || !animOn()) return false; const st = state(el); if (/^pet/.test(st.doing?.k)) return true; const back = cos(st.turn * DEG) < 0; st.pet = [box.x + box.width / 2, box.y + min(12, box.height * .25)]; st.near = st.pet[0] < 100 !== back ? 'L' : 'R'; begin(st, back ? 'petBack' : 'pet'); return true;
   }
-  // Someone tapped the character: it stumbles back.
-  function stumble(el) { if (!animOn()) return; const st = state(el); if (st.doing?.k === 'stumble' && performance.now() - st.doing.at < 700) return; begin(st, 'stumble'); }
+  // Someone tapped the character: it stumbles back, or forwards when it is seen from behind.
+  function stumble(el) { if (!animOn()) return; const st = state(el); const now = performance.now(), k = cos(st.turn * DEG) < 0 ? 'trip' : 'stumble'; if (/^(stumble|trip)$/.test(st.doing?.k) && now - st.doing.at < 700) return; st.tapped = now; begin(st, k); }
   // After two minutes without a tap, a key or scrolling (moving the mouse does not count), characters start to yawn, look around or type on a phone, until something happens.
   const QUIET = 120000; let last = performance.now(), swaps = [];
   function wake() {
@@ -307,13 +393,8 @@ const Rig = (() => {
   function run(now) { going = 0; frame++; if (!live.length) return; for (const el of [...live]) { const r = el.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) put(el, now); } going = requestAnimationFrame(run); }
   // A character is posed the moment it lands on the page, before it is ever seen.
   new MutationObserver(() => { let fresh = false; for (const el of live) if (!known.has(el)) { fresh = true; put(el, performance.now(), true); } if (fresh && !going) going = requestAnimationFrame(run); }).observe(document.documentElement, { childList: true, subtree: true });
-  // Dragging sideways turns the character around, to see the back too. A tap on the round arrow does the same.
-  let grab = null; const TURN = '.hero,.edview,.try,.model';
-  addEventListener('pointerdown', e => { const box = e.target.closest?.(TURN), el = box && box.querySelector('.rig'); if (!el || e.target.closest('.mypet,.turner')) return; grab = { el, x: e.clientX, from: state(el).turn }; });
-  addEventListener('pointermove', e => { if (grab) state(grab.el).turn = grab.from + (e.clientX - grab.x) * 1.1; });
-  let dragged = 0; for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (grab && abs(e.clientX - grab.x) > 6) dragged = performance.now(); grab = null; });
-  addEventListener('click', e => { if (performance.now() - dragged < 80) { e.stopPropagation(); e.preventDefault(); } dragged = 0; }, true); // letting go beside a popup must not close it
-  function turn(el, by = 180) { const st = state(el), a = st.turn, t0 = performance.now(), go = now => { const u = animOn() ? min(1, (now - t0) / 600) : 1; st.turn = a + by * ease(u); if (u < 1 && el.isConnected) requestAnimationFrame(go); }; requestAnimationFrame(go); }
-  addEventListener('click', e => { const b = e.target.closest?.('.turner'), el = b && b.parentNode.querySelector('.rig'); if (el) { Sound.play('whoosh'); turn(el, 180 - state(el).turn % 180); } });
+  // Only the round arrow turns a character around. Right after a tap, while it is still finding its feet, that makes it dizzy.
+  function turn(el, by = 180) { const st = state(el), a = st.turn, t0 = performance.now(), go = now => { if (st.spin !== go) return; const u = animOn() ? min(1, (now - t0) / 600) : 1; st.turn = a + by * ease(u); if (u < 1 && el.isConnected) requestAnimationFrame(go); }; st.spin = go; requestAnimationFrame(go); }
+  addEventListener('click', e => { const b = e.target.closest?.('.turner'), el = b && b.parentNode.querySelector('.rig'); if (!el) return; const st = state(el); Sound.play('whoosh'); if (animOn() && performance.now() - (st.tapped || -1e9) < 3200) { st.tapped = 0; begin(st, 'dizzy'); } st.aim = (st.aim ?? st.turn) + 180; turn(el, st.aim - st.turn); });
   return { draw, EM, EXTRA, POSTER, state, apply, turn, put, pat, stumble, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
 })();

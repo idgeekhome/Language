@@ -144,6 +144,17 @@ const World = {
     if (key !== this.key) { this.key = key; $('#land').style.transform = `translate3d(${ox}px,${oy}px,0) scale(${z})`; if (this.mode === 'world') for (const e of this.tags ||= $$('#labels .clabel')) at(e, ...CONTS[e.dataset.cont].at); for (const e of $('#pins').children) at(e, +e.dataset.x, +e.dataset.y); }
     const h = this.hot; if (h) { const i = h.it, b = $('#hot'); at(b, i.x + i.pos[0] - i.w * .1, i.y + i.pos[1] - i.h * .1); b.style.width = i.w * 1.2 * z + 'px'; b.style.height = i.h * 1.2 * z + 'px'; const v = i.show ? '' : 'hidden'; if (b.style.visibility !== v) b.style.visibility = v; }
   },
+  // The wooden signs hang loose: when the map is moved they swing along with it, and come to rest again. Each one is a little lighter or heavier.
+  sway(ms) {
+    const c = this.cam, was = this.swayAt, s = this.swing ||= $$('body > .signbtn').map((e, i) => ({ e, k: [95, 125, 110, 140][i % 4], amp: [1, .86, 1.12, .95][i % 4], x: 0, y: 0, vx: 0, vy: 0 })); this.swayAt = c;
+    if (!ms || !was) { for (const b of s) if (b.x || b.y) { b.x = b.y = b.vx = b.vy = 0; b.e.style.translate = ''; } this.swayAt = ms ? c : null; return; }
+    const dt = Math.min(.034, ms / 1000), z = c.z, free = this.flying ? 0 : 1, speed = (a, b) => clamp((a - b) * z / dt * free, -1500, 1500), zoom = clamp(Math.log(z / was.z) / dt * free, -3, 3), px = speed(was.x, c.x) * .016, py = speed(was.y, c.y) * .012 + zoom * 4;
+    for (const b of s) {
+      if (!px && !py && !b.x && !b.y) continue; for (let i = 0; i < 2; i++) { const h = dt / 2; b.vx += ((px * b.amp - b.x) * b.k - b.vx * 5.5) * h; b.vy += ((py * b.amp - b.y) * b.k - b.vy * 6.5) * h; b.x += b.vx * h; b.y += b.vy * h; }
+      if (b.x !== (b.x = clamp(b.x, -17, 17))) b.vx = 0; if (b.y !== (b.y = clamp(b.y, -10, 10))) b.vy = 0;
+      if (!px && !py && Math.hypot(b.x, b.y) < .06 && Math.hypot(b.vx, b.vy) < 1) b.x = b.y = b.vx = b.vy = 0; b.e.style.translate = b.x || b.y ? `${b.x.toFixed(2)}px ${b.y.toFixed(2)}px` : '';
+    }
+  },
   // Puts the camera and the clouds down where they belong.
   jump(c) { cancelAnimationFrame(this.raf); this.flying = false; this.base = this.frame(); this.now = this.lay[this.sky || this.mode]; this.cam = { ...c }; this.key = ''; Paint.dirty = true; },
   // Flies to another view. The clouds part on the way, and gather again around the new place. The signs are pulled up until it is over.
@@ -231,6 +242,8 @@ const World = {
   events() {
     const m = $('#map'), at = new Map(); let d = null, gap = 0; const spread = () => { const [a, b] = [...at.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     const grab = (x, y, moved) => { d = { x, y, cx: this.cam.x, cy: this.cam.y, moved }; }, rides = i => i.mv === 'sail' || i.mv === 'fly';
+    // On the map of the whole world only landmarks that are big enough to aim at react. Plants do so next to the pins of a continent.
+    const sights = i => Wonders.has(i.art) && !Wonders.wild(i.art) && Math.max(i.w, i.h) * this.cam.z > 30, objects = i => Wonders.has(i.art) || !i.plant;
     m.addEventListener('pointerdown', e => { if (this.busy || !document.body.dataset.view) return; at.set(e.pointerId, { x: View.x(e), y: View.y(e) }); if (at.size === 2) { gap = spread(); if (d) d.moved = true; } else if (at.size === 1) grab(View.x(e), View.y(e), false); });
     addEventListener('pointermove', e => {
       if (!d || !at.has(e.pointerId)) return; at.set(e.pointerId, { x: View.x(e), y: View.y(e) });
@@ -240,7 +253,7 @@ const World = {
     });
     // With a mouse, the continent under it turns yellow on the world map.
     let spot = 0; const light = (k, hand) => { if (k !== Paint.lit) { Paint.lit = k; Paint.dirty = true; } const c = k || hand ? 'pointer' : ''; if (m.style.cursor !== c) m.style.cursor = c; };
-    const look = () => { spot = 0; const e = this.mouse, free = e && !this.busy && !(d && d.moved) && tabNow === 'map' && document.body.dataset.view && !Lesson.on; if (!free || !e.target.closest || !e.target.closest('#map')) return light(null); const x = View.x(e), y = View.y(e), lab = e.target.closest('.clabel'), ride = !lab && Paint.find(x, y, rides); light(this.mode !== 'world' || ride ? null : lab ? lab.dataset.cont : this.hit(x, y), ride); };
+    const look = () => { spot = 0; const e = this.mouse, free = e && !this.busy && !(d && d.moved) && tabNow === 'map' && document.body.dataset.view && !Lesson.on; if (!free || !e.target.closest || !e.target.closest('#map')) return light(null); const x = View.x(e), y = View.y(e), lab = e.target.closest('.clabel'), ride = !lab && (Paint.find(x, y, rides) || (this.mode === 'world' ? Paint.find(x, y, sights, .1) : !e.target.closest('.pin') && Paint.find(x, y, objects))); light(this.mode !== 'world' || ride ? null : lab ? lab.dataset.cont : this.hit(x, y), ride); };
     addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; this.mouse = e; spot ||= requestAnimationFrame(look); }); document.addEventListener('pointerleave', () => { this.mouse = null; light(null); }); this.dark = () => light(null);
     const end = e => { at.delete(e.pointerId); const rest = [...at.values()][0]; if (rest) grab(rest.x, rest.y, true); else setTimeout(() => { if (!at.size) d = null; }, 0); };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
@@ -251,8 +264,8 @@ const World = {
       if (hot) return this.hot && startChallenge(this.hot.it);
       if (pin) { const p = this.pins()[pin.dataset.pin]; return p && startPin(p); }
       const ride = !lab && Paint.find(x, y, rides); if (ride) return ride.hot ? startChallenge(ride) : this.turnRound(ride);
-      if (this.mode === 'world') { const k = lab ? lab.dataset.cont : this.hit(x, y); if (k) return pickLanguage(k); }
-      const it = Paint.find(x, y); if (it) return this.pet(it); this.ripple(x, y);
+      if (this.mode === 'world') { const w = !lab && Paint.find(x, y, sights, .1); if (w) return this.pet(w); const k = lab ? lab.dataset.cont : this.hit(x, y); if (k) return pickLanguage(k); }
+      const it = Paint.find(x, y, objects); if (it) return this.pet(it); this.ripple(x, y);
     });
   },
   // Shows the boat or plane that has a challenge right now, with a clock that counts down. It fades when time is up.
@@ -265,7 +278,8 @@ const World = {
   },
   // A boat or plane without a bonus level turns round and goes the other way.
   turnRound(it) { if (it.art === 'ufo') return this.friend(it); it.dir = -it.dir; it.poke = performance.now(); Sound.play('turn'); },
-  pet(it) { Sound.play('pop'); it.poke = performance.now(); Paint.dirty = true; S.st.pets++; save(); checkAch(); },
+  // Landmarks each have something of their own that happens: see js/wonders.js. Without animations they only make a sound.
+  pet(it) { if (animOn() && Wonders.has(it.art)) Wonders.go(it); else { Sound.play('pop'); it.poke = performance.now(); } Paint.dirty = true; S.st.pets++; save(); checkAch(); },
   ripple(x, y) { Sound.play('splash'); const r = document.createElement('i'); r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px'; $('#map').append(r); setTimeout(() => r.remove(), 900); },
   // Each time the world map is opened there is a 1 in 10 chance that one of the planes is a UFO. It is a plane again once the player leaves.
   arrive(luck = Math.random()) { this.leave(); if (!S || luck >= .1) return; const p = Paint.items.filter(i => i.mv === 'fly' && !i.hot); if (p.length) this.skin(pick(p), 'ufo'); },

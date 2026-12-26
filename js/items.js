@@ -117,7 +117,9 @@ function makeItem(p, r, slot) {
   }
 }
 // Victory emotes: the dance a character does after a level. Everyone starts with the first one; the wilder a dance, the harder it is to get.
-const PASS_EMOTES = { learner: 'wave', festive: 'clap', creepy: 'twist', toys: 'disco', space: 'moonwalk', dino: 'stomp', robots: 'robot', ninja: 'flip', neon: 'headspin' }, SHOP_EMOTES = { spin: 12, dab: 20, floss: 40, worm: 90 };
+const PASS_EMOTES = { learner: 'wave', festive: 'clap', creepy: 'twist', toys: 'disco', space: 'moonwalk', dino: 'stomp', robots: 'robot', ninja: 'flip', neon: 'headspin' }, // The shop has three groups that take turns: a few easy ones every day, better ones every week and the wildest every month.
+  SHOP_ROTA = { daily: { bow: 8, salute: 8, spin: 12, jacks: 12, drums: 14, guitar: 16, dab: 20 }, weekly: { hula: 26, chicken: 28, running: 32, swim: 34, floss: 40, flex: 42 }, monthly: { kicks: 60, cartwheel: 68, ballet: 74, handstand: 80, worm: 90, float: 110 } },
+  SHOP_EMOTES = Object.assign({}, ...Object.values(SHOP_ROTA));
 const EMOTE_NAMES = ['cheer', ...Object.values(PASS_EMOTES), ...Object.keys(SHOP_EMOTES)], emoteId = k => STARTER.emote[0].replace('cheer', k);
 const emoteCls = av => 'em-' + (av.emote ? cut(av.emote).s : 'cheer');
 for (const k in SHOP_EMOTES) RARE[emoteId(k)] = costRarity(SHOP_EMOTES[k]);
@@ -168,15 +170,17 @@ const GOLD = { cost: 1000, shapes: [['shirt', ['jacket', 'hoodie', 'armor', 'sui
 const goldStock = wk => GOLD.shapes.map(([k, l], i) => ({ id: `${k}:${l[(wk + i) % l.length]}:gold:f7c21f:${TINT.has(k) ? 'fff3c4' : k === 'extra' || k === 'glasses' ? '8a5200' : 'fff3c4'}`, cost: GOLD.cost }));
 // New colors of clothes the player already has, different every day.
 const COLORS = ['e02d3c', 'ff8a3c', 'ffcf3a', '8fd14a', '17906a', '29c4e8', '2f62d8', '7a4fe0', 'c46bf0', 'f06bb0', '5a3a24', '1c1c28', '8f9aad', 'f7f7fb'];
-function colorStock(day) {
+function colorStock(hour) {
   const all = new Map(); for (const id of [...FREE_IDS, ...Object.keys(S.owned)]) if (TINT.has(cut(id).k) && !/:[tbn]-|:gold:/.test(id) && !all.has(itemKey(id))) all.set(itemKey(id), id);
-  return [...all].map(([k, id]) => { const r = seeded('color-' + day + k); return { at: r(), id: tint(id, COLORS[Math.floor(r() * COLORS.length)]), cost: 3 + Math.floor(r() * 4) }; }).sort((a, b) => a.at - b.at).slice(0, 8);
+  return [...all].map(([k, id]) => { const r = seeded('color-' + hour + k); return { at: r(), id: tint(id, COLORS[Math.floor(r() * COLORS.length)]), cost: 3 + Math.floor(r() * 4) }; }).sort((a, b) => a.at - b.at).slice(0, 8);
 }
 function shopStock() {
   const { day, wk, mid, week, month: mon } = periods(), d = new Date(), themes = [...PASSES, ...Array(5).fill(SHOP_ONLY)];
+  const hour = Math.floor(Date.now() / 36e5), turn = { daily: day, weekly: wk, monthly: d.getFullYear() * 12 + d.getMonth() };
   const make = (k, end, seed, slots, lo, hi) => {
     const extra = S.fresh[k] && S.fresh[k][0] === seed ? S.fresh[k][1] : 0, r = seeded('shop-' + seed + (extra ? '+' + extra : '')), keep = new Set(used), theme = () => themes[Math.floor(r() * themes.length)];
-    const items = slots.map(s => ({ id: s === 'title' ? titleId(SHOP_TITLES[(Math.floor(r() * SHOP_TITLES.length) + extra) % SHOP_TITLES.length]) : s === 'look' ? lookId(SHOP_LOOKS[(Math.floor(r() * SHOP_LOOKS.length) + extra) % SHOP_LOOKS.length]) : makeItem(theme(), r, s), cost: Math.round(lo + r() * (hi - lo)) })); used.clear(); keep.forEach(x => used.add(x)); return { k, end: +end, seed, items };
+    const items = slots.map(s => ({ id: s === 'title' ? titleId(SHOP_TITLES[(Math.floor(r() * SHOP_TITLES.length) + extra) % SHOP_TITLES.length]) : s === 'look' ? lookId(SHOP_LOOKS[(Math.floor(r() * SHOP_LOOKS.length) + extra) % SHOP_LOOKS.length]) : makeItem(theme(), r, s), cost: Math.round(lo + r() * (hi - lo)) }));
+    const dances = Object.entries(SHOP_ROTA[k]), at = (turn[k] + extra) * 2; for (let i = 0; i < 2; i++) { const [n, cost] = dances[(at + i) % dances.length]; items.splice(3 + i * 4, 0, { id: emoteId(n), cost }); } used.clear(); keep.forEach(x => used.add(x)); return { k, end: +end, seed, items };
   };
   // Three outfits a week, each sold as a whole for less than its parts.
   const kinds = Object.keys(BUNDLES), bundles = [['shirt', 'pants', 'shoes'], ['hat', 'glasses', 'shirt', 'extra'], ['hat', 'shirt', 'pants', 'shoes', 'extra', 'scene']].map((slots, i) => {
@@ -185,11 +189,11 @@ function shopStock() {
     const left = items.filter(x => !owns(x.id)), full = left.reduce((n, x) => n + x.cost, 0); return { id: i, nm: 'bu_' + nm, items, left, full, cost: Math.round(full * .85) };
   });
   return [
-    { k: 'goldItems', end: +week, items: goldStock(wk) }, { k: 'bundles', end: +week, items: [], bundles }, { k: 'emotes', end: 0, items: Object.entries(SHOP_EMOTES).map(([k, cost]) => ({ id: emoteId(k), cost })) },
+    { k: 'goldItems', end: +week, items: goldStock(wk) }, { k: 'bundles', end: +week, items: [], bundles },
     make('daily', mid, 'd' + day, ['shirt', 'pants', 'shoes', 'glasses', 'hat', 'scene', 'hat', 'extra', 'title', 'look'], 4, 12),
     make('weekly', week, 'w' + wk, ['shirt', 'hat', 'extra', 'glasses', 'title', 'pants', 'shoes', 'look'], 12, 24),
-    { k: 'colors', end: +mid, items: colorStock(day) },
     make('monthly', mon, 'm' + d.getFullYear() + '-' + d.getMonth(), ['extra', 'hat', 'extra', 'title', 'glasses', 'scene', 'look'], 26, 45),
+    { k: 'colors', end: (hour + 1) * 36e5, items: colorStock(hour) },
   ];
 }
 

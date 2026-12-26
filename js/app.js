@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-26', items: ['c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-26', items: ['c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -76,14 +76,14 @@ function sorted(ids) {
 // An item that comes in several colors has one tile, with a row of the unlocked colors below the strip. The strip with hats and glasses can have two such rows.
 const DYED = { worn: ['glasses', 'hat'] }, dyeSlots = k => ['skin', 'hair', 'face', 'title', 'emote'].includes(k) ? [] : DYED[k] || [k];
 const swatch = id => { const { p, a, b } = cut(id), T = themeOf(cut(id).s) || PASS[propOf(cut(id).s)?.pass]; return `<i class="sw dye" style="background:${p === 'gold' ? 'linear-gradient(135deg,#fff6c2,#f2b90f 45%,#a86c00)' : T ? `linear-gradient(135deg,#${T.bg[0]} 50%,#${T.bg[1]} 50%)` : `linear-gradient(135deg,#${a} 62%,#${b} 62%)`}"></i>`; };
-// A character that can be turned around: by dragging it, or with the round arrow.
+// A character that can be turned around: with the round arrow.
 const model = (av, cls = 'idle') => avatar(av, { cls, rig: 1 }) + `<button type="button" class="turner" title="${esc(t('turnMe'))}" aria-label="${esc(t('turnMe'))}">${ICON.turn}</button>`;
 const rClass = id => 'r-' + rarity(id);
 function editor(root, av, start = 'face') {
   let tab = start; const icon = { face: ICON.face, clothes: ICON.shirt, extra: itemArt('extra:cat:plain:ff8a3c:ffffff'), titles: ICON.trophy };
   root.innerHTML = `<div class="ed"><div class="edview"></div><div class="edtabs">${EDIT_TABS.map(k => `<button type="button" data-slot="${k}">${icon[k]}<span>${esc(t(k))}</span></button>`).join('')}</div>${S ? `<label class="edsort"><span>${esc(t('sortBy'))}</span><select class="field">${Object.entries(SORTS).map(([k, f]) => `<option value="${k}" ${k === (S.set.sort || 'new') ? 'selected' : ''}>${esc(f())}</option>`).join('')}</select></label>` : ''}<div class="edopts"></div><div class="wheelpop" hidden></div></div>`;
-  let dance = 0; // until when the character shows its dance
-  const view = () => { const v = $('.edview', root), sc = av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : ''; const old = $('.rig', v), side = old ? Rig.state(old).turn : 0; v.innerHTML = sc + model(av, dance > Date.now() ? emoteCls(av) : 'idle') + (av.title ? itemArt(av.title) : ''); if (side) Rig.state($('.rig', v)).turn = side; look(); };
+  let dance = false; // a picked victory emote keeps going until another button is pressed
+  const view = () => { const v = $('.edview', root), sc = av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : ''; const old = $('.rig', v), side = old ? Rig.state(old).turn : 0; v.innerHTML = sc + model(av, dance ? emoteCls(av) : 'idle') + (av.title ? itemArt(av.title) : ''); if (side) Rig.state($('.rig', v)).turn = side; look(); };
   const opts = () => {
     $$('.edtabs button', root).forEach(b => b.classList.toggle('on', b.dataset.slot === tab)); const o = $('.edopts', root), was = Object.fromEntries($$('.strip', o).map(x => [x.dataset.s, x.scrollLeft]));
     const b = (k, v, on, inner, cls = 'r-basic') => `<button type="button" class="${cls} ${on ? 'on' : ''}" data-k="${k}" data-v="${esc(v)}">${inner}</button>`, item = (k, i, on, art = i) => `<button type="button" class="${rClass(i)} ${on ? 'on' : ''}" data-k="${k}" data-v="${esc(i)}" title="${esc(itemName(i))} · ${esc(t(RNAME[rarity(i)]))}">${itemArt(art)}</button>`;
@@ -119,13 +119,13 @@ function editor(root, av, start = 'face') {
   }, shut = () => { $('.wheelpop', root).hidden = true; };
   if ($('.edsort select', root)) $('.edsort select', root).onchange = e => { S.set.sort = e.target.value; save(); Sound.play('tap'); $$('.strip', root).forEach(x => x.removeAttribute('data-s')); opts(); };
   root.onclick = e => {
-    const s = e.target.closest('[data-slot]'), v = e.target.closest('[data-v]'); if (s) { tab = s.dataset.slot; Sound.play('tap'); shut(); opts(); $('.edopts', root).scrollTop = 0; return; } if (!v) { if (!e.target.closest('.wheelpop')) shut(); return; }
+    const s = e.target.closest('[data-slot]'), v = e.target.closest('[data-v]'); if (s) { if (dance) { dance = false; view(); } tab = s.dataset.slot; Sound.play('tap'); shut(); opts(); $('.edopts', root).scrollTop = 0; return; } if (!v) { if (!e.target.closest('.wheelpop')) shut(); return; }
     const k = v.dataset.k, x = v.dataset.v; Sound.play('pop');
-    dance = 0; const put = (s, x) => { av[s] = x; shut(); opts(); };
+    dance = false; const put = (s, x) => { av[s] = x; shut(); opts(); };
     if (v.dataset.dye) put(k, x);
     else if (k === 'worn') { const s = x.split(':')[0]; if (!x) { av.hat = ''; put('glasses', ''); } else put(s, av[s] && tileKey(av[s]) === tileKey(x) ? '' : x); } // tap again to take it off
     else if (k === 'look' || k === 'face') { if (k === 'face') av.face = +x; put('look', k === 'look' ? x : ''); }
-    else if (k === 'emote') { dance = Date.now() + 5000; put(k, x); view(); setTimeout(() => { if (root.isConnected && dance && dance <= Date.now()) { dance = 0; view(); } }, 5050); return; }
+    else if (k === 'emote') { dance = true; put(k, x); view(); return; }
     else if (['skin', 'hair'].includes(k)) { av[k] = +x; $$(`[data-k="${k}"]`, root).forEach(b => b.classList.toggle('on', b === v)); if (k === 'hair') openWheel(); else shut(); }
     else put(k, av[k] && x && tileKey(av[k]) === tileKey(x) ? av[k] : x);
     view(); $('.edview .av', root)?.classList.add('jump');
@@ -149,7 +149,7 @@ document.addEventListener('click', e => {
   if (!Rig.pat(svg, r) && animOn()) { svg.classList.add('pats'); setTimeout(() => svg.classList.remove('pats'), 1500); }
   setTimeout(() => { svg.petting = false; if (svg.isConnected) heart(svg, r); }, animOn() ? 1150 : 0);
 });
-// Tapping someone in a profile makes them stumble backwards. Letting go after turning them around does not count.
+// Tapping someone in a profile makes them stumble: backwards seen from the front, forwards seen from behind.
 document.addEventListener('click', e => { const el = e.target.closest?.('.hero .rig'); if (el && e.target !== el && !e.target.closest('.mypet')) Rig.stumble(el); });
 function heart(svg, r) {
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -365,8 +365,8 @@ async function rename() {
 }
 
 /* ---------- Leaderboards ---------- */
-const board = { lang: 'all', by: 'words', at: 0 }, BNAME = { words: 'bWords', levels: 'bLevels', coins: 'bCoins', xp: 'bXp' }, blank = `<svg class="av" viewBox="36 -6 128 146" aria-hidden="true"><rect x="51" y="40" width="98" height="94" rx="44" fill="#9aa6bb"/><path d="M50 190Q50 138 100 138T150 190Z" fill="#9aa6bb"/></svg>`;
-const unit = (k, n) => k === 'coins' ? `${ICON.coin}${n.toLocaleString()}` : `${n.toLocaleString()}<small>${k === 'xp' ? 'XP' : esc(t(k))}</small>`;
+const board = { lang: 'all', by: 'words', at: 0 }, BNAME = { words: 'bWords', levels: 'bLevels', coins: 'bCoins', endless: 'bRun' }, blank = `<svg class="av" viewBox="36 -6 128 146" aria-hidden="true"><rect x="51" y="40" width="98" height="94" rx="44" fill="#9aa6bb"/><path d="M50 190Q50 138 100 138T150 190Z" fill="#9aa6bb"/></svg>`;
+const unit = (k, n) => k === 'coins' ? `${ICON.coin}${n.toLocaleString()}` : k === 'endless' ? `${ICON.flame}${n.toLocaleString()}` : `${n.toLocaleString()}<small>${esc(t(k))}</small>`;
 async function boardRows() {
   const get = u => (board.lang === 'all' ? u.all : u.langs[board.lang] || {})[board.by] || 0; let l;
   if (Cloud.on && S.uid) l = (await Cloud.top(board.lang, board.by)).map(x => cleanPublic(x)); else l = LocalSocial.all();
@@ -391,7 +391,7 @@ function panelUser(b) {
   else {
     const mine = Object.keys(u.langs).sort((x, y) => u.langs[y].levels - u.langs[x].levels); let l = board.lang !== 'all' && u.langs[board.lang] ? board.lang : mine[0] || null;
     b.innerHTML = `<header class="phead center"><h1>${esc(t('profile'))}</h1></header><div class="hero">${sceneBg(u.av)}${model(u.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></h2>${itemArt(u.av.title)}</div><div class="acts"><button class="btn go" id="ucos">${esc(t('cosmetics'))}</button>${btn}</div></div>${statRow(u.all.xp, u.all.levels, u.all.words, u.streak)}${mine.length ? `<div class="ptitle"><h2>${esc(t('learning'))}</h2></div>${langTabs(mine, l)}<div class="ustat"></div>` : ''}<div class="achwrap"></div>`;
-    const draw = () => { const x = u.langs[l]; if (x) $('.ustat', b).innerHTML = `<div class="stats">${BOARDS.map(k => `<div><b>${x[k].toLocaleString()}</b>${k === 'xp' ? 'XP' : esc(t(k))}</div>`).join('')}</div>`; achBlock(b, l, a => a.g === 'other' ? u.ach.includes(a.id) : !!x && x.ach.includes(a.id)); };
+    const draw = () => { const x = u.langs[l]; if (x) $('.ustat', b).innerHTML = `<div class="stats">${BOARDS.map(k => `<div><b>${x[k].toLocaleString()}</b>${esc(t(k === 'endless' ? 'bRun' : k))}</div>`).join('')}</div>`; achBlock(b, l, a => a.g === 'other' ? u.ach.includes(a.id) : !!x && x.ach.includes(a.id)); };
     draw(); $$('[data-ml]', b).forEach(x => x.onclick = () => { l = x.dataset.ml; Sound.play('tap'); $$('[data-ml]', b).forEach(y => y.setAttribute('aria-selected', y === x)); draw(); });
     const box = i => `<span class="${rClass(i)}" title="${esc(itemName(i))}">${itemArt(i, u.av)}</span>`, kinds = [['hat', 'hat'], ['glasses', 'faceAcc'], ['look', 'face'], ['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes'], ['extra', 'pets'], ['back', 'backs'], ['neck', 'necks'], ['emote', 'emotes'], ['title', 'titles'], ['scene', 'scene']];
     // Everything they wear and own, sorted by kind. What every player starts with is left out.
@@ -452,7 +452,7 @@ const itemLine = id => `<p class="iline"><b dir="auto">${esc(itemName(id))}</b>$
 const left = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); const u = (n, unit) => new Intl.NumberFormat(uiLang(), { style: 'unit', unit, unitDisplay: 'narrow' }).format(n); return d ? u(d, 'day') + ' ' + u(h, 'hour') : h ? u(h, 'hour') + ' ' + u(m % 60, 'minute') : u(m, 'minute'); };
 const giftBtn = () => S.guest ? [] : [[t('gift'), 'gold', 'gift']];
 function panelShop(b) {
-  const by = Object.fromEntries(shopStock().map(s => [s.k, s])), stock = ['goldItems', 'daily', 'bundles', 'emotes', 'colors', 'weekly', 'monthly'].map(k => by[k]), tag = c => `<span class="rtag r-${c}">${esc(t(RNAME[c]))}</span>`;
+  const by = Object.fromEntries(shopStock().map(s => [s.k, s])), stock = ['goldItems', 'bundles', 'daily', 'weekly', 'monthly', 'colors'].map(k => by[k]), tag = c => `<span class="rtag r-${c}">${esc(t(RNAME[c]))}</span>`;
   const good = (it, i) => { const r = owns(it.id) ? rarity(it.id) : costRarity(it.cost), gold = cut(it.id).p === 'gold'; return `<button class="good r-${r} ${gold ? 'gold' : ''} ${owns(it.id) ? 'got' : ''}" data-id="${it.id}" data-cost="${it.cost}" style="--i:${i}">${itemArt(it.id)}<b class="gn" dir="auto">${cut(it.id).k === 'title' ? esc(t('title')) : esc(itemName(it.id))}</b>${tag(r)}<span>${owns(it.id) ? ICON.tick + esc(t('owned')) : ICON.coin + it.cost.toLocaleString()}</span></button>`; };
   const bundle = (x, i) => `<button class="bundle ${x.left.length ? '' : 'got'}" data-bundle="${i}" style="--i:${i}"><b class="bname" data-ui>${esc(t(x.nm))}</b><span class="bmodel">${avatar(dress(x.items))}</span><span class="bitems">${x.items.map(it => `<i class="r-${costRarity(it.cost)}">${itemArt(it.id)}</i>`).join('')}</span><span class="bprice">${x.left.length ? `<s>${ICON.coin}${x.full}</s><b>${ICON.coin}${x.cost}</b>` : ICON.tick + esc(t('owned'))}</span></button>`;
   b.innerHTML = headRow('shop') + stock.map(s => `<section class="stock ${s.k}"><div class="ptitle"><h2>${esc(t(s.k))}</h2>${s.end ? `<small data-end="${s.end}">${esc(t('newIn', { t: left(s.end - Date.now()) }))}</small>` : ''}</div>${s.seed && s.items.every(it => owns(it.id)) ? `<div class="sold"><b>${esc(t('soldOut'))}</b><button class="btn gold" data-fresh="${s.k}">${esc(t('refresh'))} ${ICON.coin}${REFRESH}</button></div>` : ''}${s.bundles ? `<div class="bgrid">${s.bundles.map(bundle).join('')}</div>` : `<div class="goods">${s.items.map(good).join('')}</div>`}</section>`).join('');
