@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.4', CHANGES = [{ v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.5', CHANGES = [{ v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   map: ic('<circle cx="12" cy="12" r="10" fill="#35c9e6"/><path d="M5 5.500Q9 3 11 5T9 9 7 12 4 11 2.500 9 5 5.500ZM13 8Q17 5 20.500 7.500 22.500 12 20 16 16 18 15 14T13 8ZM8 15Q12 15 11 18T8 21Q6 18 8 15Z" fill="#3fbf4d"/>'),
@@ -28,14 +28,25 @@ const coinTag = n => `<span class="coins">${ICON.coin}<b>${n}</b></span>`;
 function badge() { $$('.mycoins').forEach(e => e.innerHTML = coinTag(S.coins)); const n = S ? passClaims() : 0, b = $('#nav [data-tab=rewards]'); if (b) b.classList.toggle('dot', n > 0); }
 const passClaims = () => Object.keys(S.passes).reduce((n, id) => n + claimable(id).length, 0);
 const claimable = id => { const l = passLevel(id), o = []; for (let i = 0; i < l; i++) if (!S.passes[id].got[i]) o.push(i); return o; };
+// A password box with a button that shows what was typed.
+const pwField = (id, label, auto) => `<label for="${id}">${esc(t(label))}</label><div class="pw"><input id="${id}" class="field" type="password" dir="ltr" maxlength="128" autocomplete="${auto}" autocapitalize="off" spellcheck="false"><button type="button" class="peek" data-peek="${id}" aria-pressed="false" aria-label="${esc(t('pwShow'))}">${ICON.shut}</button></div>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-peek]'); if (!b) return; const i = $('#' + b.dataset.peek), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.innerHTML = on ? ICON.eye : ICON.shut; b.setAttribute('aria-pressed', on); i.focus(); });
+const errLine = '<p class="err" role="alert"></p>';
 let toasts = Promise.resolve();
 let waiting = 0; // when many things are won at once, only the first few are announced
 function toast(icon, text, ms = 1900) { if (waiting > 4) return; waiting++; toasts = toasts.then(async () => { const d = document.createElement('div'); d.className = 'toast'; d.dir = 'auto'; d.setAttribute('role', 'status'); d.innerHTML = icon + `<span>${esc(text)}</span>`; $('#toasts').append(d); Sound.play('claim'); await new Promise(r => setTimeout(r, ms)); waiting--; d.classList.add('bye'); setTimeout(() => d.remove(), 350); }); }
-function ask(html, btns, setup) {
+// With act, the last button runs it first: the box stays open and shows the error when act returns one.
+let acting = false;
+function ask(html, btns, setup, act) {
   return new Promise(ok => {
     const m = $('#modal'), was = document.activeElement; m.innerHTML = `<div class="box" role="dialog" aria-modal="true" data-ui>${html}<div class="acts">${btns.map(([l, c], i) => `<button class="btn ${c}" data-b="${i}">${esc(l)}</button>`).join('')}</div></div>`; applyDir(); m.classList.add('open'); Sound.play('pop');
-    const end = v => { m.classList.remove('open'); m.onclick = null; removeEventListener('keydown', key); was?.focus?.({ preventScroll: true }); ok(v); }, key = e => { if (e.key === 'Escape') end(btns.length > 1 ? 0 : btns[0][2]); };
-    addEventListener('keydown', key); m.onclick = e => { const b = e.target.closest('[data-b]'); if (b) end(btns[b.dataset.b][2]); }; setup && setup(m); if (!setup) $('.btn', m)?.focus({ preventScroll: true });
+    const end = v => { m.classList.remove('open'); m.onclick = m.onkeydown = null; removeEventListener('keydown', key); was?.focus?.({ preventScroll: true }); ok(v); }, key = e => { if (e.key === 'Escape' && !acting) end(btns.length > 1 ? 0 : btns[0][2]); };
+    addEventListener('keydown', key); m.onclick = async e => {
+      const b = e.target.closest('[data-b]'); if (!b || acting) return; const v = btns[b.dataset.b][2]; if (!v || !act) return end(v);
+      const err = $('.err', m); acting = true; b.disabled = true; b.textContent = t('checking'); err.textContent = ''; let bad; try { bad = await act(); } catch (x) { bad = authErr(x); } acting = false; b.disabled = false; b.textContent = btns[b.dataset.b][0];
+      if (bad) { err.textContent = t(bad); Sound.play('wrong'); } else end(v);
+    };
+    m.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); $$('[data-b]', m).pop().click(); } }; setup && setup(m); if (!setup) $('.btn', m)?.focus({ preventScroll: true });
   });
 }
 function confetti() { if (!animOn()) return; const c = $('#confetti'); c.innerHTML = Array.from({ length: 70 }, () => `<i style="left:${rnd(100)}%;background:${pick(['#ff5a1f', '#ffc928', '#2fb457', '#1c9cea', '#7a4fe0', '#f06bb0'])};--x:${rnd(200) - 100}px;--r:${rnd(900)}deg;animation-delay:${rnd(500)}ms;animation-duration:${1700 + rnd(1300)}ms"></i>`).join(''); setTimeout(() => c.innerHTML = '', 3600); }
@@ -137,33 +148,57 @@ function placeBars() {
 setInterval(placeBars, 300); addEventListener('resize', placeBars);
 
 /* ---------- First screen ---------- */
-const guest = { name: '', av: null };
+const guest = { name: '', pw: '', av: null };
 function signup() {
   document.body.dataset.view = ''; $('#nav').classList.remove('up'); const sky = $('#sky'); sky.hidden = false; sky.classList.remove('gone'); guest.av ||= DEFAULT_AV();
   const known = localNames();
   sky.innerHTML = `<div class="skybank">${cloudBank('sky', 420)}</div><div class="skybank b2">${cloudBank('sky2', 420)}</div><div class="seam">${cloudBank('seam', 420)}</div><form class="popup" data-ui novalidate><img src="icons/icon-192.png" alt="" width="64" height="64"><h1>${esc(t('create'))}</h1>
 <label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(guest.name)}"><p class="err" id="uerr" role="alert"></p>
+${Cloud.on ? pwField('upass', 'password', 'new-password') + '<p class="err" id="perr" role="alert"></p>' : ''}
 <label for="ulang">${esc(t('yourLang'))}</label><select id="ulang" class="field">${langOptions(guestLang)}</select><div id="ued"></div><div class="pdone"><button class="btn go wide" id="udone">${esc(t('done'))}</button>${known.length || Cloud.on ? `<button type="button" class="link" id="uhave">${esc(t('have'))}</button>` : ''}</div></form>`;
   applyDir(); editor($('#ued'), guest.av);
   $('#uname').oninput = e => { guest.name = e.target.value; $('#uerr').textContent = ''; };
+  if (Cloud.on) { $('#upass').value = guest.pw; $('#upass').oninput = e => { guest.pw = e.target.value; $('#perr').textContent = ''; }; }
   $('#ulang').onchange = async e => { const v = e.target.value; try { await loadLang(v); guestLang = v; World.texts(); signup(); } catch { $('#uerr').textContent = t('netErr'); } };
   $('.popup').onsubmit = async e => {
     e.preventDefault(); const name = $('#uname').value.trim(), bad = nameProblem(name), err = $('#uerr'), btn = $('#udone');
     if (bad) { err.textContent = t(bad); Sound.play('wrong'); $('#uname').focus(); return $('#uname').scrollIntoView({ block: 'center' }); }
-    btn.disabled = true; btn.textContent = t('checking'); let tag = freeTag(name), code, id;
-    if (Cloud.on) { code = makeCode(); try { ({ uid: id, tag } = await Cloud.claim(name, tag, code)); } catch { btn.disabled = false; btn.textContent = t('done'); err.textContent = t('netErr'); return Sound.play('wrong'); } }
-    S = newPlayer(name, tag, guestLang, guest.av); if (id) { S.uid = id; S.code = code; } guest.name = ''; guest.av = null; store.set('jargon:cur', fullName(S)); save(); enter(true);
+    const weak = Cloud.on && pwProblem(guest.pw); if (weak) { $('#perr').textContent = t(weak); Sound.play('wrong'); $('#upass').focus(); return $('#upass').scrollIntoView({ block: 'center' }); }
+    btn.disabled = true; btn.textContent = t('checking'); let tag = freeTag(name), id;
+    if (Cloud.on) { try { ({ uid: id, tag } = await Cloud.claim(name, tag, cleanPw(guest.pw))); } catch (x) { btn.disabled = false; btn.textContent = t('done'); $('#perr').textContent = t(authErr(x)); $('#upass').scrollIntoView({ block: 'center' }); return Sound.play('wrong'); } $('#uname').value = name + '#' + tag; } // password managers keep the full name
+    S = newPlayer(name, tag, guestLang, guest.av); if (id) S.uid = id; guest.name = guest.pw = ''; guest.av = null; store.set('jargon:cur', fullName(S)); save(); await enter(true); if (id) tellName();
   };
   if ($('#uhave')) $('#uhave').onclick = signin;
 }
 async function signin() {
-  const known = localNames(), pickOne = n => { S = upgrade(store.get(acctKey(n))); store.set('jargon:cur', n); enter(true); };
-  const go = await ask(`<h2>${esc(t('signin'))}</h2>${known.map(n => `<button class="who" data-who="${esc(n)}">${avatar(store.get(acctKey(n)).av, { view: 'head' })}<b dir="ltr">${esc(n)}</b></button>`).join('')}${Cloud.on ? `<label for="sname">${esc(t('username'))}</label><input id="sname" class="field" dir="ltr" placeholder="Dawson#5826" autocomplete="username" autocapitalize="off" spellcheck="false"><label for="scode">${esc(t('code'))}</label><input id="scode" class="field" dir="ltr" placeholder="ABCD-EFGH-JKLM" autocomplete="current-password" autocapitalize="characters" spellcheck="false"><p class="err" id="serr" role="alert"></p>` : ''}`, [[t('cancel'), 'ghost', 0], ...(Cloud.on ? [[t('signin'), 'go', 1]] : [])], m => $$('[data-who]', m).forEach(b => b.onclick = () => { m.classList.remove('open'); pickOne(b.dataset.who); }));
-  if (!go) return; const name = $('#sname').value.replace(/\s/g, ''), code = cleanCode($('#scode').value);
-  try {
-    if (!/^\w{3,16}#\d{4}$/.test(name)) throw new Error('BAD'); const id = await Cloud.signIn(name, code), far = await Cloud.pull(); if (!far) throw new Error('BAD');
-    S = upgrade({ ...far, uid: id, code, synced: far.up }); store.set(acctKey(fullName(S)), S); store.set('jargon:cur', fullName(S)); await loadLang(S.lang); enter(true);
-  } catch (e) { toast(ICON.cross, t(e.message === 'NET' ? 'netErr' : 'codeBad')); }
+  const known = localNames(), pickOne = n => { S = upgrade(store.get(acctKey(n))); store.set('jargon:cur', n); enter(true).then(syncNow); };
+  await ask(`<h2>${esc(t('signin'))}</h2>${known.map(n => `<button class="who" data-who="${esc(n)}">${avatar(store.get(acctKey(n)).av, { view: 'head' })}<b dir="ltr">${esc(n)}</b></button>`).join('')}${Cloud.on ? `<label for="sname">${esc(t('username'))}</label><input id="sname" class="field" dir="ltr" placeholder="Dawson#5826" autocomplete="username" autocapitalize="off" spellcheck="false">${pwField('spass', 'password', 'current-password')}${errLine}` : ''}`, [[t('cancel'), 'ghost', 0], ...(Cloud.on ? [[t('signin'), 'go', 1]] : [])], m => $$('[data-who]', m).forEach(b => b.onclick = () => { m.classList.remove('open'); pickOne(b.dataset.who); }), async () => {
+    const name = fullTyped('sname'), id = await Cloud.signIn(name, cleanPw($('#spass').value)), far = await Cloud.pull(); if (!far) { Cloud.forget(); throw new Error('BAD'); }
+    S = upgrade({ ...far, uid: id, synced: far.up }); store.set(acctKey(fullName(S)), S); store.set('jargon:cur', fullName(S)); await loadLang(S.lang).catch(() => { }); enter(true);
+  });
+}
+// Reads a name with its number, like Dawson#5826.
+function fullTyped(id) { const n = $('#' + id).value.replace(/\s/g, ''); if (!/^\w{3,16}#\d{4}$/.test(n)) throw new Error('BAD'); return n; }
+// The number is given out by the app, so players are told what to sign in with.
+const tellName = () => ask(`<h2 dir="ltr">${esc(fullName(S))}</h2><p>${esc(t('pwNote'))}</p>`, [[t('done'), 'go', 1]]);
+// Gives an account that only lives on this device a password, and moves its save online.
+async function makePassword() {
+  const y = await ask(`<h2>${esc(t('pwMake'))}</h2><p>${esc(t('localNote'))}</p>${pwField('npass', 'password', 'new-password')}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#npass').focus(), async () => {
+    const pw = $('#npass').value, bad = pwProblem(pw); if (bad) return bad; const old = acctKey(fullName(S)), c = await Cloud.claim(S.name, S.tag, cleanPw(pw));
+    S.uid = c.uid; S.tag = c.tag; if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); save(); await Cloud.push().catch(() => { });
+  });
+  if (y) { await tellName(); if (tabNow === 'settings') open('settings'); }
+}
+async function changePassword() {
+  const y = await ask(`<h2>${esc(t('pwChange'))}</h2>${pwField('opass', 'pwOld', 'current-password')}${pwField('npass', 'pwNew', 'new-password')}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#opass').focus(), async () => {
+    const pw = $('#npass').value; return pwProblem(pw) || void await Cloud.password(cleanPw($('#opass').value), cleanPw(pw));
+  });
+  if (y) toast(ICON.tick, t('pwChange'));
+}
+// Asked when the password or the name was changed on another device.
+async function signInAgain() {
+  const y = await ask(`<h2>${esc(t('signin'))}</h2><label for="aname">${esc(t('username'))}</label><input id="aname" class="field" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(fullName(S))}">${pwField('apass', 'password', 'current-password')}${errLine}`, [[t('cancel'), 'ghost', 0], [t('signin'), 'go', 1]], () => $('#apass').focus(), async () => { await Cloud.again(fullTyped('aname'), cleanPw($('#apass').value)); });
+  if (y) { badge(); if (tabNow !== 'map') open(tabNow); syncNow(); }
 }
 async function enter(rise) {
   await loadLang(S.lang).catch(() => { }); applySettings(); World.texts(); nav(); badge(); World.mode = 'world'; World.cont = null; World.clouds('hide'); World.jump(World.frame());
@@ -178,14 +213,16 @@ async function boot() {
   const cur = store.get('jargon:cur'); S = cur ? upgrade(store.get(acctKey(cur))) : null; if (!S) { World.clouds('hide'); return signup(); }
   $('#sky').hidden = true; await enter(false); syncNow();
 }
+let againAsked = false;
 async function syncNow() {
-  if (!S || !Cloud.on || Lesson.on) return;
+  if (!S || !Cloud.on || Lesson.on || acting) return;
+  const free = () => !Lesson.on && !$('#modal.open');
+  if (!S.uid) { // an account made before cloud saves were switched on: offer a password, at most once a day
+    if (free() && !(Date.now() - S.pwAsk < 864e5)) { S.pwAsk = Date.now(); save(); makePassword(); } return;
+  }
   try {
-    if (!S.uid) { // an account made before cloud saves were switched on
-      const who = S, code = makeCode(), old = acctKey(fullName(S)), c = await Cloud.claim(S.name, S.tag, code); if (S !== who) return; S.uid = c.uid; S.code = code; S.tag = c.tag; if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); save(); await Cloud.push(); return;
-    }
     if (await Cloud.sync() && !Lesson.on) { upgrade(S); await loadLang(S.lang); applySettings(); World.texts(); nav(); badge(); if (tabNow !== 'map') open(tabNow); }
-  } catch { }
+  } catch (e) { if (S && signedOut(e) && !againAsked && free()) { againAsked = true; signInAgain(); } }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && S.uid && Cloud.on && S.up !== S.synced) Cloud.push(true).catch(() => { }); } else syncNow(); });
 addEventListener('online', syncNow);
@@ -240,12 +277,11 @@ ${statRow(S.xp, S.st.levels, val.words(), live)}
 }
 // A new name keeps the number when that is still free, and moves the save to the new name.
 async function rename() {
-  let want = ''; const y = await ask(`<h2>${esc(t('rename'))}</h2><label for="rname">${esc(t('username'))}</label><input id="rname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="${esc(S.name)}"><p class="err" id="rerr" role="alert"></p>`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], m => {
-    const i = $('#rname'), ok = $('[data-b="1"]', m), see = () => { want = i.value.trim(); const bad = nameProblem(want); $('#rerr').textContent = bad && want.length > 2 ? t(bad) : ''; ok.disabled = !!bad || want === S.name; }; i.oninput = see; i.onkeydown = e => { if (e.key === 'Enter' && !ok.disabled) ok.click(); }; see(); i.focus(); i.select();
-  });
-  if (!y) return; const old = acctKey(fullName(S)), who = S;
-  if (S.uid && Cloud.on) { try { await Cloud.rename(want); } catch { return toast(ICON.cross, t('netErr')); } if (S !== who) return; }
-  else { const same = want.toLowerCase() === S.name.toLowerCase(); if (!same && localNames().some(n => n.toLowerCase() === (want + '#' + S.tag).toLowerCase())) S.tag = freeTag(want); S.name = want; }
+  let want = ''; const online = S.uid && Cloud.on, old = acctKey(fullName(S)), y = await ask(`<h2>${esc(t('rename'))}</h2><label for="rname">${esc(t('username'))}</label><input id="rname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="${esc(S.name)}">${online ? pwField('rpass', 'password', 'current-password') : ''}<p class="err" id="rerr" role="alert"></p>`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], m => {
+    const i = $('#rname'), ok = $('[data-b="1"]', m), see = () => { want = i.value.trim(); const bad = nameProblem(want); $('#rerr').textContent = bad && want.length > 2 ? t(bad) : ''; ok.disabled = !!bad || want === S.name; }; i.oninput = see; see(); i.focus(); i.select();
+  }, online && (async () => { await Cloud.rename(want, cleanPw($('#rpass').value)); }));
+  if (!y) return;
+  if (!online) { const same = want.toLowerCase() === S.name.toLowerCase(); if (!same && localNames().some(n => n.toLowerCase() === (want + '#' + S.tag).toLowerCase())) S.tag = freeTag(want); S.name = want; }
   if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); save(); Sound.play('claim'); if (tabNow === 'profile') open('profile');
 }
 
@@ -348,17 +384,18 @@ function panelSettings(b) {
   b.innerHTML = `${headRow('settings')}<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${sw('dark', 'dark')}${sw(bolt, 'lightning')}${sw('anim', 'anim')}${sw('sound', 'sound')}${sw('skip', 'skip')}</div>
 <details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>
-<div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p>${S.code ? `<p>${esc(t('yourCode'))}: <code dir="ltr">${esc(S.code)}</code></p><p class="note">${esc(t('codeNote'))}</p>` : S.uid ? '' : `<p class="note">${esc(t('localNote'))}</p>`}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`;
+<div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p><p class="note">${esc(t(S.uid ? 'pwNote' : 'localNote'))}</p>${Cloud.on ? `<button class="btn ghost wide" id="spw">${esc(t(S.uid ? 'pwChange' : 'pwMake'))}</button>` : ''}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`;
   $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'dark') setTimeout(() => open('settings'), 260); });
   $('#slang').onchange = async e => { try { await loadLang(e.target.value); } catch { e.target.value = S.lang; return toast(ICON.cross, t('netErr')); } S.lang = e.target.value; guestLang = S.lang; save(); World.texts(); World.langButton(); nav(); open('settings'); };
+  if ($('#spw')) $('#spw').onclick = () => S.uid ? changePassword() : makePassword();
   $('#sout').onclick = async () => {
-    if (!await ask(`<h2>${esc(t('signOut'))}</h2>${S.code ? `<p>${esc(t('codeNote'))}</p><p class="code" dir="ltr">${esc(fullName(S))}<br><code>${esc(S.code)}</code></p>` : ''}`, [[t('cancel'), 'ghost', 0], [t('signOut'), 'go', 1]])) return;
-    if (S.uid) { try { await Cloud.push(); } catch { return toast(ICON.cross, t('netErr')); } store.del(acctKey(fullName(S))); Cloud.forget(); } bye();
+    if (!await ask(`<h2>${esc(t('signOut'))}</h2>${S.uid ? `<p>${esc(t('pwNote'))}</p><p class="code" dir="ltr"><b>${esc(fullName(S))}</b></p>` : ''}`, [[t('cancel'), 'ghost', 0], [t('signOut'), 'go', 1]])) return;
+    if (S.uid) { try { await Cloud.push(); } catch (e) { return signedOut(e) ? signInAgain() : toast(ICON.cross, t('netErr')); } store.del(acctKey(fullName(S))); Cloud.forget(); } bye();
   };
   $('#sdel').onclick = async () => {
-    const ph = t('delPhrase'), same = v => [ph, DATA.en.ui.delPhrase].some(x => x.toLowerCase() === v.trim().toLowerCase().replace(/\s+/g, ' '));
-    const y = await ask(`<h2>${esc(t('del'))}</h2><p>${esc(t('delMsg', { x: ph }))}</p><input class="field" id="delin" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(ph)}">`, [[t('cancel'), 'ghost', 0], [t('sure'), 'red', 1]], m => { const b1 = $('[data-b="1"]', m); b1.disabled = true; $('#delin').oninput = e => b1.disabled = !same(e.target.value); $('#delin').focus(); });
-    if (!y) return; const me = fullName(S); if (S.uid) { try { await Cloud.remove(me, S.code); } catch { return toast(ICON.cross, t('netErr')); } } clearTimeout(saveTimer); store.del(acctKey(me)); bye();
+    const me = fullName(S), online = S.uid && Cloud.on, ph = t('delPhrase'), same = v => [ph, DATA.en.ui.delPhrase].some(x => x.toLowerCase() === v.trim().toLowerCase().replace(/\s+/g, ' '));
+    const y = await ask(`<h2>${esc(t('del'))}</h2><p>${esc(t('delMsg', { x: ph }))}</p><input class="field" id="delin" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(ph)}">${online ? pwField('dpass', 'password', 'current-password') : ''}${errLine}`, [[t('cancel'), 'ghost', 0], [t('sure'), 'red', 1]], m => { const b1 = $('[data-b="1"]', m); b1.disabled = true; $('#delin').oninput = e => b1.disabled = !same(e.target.value); $('#delin').focus(); }, online && (() => Cloud.remove(me, cleanPw($('#dpass').value))));
+    if (!y) return; clearTimeout(saveTimer); store.del(acctKey(me)); bye();
   };
 }
 function bye() { clearTimeout(saveTimer); store.del('jargon:cur'); guestLang = S.lang; S = null; passView = null; $('#panel').classList.remove('open'); document.body.classList.remove('panel-open'); tabNow = document.body.dataset.tab = 'map'; langView = userView = null; board.lang = 'all'; World.challenge(); Sound.play('down'); applySettings(); World.mode = 'world'; World.cont = null; $('#pins').innerHTML = ''; World.clouds('hide'); World.langButton(); signup(); }

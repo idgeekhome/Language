@@ -33,7 +33,9 @@ The same setup turns on the worldwide leaderboards. Without it they only list th
 
 If you set up Firebase before version 1.2, paste the current `firestore.rules` again.
 
-Accounts made earlier on a device move to the cloud the next time that player opens the app.
+Players choose a password (8 characters or more) and sign in with their name, number and password. The password is only sent to Firebase and never stored on the device. Changing the name or password and deleting the account ask for it again. There is no reset for a forgotten password, because no email is collected.
+
+Accounts made earlier on a device are asked to choose a password, at most once a day, and then move to the cloud with all their progress. Until then they keep working on that device.
 
 ## Credits
 
