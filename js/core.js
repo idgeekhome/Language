@@ -138,6 +138,11 @@ const newPlayer = (name, tag, lang, av) => ({
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
   if (p) { p.set.intro ??= true; p.ver ||= {}; if (p.av.back == null) { const x = p.av.extra; p.av.back = p.av.neck = p.av.extra = ''; if (x) p.av[slotOf(x)] = x; } } // pets, back bling and neckwear shared one place before
+  if (p && p.v >= 4 && p.av.look == null) { // some masks became whole faces, and ordinary passes got faces too: hand them over where the step was already claimed
+    for (const id in p.owned) if (faceId(id) !== id) { p.owned[faceId(id)] = p.owned[id]; delete p.owned[id]; }
+    p.av.look = ''; if (faceId(p.av.glasses) !== p.av.glasses) { p.av.look = faceId(p.av.glasses); p.av.glasses = ''; }
+    for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item && r.item.startsWith('look')) p.owned[r.item] ||= Date.now(); }
+  }
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -310,11 +315,11 @@ const publicSelf = p => {
 };
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
 function cleanPublic(x, uid = x && x.uid) {
-  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) ? v : '';
+  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]) ? v : '';
   const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
-  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'badge']) av[k] = item(a[k], k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
+  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'badge', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
-  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(v)).filter(Boolean), count: num(x.count) };
+  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(faceId(v))).filter(Boolean), count: num(x.count) };
 }
 
 /* ---------- Sound: every effect is made in code, so there are no audio files ---------- */

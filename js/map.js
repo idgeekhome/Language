@@ -45,6 +45,17 @@ const PINS = {
   sw: { af: [[1040, 808, 1], [1016, 808, 2], [1045, 832, 3], [1025, 850, 4]] },
   ha: { af: [[850, 706, 1], [885, 706, 2], [867, 715, 3], [884, 725, 4]] },
   it: { eu: [[873, 469, 1], [894, 465, 2], [868, 504, 3], [899, 522, 4]] },
+  ko: { as: [[1527.2, 509.4, 1], [1534.2, 526.4, 2], [1512.2, 500.4, 3], [1503.2, 483.4, 4]] },
+  tr: { as: [[1035, 509, 1], [984, 516, 2], [1011, 510, 3], [1061, 511, 4]] },
+  pl: { eu: [[926, 432, 1], [915, 415, 2], [896, 413, 3], [940, 410, 4]] },
+  nl: { eu: [[841.3, 416.4, 1], [838.3, 434.4, 2], [827.3, 426.4, 3], [834.3, 421.4, 4]] },
+  el: { eu: [[945.6, 506.9, 1], [944.6, 520.9, 2], [946.6, 493.9, 3], [960.6, 490.9, 4]] },
+  sv: { eu: [[911, 367, 1], [884, 380, 2], [888, 342, 3], [917, 329, 4]] },
+  uk: { eu: [[996, 430, 1], [955, 433, 2], [974, 433, 3], [1029, 446, 4]] },
+  he: { as: [[1018.8, 573, 1], [1013.8, 573, 2], [1016.3, 566.5, 3], [1021.3, 560, 4]] },
+  th: { as: [[1402.7, 673.3, 1], [1405.7, 740.3, 2], [1401.7, 642.3, 3], [1426.7, 657.3, 4]] },
+  fil: { as: [[1532.7, 651.3, 1], [1526.7, 665.3, 2], [1543.7, 715.3, 3], [1555.7, 713.3, 4]] },
+  yue: { as: [[1443, 591, 1], [1413, 589, 2], [1407, 621, 3], [1467, 615, 4]] },
 };
 
 // Where the golden pin of the endless mode stands, for every language and continent.
@@ -52,6 +63,7 @@ const GOLD_PINS = {
   en: { na: [252, 454], eu: [809, 432], au: [1649, 996], af: [950, 864], as: [1442, 664] }, zh: { as: [1385, 512], au: [1586, 1012] }, hi: { as: [1310, 638] }, es: { sa: [447, 935], eu: [802, 508], na: [313, 637] },
   ar: { as: [1054, 606], af: [940, 633], au: [1595, 1001] }, fr: { eu: [807, 442], na: [440, 436], af: [845, 737] }, bn: { as: [1328, 608] }, pt: { sa: [473, 868], eu: [797, 504], af: [989, 876] }, id: { as: [1553, 840] }, ur: { as: [1241, 556] },
   ru: { eu: [944, 340], as: [1366, 342] }, de: { eu: [899, 432] }, ja: { as: [1586, 502] }, pcm: { af: [836, 724] }, arz: { af: [991, 600] }, mr: { as: [1258, 656] }, vi: { as: [1409, 664], au: [1647, 993] }, te: { as: [1259, 668] }, sw: { af: [1022, 824] }, ha: { af: [845, 720] }, it: { eu: [910, 507] },
+  ko: { as: [1517.2, 482.4] }, tr: { as: [985, 488] }, pl: { eu: [947, 431] }, nl: { eu: [841.3, 425.4] }, el: { eu: [935.6, 503.9] }, sv: { eu: [916, 300] }, uk: { eu: [1014, 426] }, he: { as: [1015.8, 580] }, th: { as: [1405.7, 702.3] }, fil: { as: [1553.7, 728.3] }, yue: { as: [1471, 590] },
 };
 
 // How hard the levels on the map are, and what they pay. Harder ones only pay when every bonus goal is met.
@@ -148,7 +160,7 @@ const World = {
   frame() {
     if (this.mode === 'cont') { const pins = this.pins(); if (pins.length) { const xs = pins.map(p => p[0]), ys = pins.map(p => p[1]); // Just close enough that no two pins touch.
         let near = 60; for (let i = 0; i < pins.length; i++) for (let j = 0; j < i; j++) near = Math.min(near, Math.hypot((pins[i][0] - pins[j][0]) / 1.7, pins[i][1] - pins[j][1]));
-        const g = Math.min(34, near * 1.1); return this.fit(Math.min(...xs) - g, Math.min(...ys) - g * 1.5, Math.max(...xs) + g * 1.4, Math.max(...ys) + g, clamp(58 / near, 1.1, 7)); } return this.fit(...CONTS[this.cont].box); }
+        const g = Math.min(34, near * 1.1); return this.fit(Math.min(...xs) - g, Math.min(...ys) - g * 1.5, Math.max(...xs) + g * 1.4, Math.max(...ys) + g, clamp(58 / near, 1.1, 9)); } return this.fit(...CONTS[this.cont].box); }
     return this.home();
   },
   // The whole world.

@@ -70,7 +70,7 @@ const VERSIONS = {
   ko: [['Seoul|as|ko-KR'],
     ['Busan|as|ko-KR', ``, `2 잘 지내나?~Jal jinaena?|4 이름이 뭐꼬?~Ireumi mwokko?|18 얼마고?~Eolmago?|20 화장실이 어데고?~Hwajangsiri eodego?|25 어데 가노?~Eode gano?|30 음식이 억수로 맛있다.~Eumsigi eoksuro masitda.|31 오늘 날씨 어떻노?~Oneul nalssi eotteono?|55 와 카노?~Wa kano?|82 오늘 억수로 춥다.~Oneul eoksuro chupda.`],
     ['KP|as|ko-KP ko-KR', ``, `0 안녕하십니까?~Annyeonghasimnikka?|9 일없습니다.~Ireopseumnida.|18 얼마입니까?~Eolmaimnikka?|20 위생실이 어디입니까?~Wisaengsiri eodiimnikka?`]],
-  tr: [['Istanbul|as eu|tr-TR'],
+  tr: [['Istanbul|as|tr-TR'],
     ['CY|as|tr-CY tr-TR', ``, `2 Napan?|3 Eyiyim, teşekkür ederim.|25 Nereye giden?|55 Noldu?`],
     ['Trabzon|as|tr-TR', `26 uşak`, `2 Nasılsun?|4 Adun ne?|25 Nereye gideysun?`]],
   pl: [['Warsaw|eu|pl-PL'],

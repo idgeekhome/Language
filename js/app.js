@@ -85,7 +85,7 @@ function editor(root, av, start = 'face') {
     const list = k => {
       if (k === 'skin') return SKINS.map((c, i) => b(k, i, av.skin === i, `<i class="sw" style="background:#${c}"></i>`)).join('');
       if (k === 'hair') return START_HAIR.map(i => b(k, i, av.hair === i, head({ hair: i }))).join('');
-      if (k === 'face') return START_FACES.map(i => b(k, i, av.face === i, head({ face: i }))).join('');
+      if (k === 'face') return START_FACES.map(i => b(k, i, !av.look && av.face === i, head({ face: i, look: '' }))).join('') + sorted(won('look')).map(i => item('look', i, av.look === i)).join('');
       if (k === 'worn') return b(k, '', !av.hat && !av.glasses, none) + sorted([...STARTER.face, ...won('hat', 'glasses')]).map(i => item(k, i, av.hat === i || av.glasses === i)).join('');
       if (TINT.has(k)) { const seen = new Set(); return sorted([...STARTER[k], ...won(k)].filter(i => !seen.has(itemKey(i)) && seen.add(itemKey(i)))).map(i => { const on = itemKey(av[k]) === itemKey(i); return item(k, i, on, on ? av[k] : i); }).join(''); }
       if (k in COLOR_ROW) { const s = COLOR_ROW[k]; return [...new Set([...colorsOf(av[s]), av[s]])].map(i => `<button type="button" class="r-basic ${av[s] === i ? 'on' : ''}" data-k="${s}" data-v="${esc(i)}" aria-label="${esc(t('color'))} #${cut(i).a}">${swatch(i)}</button>`).join(''); }
@@ -116,7 +116,8 @@ function editor(root, av, start = 'face') {
     const k = v.dataset.k, x = v.dataset.v; Sound.play('pop');
     if (k === 'worn') { const sl = x.split(':')[0]; if (!x) av.hat = av.glasses = ''; else av[sl] = av[sl] === x ? '' : x; opts(); } // tap again to take it off
     else if (TINT.has(k)) { av[k] = x; shut(); opts(); }
-    else { av[k] = ['skin', 'face', 'hair'].includes(k) ? +x : x; $$(`[data-k="${k}"]`, root).forEach(b => b.classList.toggle('on', b === v)); if (k === 'hair') openWheel(); else shut(); }
+    else if (k === 'look' || k === 'face') { if (k === 'look') av.look = x; else { av.look = ''; av.face = +x; } shut(); opts(); }
+    else { av[k] = ['skin', 'hair'].includes(k) ? +x : x; $$(`[data-k="${k}"]`, root).forEach(b => b.classList.toggle('on', b === v)); if (k === 'hair') openWheel(); else shut(); }
     view(); $('.edview .av', root)?.classList.add('jump');
   };
   view(); opts();
@@ -366,7 +367,7 @@ function panelUser(b) {
     b.innerHTML = `<header class="phead center"><h1>${esc(t('profile'))}</h1></header><div class="hero">${sceneBg(u.av)}${avatar(u.av, { cls: 'idle' })}</div><div class="who-am"><div><h2 dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></h2>${itemArt(u.av.title)}</div><div class="acts"><button class="btn go" id="ucos">${esc(t('cosmetics'))}</button>${btn}</div></div>${statRow(u.all.xp, u.all.levels, u.all.words, u.streak)}${mine.length ? `<div class="ptitle"><h2>${esc(t('learning'))}</h2></div>${langTabs(mine, l)}<div class="ustat"></div>` : ''}<div class="achwrap"></div>`;
     const draw = () => { const x = u.langs[l]; if (x) $('.ustat', b).innerHTML = `<div class="stats">${BOARDS.map(k => `<div><b>${x[k].toLocaleString()}</b>${k === 'xp' ? 'XP' : esc(t(k))}</div>`).join('')}</div>`; achBlock(b, l, a => a.g === 'other' ? u.ach.includes(a.id) : !!x && x.ach.includes(a.id)); };
     draw(); $$('[data-ml]', b).forEach(x => x.onclick = () => { l = x.dataset.ml; Sound.play('tap'); $$('[data-ml]', b).forEach(y => y.setAttribute('aria-selected', y === x)); draw(); });
-    const box = i => `<span class="${rClass(i)}" title="${esc(itemName(i))}">${itemArt(i)}</span>`, worn = ['hat', 'glasses', 'shirt', 'pants', 'shoes', 'badge', 'extra', 'back', 'neck', 'scene', 'title'].map(k => u.av[k]).filter(Boolean);
+    const box = i => `<span class="${rClass(i)}" title="${esc(itemName(i))}">${itemArt(i)}</span>`, worn = ['look', 'hat', 'glasses', 'shirt', 'pants', 'shoes', 'badge', 'extra', 'back', 'neck', 'scene', 'title'].map(k => u.av[k]).filter(Boolean);
     $('#ucos').onclick = () => { Sound.play('tap'); ask(`<div class="try">${sceneBg(u.av)}${avatar(u.av, { cls: 'idle' })}</div><h3>${esc(t('wearing'))}</h3><div class="haul">${worn.map(box).join('')}</div>${u.own.length ? `<h3>${esc(t('owned'))} (${u.count})</h3><div class="haul">${u.own.map(box).join('')}</div>` : ''}`, [[t('cont'), 'go', 1]]); };
   }
   if ($('#uhide')) $('#uhide').onclick = () => { hideUser(u); open('user'); };
