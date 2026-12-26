@@ -41,7 +41,7 @@ owned buy wear takeOff claim claimAll active usePass free locked basic cool awes
 pLearner pFestive pCreepy pSuper pSpace pGreedy pCops pPirate pDino pDragon pNinja
 levels words streak edit save achievements pathways challenges other appLang dark anim sound lightning changelog yourCode codeNote signOut del delMsg delPhrase sure cancel localNote c1 c2 c3
 a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_bolt a_char a_talk
-c7 color earnIt c4 c5 c6`.split(/\s+/);
+c7 color earnIt c4 c5 c6 kDrink kFood kAnimal kNature kPerson kPlace kVehicle kThing kNumber kBody kWear kWeather kTime`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
