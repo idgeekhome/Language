@@ -35,15 +35,20 @@ const Device = {
   fit() { Start.fit(S ? this.get() : null); View.measure(); dispatchEvent(new Event('resize')); },
 };
 
-/* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers), and Italian ---------- */
+/* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers), Italian, 10 more, and Cantonese ---------- */
 const LANGS = {
   en: { own: 'English', tts: 'en' }, zh: { own: '中文', tts: 'zh', join: '' }, hi: { own: 'हिन्दी', tts: 'hi' }, es: { own: 'Español', tts: 'es' },
   ar: { own: 'العربية', tts: 'ar', rtl: 1 }, fr: { own: 'Français', tts: 'fr' }, bn: { own: 'বাংলা', tts: 'bn' }, pt: { own: 'Português', tts: 'pt' },
   id: { own: 'Bahasa Indonesia', tts: 'id' }, ur: { own: 'اردو', tts: 'ur', rtl: 1 }, ru: { own: 'Русский', tts: 'ru' }, de: { own: 'Deutsch', tts: 'de' },
-  ja: { own: '日本語', tts: 'ja', join: '' }, pcm: { own: 'Naijá', tts: 'pcm' }, arz: { own: 'مصري', tts: 'ar', rtl: 1 }, mr: { own: 'मराठी', tts: 'mr' },
+  ja: { own: '日本語', tts: 'ja', join: '' }, pcm: { own: 'Naijá', tts: 'pcm' }, arz: { own: 'مصري', tts: 'ar', rtl: 1, of: 'ar' }, mr: { own: 'मराठी', tts: 'mr' },
   vi: { own: 'Tiếng Việt', tts: 'vi' }, te: { own: 'తెలుగు', tts: 'te' }, sw: { own: 'Kiswahili', tts: 'sw' }, ha: { own: 'Hausa', tts: 'ha' }, it: { own: 'Italiano', tts: 'it' },
+  ko: { own: '한국어', tts: 'ko' }, tr: { own: 'Türkçe', tts: 'tr' }, pl: { own: 'Polski', tts: 'pl' }, nl: { own: 'Nederlands', tts: 'nl' }, el: { own: 'Ελληνικά', tts: 'el' },
+  sv: { own: 'Svenska', tts: 'sv' }, uk: { own: 'Українська', tts: 'uk' }, he: { own: 'עברית', tts: 'he', rtl: 1 }, th: { own: 'ไทย', tts: 'th', join: '' }, fil: { own: 'Filipino', tts: 'fil' },
+  yue: { own: '粵語', tts: 'yue', join: '', of: 'zh', learn: 1 },
 };
-const EN_NAMES = { zh: 'Chinese (Mandarin)', pcm: 'Nigerian Pidgin', arz: 'Arabic (Egyptian)' };
+// Languages the app itself can be used in, and the ones on the list of languages to learn. Versions with a file of their own (of) are inside another language.
+const APP_LANGS = Object.keys(LANGS).filter(l => !LANGS[l].learn), MAIN_LANGS = Object.keys(LANGS).filter(l => !LANGS[l].of);
+const EN_NAMES = { pcm: 'Nigerian Pidgin', arz: 'Arabic (Egyptian)', yue: 'Chinese (Cantonese)' };
 function langName(code) {
   const ui = uiLang();
   if (ui === 'en' && EN_NAMES[code]) return EN_NAMES[code];
@@ -76,11 +81,11 @@ pwShort pwChange pwOld pwMake pwMany pwShow c22
 email emBad emTaken emNew pwForgot pwReset pwSend pwSent pwAgain pwSame pwGone pwDone chNew`.split(/\s+/);
 // Added with friends and the screen size setting.
 const UI_16 = `friends fNow fSeen fFind fGot fNone fNoSeen fNoGot fHint fMiss fAdd fYes fNo fOff fOffQ block blockQ unblock blocked fWants fNew fCant fLocal chat chatNone pet pets backs necks
-e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27 c28 fStop`.split(/\s+/);
+e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27 c28 fStop pickVer verPlain back c29 c30 tut1 tut2 tut3 tut4 tut5 tut6 tut7 tut8 tut9 tutAgain tutSkip c31`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
-  const u = cut(o.u), ui = {}; UI_KEYS.forEach((k, i) => ui[k] = u[i]);
+  const u = cut(o.u), ui = {}; if (u) UI_KEYS.forEach((k, i) => ui[k] = u[i]);
   DATA[code] = { w: cut(o.w), r: cut(o.r), p: cut(o.p), pr: cut(o.pr), ui };
 }
 // The second half of a language file: more app text, item names, titles, and the rare words and long sentences of challenge levels.
@@ -95,6 +100,8 @@ function LY(code, o) {
 }
 // Text for friends and the screen size setting.
 function LF(code, u) { u = u.trim().split(/[\n|]/); UI_16.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+// Every word and phrase as another version of the language has it, see js/versions.js.
+function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
 const loading = {};
 function loadLang(code) {
   if (DATA[code]) return Promise.resolve(DATA[code]);
@@ -105,7 +112,7 @@ function loadLang(code) {
   });
 }
 let guestLang = (() => {
-  for (const l of navigator.languages || []) { const c = l.toLowerCase() === 'ar-eg' ? 'arz' : l.split('-')[0]; if (LANGS[c]) return c; }
+  for (const l of navigator.languages || []) { const c = l.toLowerCase() === 'ar-eg' ? 'arz' : l.split('-')[0]; if (APP_LANGS.includes(c)) return c; if (c === 'tl') return 'fil'; if (c === 'iw') return 'he'; }
   return 'en';
 })();
 const uiLang = () => S ? S.lang : guestLang;
@@ -124,13 +131,13 @@ let S = null;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36).padStart(2, '0')).join('');
 const newPlayer = (name, tag, lang, av) => ({
   v: 4, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
-  prog: {}, learn: null, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
+  prog: {}, learn: null, ver: {}, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
   set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true, intro: true, level: 'easy' },
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
-  if (p) { p.set.intro ??= true; if (p.av.back == null) { const x = p.av.extra; p.av.back = p.av.neck = p.av.extra = ''; if (x) p.av[slotOf(x)] = x; } } // pets, back bling and neckwear shared one place before
+  if (p) { p.set.intro ??= true; p.ver ||= {}; if (p.av.back == null) { const x = p.av.extra; p.av.back = p.av.neck = p.av.extra = ''; if (x) p.av[slotOf(x)] = x; } } // pets, back bling and neckwear shared one place before
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -353,10 +360,14 @@ addEventListener('keydown', () => Sound.start(), true);
 /* ---------- Speaking words out loud with the device's own voices ---------- */
 const Voice = {
   list: [], refresh() { try { this.list = speechSynthesis.getVoices(); } catch { } },
-  find(code) { if (!this.list.length) this.refresh(); const p = LANGS[code].tts; return this.list.find(v => v.lang.toLowerCase().replace('_', '-').split('-')[0] === p); },
+  // Some voices speak a version of the language that would be wrong here, like Cantonese for Chinese.
+  find(code, accents = []) {
+    if (!this.list.length) this.refresh(); const tag = v => v.lang.replace('_', '-'), want = { yue: ['zh-HK', 'yue-HK'], fil: ['fil-PH', 'tl-PH'] }[code];
+    return this.list.find(v => accents.includes(tag(v))) || (want ? this.list.find(v => want.includes(tag(v))) : this.list.find(v => tag(v).toLowerCase().split('-')[0] === LANGS[code].tts && tag(v) !== 'zh-HK') || code === 'he' && this.list.find(v => tag(v).startsWith('iw')) || undefined);
+  },
   can(code) { return (!S || S.set.sound) && !!this.find(code); },
   say(text, code, slow, accents = []) {
-    if (S && !S.set.sound) return false; const v = this.list.find(x => accents.includes(x.lang.replace('_', '-'))) || this.find(code); if (!v) return false;
+    if (S && !S.set.sound) return false; const v = this.find(code, accents); if (!v) return false;
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = slow ? .6 : .9; speechSynthesis.speak(u); return true; } catch { return false; }
   },
   stop() { try { speechSynthesis.cancel(); } catch { } },

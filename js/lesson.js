@@ -54,7 +54,7 @@ const Lesson = {
   async start({ lang, stars, cont, chal = '', endless = false }) {
     await Promise.all([loadLang(lang), loadLang(S.lang)]);
     Object.assign(this, { lang, stars: endless ? 1 : stars, cont, chal, endless, diff: DIFF[chal || endless ? 'easy' : S.set.level], score: 0, pay: 0, on: true, i: 0, right: 0, wrong: 0, combo: 0, best: 0, hinted: false, met: [], waiting: false, learned: new Set() });
-    this.T = regional(lang, cont); this.own = lang === S.lang; this.N = this.own ? this.T : DATA[S.lang]; // own: practising the language they already speak, so pictures and sound stand in for translations
+    this.ver = verOf(lang, cont); this.T = versionText(lang, this.ver?.id); this.own = lang === S.lang; this.N = this.own ? this.T : DATA[S.lang]; // own: practising the language they already speak, so pictures and sound stand in for translations
     this.prog = progOf(lang); // prog.x holds words that were missed lately
     this.segs = endless ? [this.endlessSeg()] : this.plan(); this.total = this.segs.filter(s => s.k !== 'new').length; this.goals = endless ? [] : this.makeGoals();
     this.who = chal ? CREW[chal]() : stranger(); this.used = 0; this.last = performance.now(); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 250);

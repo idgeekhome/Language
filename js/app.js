@@ -58,7 +58,7 @@ function applySettings() {
   const s = S ? S.set : { dark: false, anim: animOn() };
   document.documentElement.dataset.theme = s.dark ? 'dark' : 'light'; document.body.classList.toggle('still', !s.anim); $('meta[name=theme-color]').content = s.dark ? '#0d3c55' : '#3ad3d0';
 }
-const langOptions = sel => Object.keys(LANGS).map(c => [c, LANGS[c].own]).sort((a, b) => langName(a[0]).localeCompare(langName(b[0]), uiLang())).map(([c, o]) => `<option value="${c}" ${c === sel ? 'selected' : ''}>${esc(o)}${langName(c) !== o ? ' · ' + esc(langName(c)) : ''}</option>`).join('');
+const langOptions = sel => APP_LANGS.map(c => [c, LANGS[c].own]).sort((a, b) => langName(a[0]).localeCompare(langName(b[0]), uiLang())).map(([c, o]) => `<option value="${c}" ${c === sel ? 'selected' : ''}>${esc(o)}${langName(c) !== o ? ' · ' + esc(langName(c)) : ''}</option>`).join('');
 
 /* ---------- Character editor (used for sign-up and from the profile) ---------- */
 const EDIT_TABS = ['face', 'clothes', 'extra', 'titles'];
@@ -482,11 +482,17 @@ async function pickLevel() {
   if (!c || c === S.set.level) return; S.set.level = c; save(); World.diffButton(); Sound.play(c === 'easy' ? 'pop' : c === 'hard' ? 'whoosh' : 'thunder'); toast(ICON.flame, t(DIFF[c].nm));
 }
 $('#langBtn').onclick = () => pickLanguage();
-// Languages A to Z: all 21, or only the ones widely spoken on the continent that was tapped.
+// Languages A to Z: all of them, or only the ones widely spoken on the continent that was tapped. Then the version, like Spanish from Mexico or from Spain.
 async function pickLanguage(cont) {
-  if (World.busy || $('#modal.open')) return; let c = null; const now = S.learn && S.learn.lang, list = Object.keys(LANGS).filter(k => !cont || PINS[k][cont]).sort((a, b) => langName(a).localeCompare(langName(b), uiLang()));
-  Sound.play('tap'); await ask(`${cont ? `<b class="where">${esc(t(cont))}</b>` : ''}<h2>${esc(t('pickLang'))}</h2><div class="langs">${list.map(k => `<button data-l="${k}" class="${k === now ? 'on' : ''}"><b>${esc(langName(k))}</b><small lang="${k}" dir="auto">${esc(k === S.lang ? t('speakThis') : LANGS[k].own)}</small></button>`).join('')}</div>`, [[t('cancel'), 'ghost', 0]], m => $$('[data-l]', m).forEach(x => x.onclick = () => { c = x.dataset.l; $('[data-b]', m).click(); }));
-  if (c) World.choose(c, cont);
+  if (World.busy || $('#modal.open')) return; const now = S.learn && S.learn.lang, base = l => LANGS[l]?.of || l;
+  const list = MAIN_LANGS.filter(k => !cont || PINS[k][cont] || verList(k).some(v => v.code !== k && PINS[v.code][cont])).sort((a, b) => langName(a).localeCompare(langName(b), uiLang())); Sound.play('tap');
+  for (;;) {
+    let c = null, v = null; await ask(`${cont ? `<b class="where">${esc(t(cont))}</b>` : ''}<h2>${esc(t('pickLang'))}</h2><div class="langs">${list.map(k => `<button data-l="${k}" class="${k === base(now) ? 'on' : ''}"><b>${esc(langName(k))}</b><small lang="${k}" dir="auto">${esc(k === S.lang ? t('speakThis') : LANGS[k].own)}</small></button>`).join('')}</div>`, [[t('cancel'), 'ghost', 0]], m => $$('[data-l]', m).forEach(x => x.onclick = () => { c = x.dataset.l; $('[data-b]', m).click(); }));
+    if (!c) return; const vers = verList(c), mine = base(now) === c && now !== c ? now : S.ver[c];
+    const back = await ask(`<b class="where">${esc(langName(c))}</b><h2>${esc(t('pickVer'))}</h2><div class="langs vers">${vers.map((x, i) => `<button data-v="${i}" class="${(x.code === c ? x.id : x.code) === mine ? 'on' : ''}"><b>${esc(verName(c, x))}</b><small lang="${x.code}" dir="auto">${esc(i ? verTaste(x) || LANGS[x.code].own : t('verPlain'))}</small></button>`).join('')}</div>`, [[t('back'), 'ghost', 1]], m => $$('[data-v]', m).forEach(x => x.onclick = () => { v = vers[x.dataset.v]; $('[data-b]', m).click(); }));
+    if (!v) { if (back) continue; return; }
+    if (v.code === c) S.ver[c] = v.id; const has = Object.keys(PINS[v.code]); return World.choose(v.code, has.includes(cont) && v.conts.includes(cont) ? cont : v.conts.find(k => has.includes(k)) || has[0]);
+  }
 }
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.closest('#modal .acts, #sky .pdone .btn, .phead')) Sound.play('tap'); }, true);
 $('#ptop').innerHTML = cloudBank('panel', 240);

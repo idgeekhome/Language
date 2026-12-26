@@ -118,9 +118,3 @@ const ALSO = {
 // How hard the phrases of the conversations are, from phrase 52 on.
 const PHRASE_LEVELS = [2, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 2, 2, 1, 1, 3, 3, 1, 1, 1, 1, 3, 1, 2, 2, 3, 3, 3, 3, 3, 2, 2, 3, 3];
 const REPLIES = [...new Set(CHATS.flatMap(c => c.say.map(x => x[1])))];
-// Spanish as it is spoken in the Americas, used on the North and South America pins.
-const REGION = { es: { conts: ['na', 'sa'], voice: ['es-MX', 'es-US'], w: { coche: 'carro', gafas: 'lentes', bolso: 'bolsa' }, p: [['billete', 'boleto'], ['Sigue recto', 'Sigue derecho']] } };
-function regional(lang, cont) {
-  const T = DATA[lang], r = REGION[lang]; if (!r || !r.conts.includes(cont)) return T;
-  return { ...T, voice: r.voice, w: T.w.map(x => r.w[x] || x), p: T.p.map(x => r.p.reduce((s, [a, b]) => s.replace(a, b), x)) };
-}
