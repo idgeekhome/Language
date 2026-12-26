@@ -1,0 +1,228 @@
+// Core helpers: languages, player save, cloud accounts and sound.
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wait = ms => new Promise(r => setTimeout(r, animOn() ? ms : Math.min(ms, 60)));
+// Small repeatable random generator, so passes and shop stock are the same for everyone.
+function seeded(str) {
+  let h = 1779033703; for (const c of String(str)) { h = Math.imul(h ^ c.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; }
+  return () => { h |= 0; h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } },
+  del(k) { try { localStorage.removeItem(k); } catch { } },
+};
+
+/* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers) ---------- */
+const LANGS = {
+  en: { own: 'English', tts: 'en' }, zh: { own: '中文', tts: 'zh', join: '' }, hi: { own: 'हिन्दी', tts: 'hi' }, es: { own: 'Español', tts: 'es' },
+  ar: { own: 'العربية', tts: 'ar', rtl: 1 }, fr: { own: 'Français', tts: 'fr' }, bn: { own: 'বাংলা', tts: 'bn' }, pt: { own: 'Português', tts: 'pt' },
+  id: { own: 'Bahasa Indonesia', tts: 'id' }, ur: { own: 'اردو', tts: 'ur', rtl: 1 }, ru: { own: 'Русский', tts: 'ru' }, de: { own: 'Deutsch', tts: 'de' },
+  ja: { own: '日本語', tts: 'ja', join: '' }, pcm: { own: 'Naijá', tts: 'pcm' }, arz: { own: 'مصري', tts: 'ar', rtl: 1 }, mr: { own: 'मराठी', tts: 'mr' },
+  vi: { own: 'Tiếng Việt', tts: 'vi' }, te: { own: 'తెలుగు', tts: 'te' }, sw: { own: 'Kiswahili', tts: 'sw' }, ha: { own: 'Hausa', tts: 'ha' },
+};
+const EN_NAMES = { zh: 'Chinese (Mandarin)', pcm: 'Nigerian Pidgin', arz: 'Arabic (Egyptian)' };
+function langName(code) {
+  const ui = uiLang();
+  if (ui === 'en' && EN_NAMES[code]) return EN_NAMES[code];
+  try { const n = new Intl.DisplayNames([ui], { type: 'language' }).of(code); if (n && n !== code) return n; } catch { }
+  return LANGS[code].own;
+}
+const UI_KEYS = `create username yourLang face hair skin shirt pants shoes glasses hat extra done have code signin uShort uBad uTaken netErr codeBad checking
+map profile rewards shop settings na sa eu af as au pickLang speakThis arctic atlantic pacific indian
+newWords pickPic choose match listen spell type build blank reply check cont correct wrong quit quitMsg stay leave bonus oTime oPerfect oCombo oHint complete right wrongN time another backMap hint
+owned buy wear takeOff claim claimAll active usePass free locked basic cool awesome legendary nRewards earnCoins daily weekly monthly newIn notEnough coins newReward
+pLearner pFestive pCreepy pSuper pSpace pGreedy pCops pPirate pDino pDragon pNinja
+levels words streak edit save achievements pathways challenges other appLang dark anim sound lightning changelog yourCode codeNote signOut del delMsg delPhrase sure cancel localNote c1 c2 c3
+a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_bolt a_char a_talk`.split(/\s+/);
+const DATA = {};
+function L(code, o) {
+  const cut = s => s ? s.split(/[\n|]/) : null;
+  const u = cut(o.u), ui = {}; UI_KEYS.forEach((k, i) => ui[k] = u[i]);
+  DATA[code] = { w: cut(o.w), r: cut(o.r), p: cut(o.p), pr: cut(o.pr), ui };
+}
+const loading = {};
+function loadLang(code) {
+  if (DATA[code]) return Promise.resolve(DATA[code]);
+  return loading[code] ||= new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = `lang/${code}.js`;
+    s.onload = () => ok(DATA[code]); s.onerror = () => { delete loading[code]; s.remove(); no(new Error('language')); };
+    document.head.append(s);
+  });
+}
+let guestLang = (() => {
+  for (const l of navigator.languages || []) { const c = l.toLowerCase() === 'ar-eg' ? 'arz' : l.split('-')[0]; if (LANGS[c]) return c; }
+  return 'en';
+})();
+const uiLang = () => S ? S.lang : guestLang;
+function t(k, v) {
+  const s = (DATA[uiLang()] || DATA.en).ui[k] ?? DATA.en.ui[k] ?? k;
+  return v ? s.replace(/\{(\w)\}/g, (m, x) => v[x] ?? m) : s;
+}
+function applyDir() {
+  const rtl = !!LANGS[uiLang()].rtl;
+  document.documentElement.lang = uiLang();
+  $$('[data-ui]').forEach(e => e.dir = rtl ? 'rtl' : 'ltr');
+}
+
+/* ---------- Player save (one per account) ---------- */
+let S = null;
+const newPlayer = (name, tag, lang, av) => ({
+  v: 1, name, tag, lang, av, xp: 0, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  prog: {}, learn: null, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
+  st: { levels: 0, star: [0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
+  set: { dark: matchMedia('(prefers-color-scheme: dark)').matches, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, boltLight: false },
+});
+const animOn = () => S ? S.set.anim : !matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Names can be shared: the four digits tell players apart, like Dawson #5826.
+const fullName = p => p.name + '#' + p.tag;
+const acctKey = n => 'jargon:save:' + n.toLowerCase();
+function freeTag(name) { const used = new Set(localNames().map(n => n.toLowerCase())); let g; do g = String(rnd(10000)).padStart(4, '0'); while (used.has((name + '#' + g).toLowerCase())); return g; }
+const localNames = () => { try { return Object.keys(localStorage).filter(k => k.startsWith('jargon:save:')).map(k => store.get(k)).filter(p => p && p.name).map(fullName); } catch { return []; } };
+let saveTimer = 0;
+function save() {
+  if (!S) return;
+  S.up = Date.now(); store.set(acctKey(fullName(S)), S);
+  if (Cloud.on && S.uid) { clearTimeout(saveTimer); saveTimer = setTimeout(() => Cloud.push().catch(() => { }), 2500); }
+}
+
+/* ---------- Cloud accounts: Firebase over plain HTTPS, no SDK ----------
+   Firebase needs an email and password. Players only see a username and a sign-in code,
+   so the name and number are turned into a made-up address. Firebase allows one account per address,
+   so no two players can end up with the same name and number. */
+const Cloud = {
+  cfg: window.JARGON_FIREBASE,
+  get on() { return !!(this.cfg && this.cfg.apiKey && this.cfg.projectId); },
+  tok: null, dirty: false,
+  mail: n => n.toLowerCase().replace('#', '.') + '@players.jargon.invalid',
+  auth(path) { return `${this.cfg.authHost || 'https:/'}/identitytoolkit.googleapis.com/v1/accounts:${path}?key=${this.cfg.apiKey}`; },
+  doc() { return `${this.cfg.dbHost || 'https://firestore.googleapis.com'}/v1/projects/${this.cfg.projectId}/databases/(default)/documents/players/${this.tok.uid}`; },
+  async post(url, body, form) {
+    let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(body) : JSON.stringify(body) }); } catch { throw new Error('NET'); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message || 'NET').split(' ')[0]);
+    return j;
+  },
+  keep(j) { this.tok = { id: j.idToken || j.id_token, ref: j.refreshToken || j.refresh_token, uid: j.localId || j.user_id, exp: Date.now() + (+(j.expiresIn || j.expires_in) - 120) * 1000 }; store.set('jargon:tok', this.tok); },
+  // Keeps the wanted number if it is free, otherwise draws another.
+  async claim(name, tag, code) {
+    for (let i = 0; i < 8; i++) {
+      try { return { uid: await this.create(name + '#' + tag, code), tag }; }
+      catch (e) { if (e.message !== 'EMAIL_EXISTS') throw e; tag = freeTag(name); }
+    }
+    throw new Error('NET');
+  },
+  async create(name, code) { this.keep(await this.post(this.auth('signUp'), { email: this.mail(name), password: code, returnSecureToken: true })); return this.tok.uid; },
+  async signIn(name, code) { this.keep(await this.post(this.auth('signInWithPassword'), { email: this.mail(name), password: code, returnSecureToken: true })); return this.tok.uid; },
+  async token() {
+    this.tok ||= store.get('jargon:tok');
+    if (!this.tok) throw new Error('NOAUTH');
+    if (Date.now() > this.tok.exp) this.keep(await this.post(`${this.cfg.authHost || 'https:/'}/securetoken.googleapis.com/v1/token?key=${this.cfg.apiKey}`, { grant_type: 'refresh_token', refresh_token: this.tok.ref }, true));
+    return this.tok.id;
+  },
+  async call(method, body, keepalive) {
+    const id = await this.token(); let r;
+    try { r = await fetch(this.doc(), { method, keepalive, headers: { Authorization: 'Bearer ' + id, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); } catch { throw new Error('NET'); }
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('HTTP' + r.status);
+    return r.json();
+  },
+  async pull() { const d = await this.call('GET'); return d && d.fields && d.fields.save ? JSON.parse(d.fields.save.stringValue) : null; },
+  async push(leaving) {
+    clearTimeout(saveTimer); if (!S || !S.uid) return;
+    const { code, ...rest } = S; // the sign-in code stays on the device
+    await this.call('PATCH', { fields: { save: { stringValue: JSON.stringify(rest) }, name: { stringValue: fullName(S) } } }, leaving && JSON.stringify(rest).length < 50000);
+    S.synced = S.up; store.set(acctKey(fullName(S)), S);
+  },
+  // Take whichever copy is newer: this device's unsent changes, or the one another device saved.
+  async sync() {
+    const who = S, far = await this.pull();
+    if (S !== who) return false;
+    if (far && far.up > S.up) { S = { ...far, code: S.code, uid: S.uid, synced: far.up }; store.set(acctKey(fullName(S)), S); return true; }
+    if (!far || S.up > far.up) await this.push();
+    return false;
+  },
+  async remove(name, code) {
+    await this.signIn(name, code); await this.call('DELETE');
+    await this.post(this.auth('delete'), { idToken: this.tok.id }); this.forget();
+  },
+  forget() { this.tok = null; store.del('jargon:tok'); },
+};
+function makeCode() {
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(12));
+  return [...b].map((x, i) => abc[x % abc.length] + (i % 4 === 3 && i < 11 ? '-' : '')).join('');
+}
+const cleanCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
+
+/* ---------- Username rules ---------- */
+function nameProblem(n) {
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) return 'uShort';
+  const leet = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
+  const low = n.toLowerCase(), bits = low.split('_').filter(Boolean);
+  // Letters spaced out with underscores are read as one word; ordinary words are read one by one.
+  const words = bits.every(b => b.length < 3) ? [bits.join('')] : bits.concat(bits.length > 1 ? [] : low);
+  for (const w of words) {
+    if (/^(harshit|ashit|akshita?|sushi|dickson|hancock|dickens)\d*$/.test(w)) continue;
+    const un = w.replace(/\d/g, d => leet[d] || ''), forms = new Set();
+    for (const f of [w, un, un.replace(/i/g, 'l'), w.replace(/\d/g, '')]) { forms.add(f); forms.add(f.replace(/(.)\1+/g, '$1')); forms.add(f.replace(/(.)\1{2,}/g, '$1$1')); }
+    for (const f of forms) if (BLOCK.exact.has(f) || BLOCK.inside.some(b => f.includes(b))) return 'uBad';
+    if (/^(mod|support|official|staff|system)$/.test(w) || /jargon|admin|moderator/.test(un)) return 'uBad';
+  }
+  return null;
+}
+
+/* ---------- Sound: every effect is made in code, so there are no audio files ---------- */
+const Sound = {
+  ctx: null,
+  start() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); },
+  get ok() { return this.ctx && (!S || S.set.sound); },
+  note(f, at, len, type = 'sine', vol = .15, to) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), n = c.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + len);
+    g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + .008); g.gain.exponentialRampToValueAtTime(.0008, n + len);
+    o.connect(g).connect(c.destination); o.start(n); o.stop(n + len + .02);
+  },
+  noise(at, len, from, to, vol = .2, q = 1) {
+    const c = this.ctx, b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), n = c.currentTime + at; s.buffer = b; f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(from, n); f.frequency.exponentialRampToValueAtTime(to, n + len);
+    g.gain.setValueAtTime(.001, n); g.gain.linearRampToValueAtTime(vol, n + len * .3); g.gain.exponentialRampToValueAtTime(.0008, n + len);
+    s.connect(f).connect(g).connect(c.destination); s.start(n);
+  },
+  play(k, v = 0) {
+    if (!this.ok) return;
+    const n = this.note.bind(this);
+    ({
+      tap: () => n(520, 0, .07, 'triangle', .12, 700), pop: () => n(300, 0, .12, 'sine', .2, 760), tile: () => n(640 + v * 30, 0, .06, 'triangle', .1),
+      off: () => n(500, 0, .09, 'triangle', .1, 320), whoosh: () => this.noise(0, .7, 300, 1800, .16), down: () => this.noise(0, .6, 1600, 260, .14),
+      pin: () => { n(900, 0, .16, 'sine', .14, 260); n(180, .14, .12, 'sine', .25, 90); },
+      right: () => { n(660, 0, .12, 'triangle', .16); n(990, .1, .22, 'triangle', .16); }, wrong: () => { n(240, 0, .16, 'square', .06, 180); n(170, .14, .24, 'square', .06, 120); },
+      coin: () => { n(988, 0, .08, 'square', .06); n(1319, .07, .3, 'square', .06); }, claim: () => [523, 659, 784, 1047].forEach((f, i) => n(f, i * .07, .18, 'triangle', .14)),
+      win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => n(f, i * .12, .26, 'triangle', .16)), star: () => n(1200, 0, .3, 'sine', .1, 1900),
+      talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
+      animal: () => { n(320 + v * 70, 0, .13, 'sawtooth', .05, 500 + v * 80); n(420 + v * 70, .13, .16, 'sawtooth', .05, 260 + v * 50); },
+      thunder: () => { this.noise(0, .18, 3000, 700, .5, .4); this.noise(.12, 2.2, 160, 45, .9, .5); }, tick: () => n(1000, 0, .04, 'square', .04),
+    })[k]?.();
+  },
+};
+addEventListener('pointerdown', () => Sound.start(), true);
+addEventListener('keydown', () => Sound.start(), true);
+
+/* ---------- Speaking words out loud with the device's own voices ---------- */
+const Voice = {
+  list: [], refresh() { try { this.list = speechSynthesis.getVoices(); } catch { } },
+  find(code) { if (!this.list.length) this.refresh(); const p = LANGS[code].tts; return this.list.find(v => v.lang.toLowerCase().replace('_', '-').split('-')[0] === p); },
+  can(code) { return (!S || S.set.sound) && !!this.find(code); },
+  say(text, code, slow) {
+    if (S && !S.set.sound) return false; const v = this.find(code); if (!v) return false;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = slow ? .6 : .9; speechSynthesis.speak(u); return true; } catch { return false; }
+  },
+  stop() { try { speechSynthesis.cancel(); } catch { } },
+};
+try { Voice.refresh(); speechSynthesis.addEventListener?.('voiceschanged', () => Voice.refresh()); } catch { }

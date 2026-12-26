@@ -1,0 +1,19 @@
+L('vi',{w:`nước|bánh mì|quả táo|sữa|cà phê|trà|trứng|cá|cơm|phô mai|thịt|quả chuối
+con mèo|con chó|con chim|con ngựa|con bò|sư tử|mặt trời|mặt trăng|ngôi sao|cây|hoa|lửa
+đàn ông|phụ nữ|con trai|con gái|em bé|bạn|nhà|ô tô|sách|điện thoại|cửa|chìa khóa
+một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|màu đỏ|màu xanh dương
+màu xanh lá|màu vàng|màu đen|màu trắng|bàn tay|mắt|trái tim|bàn chân|tai|mũi|miệng|răng
+áo sơ mi|giày|mũ|kính|cái ô|túi|ghế|bàn|giường|cửa sổ|đồng hồ|tiền
+tàu hỏa|xe buýt|máy bay|thuyền|xe đạp|đường phố|trường học|bệnh viện|cửa hàng|nhà hàng|khách sạn|bãi biển
+mưa|tuyết|gió|mây|núi|sông|buổi sáng|ban đêm|bác sĩ|giáo viên|cảnh sát|học sinh`,
+p:`Xin chào!|Chào buổi sáng!|Bạn khỏe không?|Tôi khỏe, cảm ơn.|Bạn tên là gì?|Tôi tên là Sam.|Rất vui được gặp bạn.|Tạm biệt!|Cảm ơn rất nhiều.|Không có gì.|Tôi xin lỗi.|Tôi không hiểu.
+Bạn đến từ đâu?|Tôi đến từ Canada.|Bạn có nói tiếng Anh không?|Có, một chút.|Tôi muốn một ly cà phê.|Của bạn đây.|Cái này giá bao nhiêu?|Giá mười đô la.|Nhà vệ sinh ở đâu?|Ở đằng kia.
+Mấy giờ rồi?|Bây giờ là ba giờ.|Tôi muốn mua một vé.|Bạn đi đâu vậy?|Tôi đi đến khách sạn.|Bạn có thể giúp tôi không?|Vâng, tất nhiên.|Tôi đói.|Đồ ăn rất ngon.|Thời tiết hôm nay thế nào?|Hôm nay trời mưa.
+Tôi đã học ngôn ngữ này được hai tháng.|Làm sao để đến ga tàu?|Đi thẳng rồi rẽ trái.|Tôi muốn đặt bàn cho hai người.|Bạn gợi ý món gì?|Hôm nay cá rất tươi.|Tôi lỡ xe buýt nên tôi sẽ đến muộn.|Đừng lo, chúng tôi sẽ đợi bạn.|Bạn thích làm gì vào cuối tuần?|Tôi thích nấu ăn và đọc sách.|Hẹn gặp lại ngày mai!`,
+u:`Tạo tài khoản Jargon để bắt đầu học!|Tên người dùng|Ngôn ngữ của bạn|Khuôn mặt|Tóc|Da|Áo|Quần|Giày|Kính|Mũ|Phụ kiện|Xong|Tôi đã có tài khoản|Mã đăng nhập|Đăng nhập|Dùng 3 đến 16 chữ cái, số hoặc _|Tên này không được phép|Tên này đã có người dùng|Không kết nối được. Hãy thử lại.|Sai tên hoặc mã|Đang kiểm tra…
+Bản đồ thế giới|Hồ sơ|Phần thưởng|Cửa hàng|Cài đặt|Bắc Mỹ|Nam Mỹ|Châu Âu|Châu Phi|Châu Á|Úc|Bạn muốn học ngôn ngữ nào?|Bạn nói tiếng này|Bắc Băng Dương|Đại Tây Dương|Thái Bình Dương|Ấn Độ Dương
+Từ mới|Đâu là “{x}”?|Chọn bản dịch|Ghép cặp|Bạn nghe thấy gì?|Đánh vần|Gõ bằng {x}|Xếp thành câu|Điền vào chỗ trống|Chọn câu trả lời hay nhất|Kiểm tra|Tiếp tục|Chính xác!|Đáp án đúng:|Bạn có chắc muốn thoát?|Bạn sẽ mất tiến trình và phần thưởng.|Học tiếp|Thoát|Thưởng thêm|Xong trong {n} giây|Đúng 100%|{n} câu liên tiếp|Không gợi ý|Hoàn thành cấp độ!|Đúng|Sai|Thời gian|Thử bài khác|Về bản đồ|Gợi ý
+Đã có|Mua|Mặc|Cởi ra|Nhận|Nhận tất cả|Đang dùng|Dùng thẻ này|Miễn phí|Đã khóa|Thẻ Cơ bản|Thẻ Cực chất|Thẻ Tuyệt vời|Thẻ Huyền thoại|{n} phần thưởng|Kiếm {n} xu|Hằng ngày|Hằng tuần|Hằng tháng|Đồ mới sau {t}|Không đủ xu|Xu|Phần thưởng mới!
+Thẻ Người học|Thẻ Lễ hội|Thẻ Rùng rợn|Thẻ Siêu anh hùng|Thẻ Vũ trụ|Thẻ Tham lam|Thẻ Cảnh sát và Kẻ cướp|Thẻ Cướp biển|Thẻ Khủng long|Thẻ Rồng|Thẻ Ninja
+Cấp độ|Từ|Ngày liên tiếp|Sửa nhân vật|Lưu|Thành tích|Hành trình|Thử thách|Khác|Ngôn ngữ ứng dụng|Chế độ tối|Hiệu ứng động|Âm thanh|Sấm sét|Có gì mới|Mã đăng nhập của bạn|Hãy giữ mã này. Bạn cần nó để đăng nhập trên thiết bị khác.|Đăng xuất|Xóa tài khoản|Thao tác này xóa mọi thứ vĩnh viễn. Gõ “{x}” để xác nhận.|xóa tài khoản của tôi|Tôi chắc chắn|Hủy|Tài khoản này chỉ được lưu trên thiết bị này.|Bản đồ, nhân vật và bài học mới|Thẻ, cửa hàng, xu và 100 thành tích|Chế độ sáng, tối, âm thanh và sấm sét
+Hoàn thành cấp độ đầu tiên|Hoàn thành thử thách đầu tiên|Cấp độ đã xong: {n}|Từ đã học: {n}|XP đã kiếm: {n}|Cấp độ {s} đã xong: {n}|Ngôn ngữ đã bắt đầu: {n}|Châu lục đã học: {n}|Thử thách đã xong: {n}|Cấp độ đúng 100%: {n}|Lần thắng thời gian: {n}|Câu đúng liên tiếp: {n}|Ngày liên tiếp: {n}|Cấp độ ★★★★ đúng 100%: {n}|Hoàn thành mọi thử thách trong một cấp độ|Gặp {x} trong một cấp độ|Gặp Justin, Cali và Dawson|Vật phẩm sở hữu: {n}|Vật phẩm đã mua: {n}|Xu đã kiếm: {n}|Thẻ đã hoàn thành: {n}|Nhận một thẻ mới|Con vật đã chạm trên bản đồ: {n}|Nhìn thấy sét đánh|Thay đổi nhân vật|Người lạ đã trò chuyện: {n}`});
