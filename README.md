@@ -8,6 +8,9 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/core.js` | accounts, saves, app text, sound, voice, optional cloud |
 | `js/avatar.js`, `js/items.js` | characters, cosmetics, passes, shop, achievements |
 | `js/map.js` | world map, clouds, pins, animals, lightning |
+| `js/land.js` | continent outlines, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
+| `js/art.js` | the map's vector drawings (animals, landmarks, vehicles) and how the land is painted |
+| `js/talks.js` | conversations: places, things people hold, and which reply fits |
 | `js/lesson.js` | generated levels, bonus objectives, results |
 | `js/app.js` | sign-up, profile, rewards, shop, settings |
 | `lang/` | 96 words, 44 phrases and all app text for each of the 20 languages |

@@ -1,11 +1,10 @@
 // Keeps Jargon working without a connection. Raise VERSION whenever any file changes.
-const VERSION = 'jargon-v1';
+const VERSION = 'jargon-v2';
 const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha'.split(' ');
-const SPRITES = 'bear moose raccoon polar toucan frog lion zebra gorilla giraffe elephant tiger camel panda koala kangaroo narwhal orca seals sailboat dolphin whale ship plane2 plane ship2 gull fish fish2 shark'.split(' ');
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  ...['config', 'block', 'core', 'avatar', 'items', 'map', 'lesson', 'app'].map(f => `js/${f}.js`),
-  ...LANGS.map(l => `lang/${l}.js`), 'img/land.webp', ...SPRITES.map(s => `img/${s}.webp`),
+  ...['config', 'block', 'core', 'avatar', 'items', 'land', 'art', 'map', 'talks', 'lesson', 'app'].map(f => `js/${f}.js`),
+  ...LANGS.map(l => `lang/${l}.js`),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png',
 ];
 

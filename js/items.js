@@ -1,18 +1,23 @@
 // Starter clothes, passes, shop stock and achievements.
 'use strict';
-const COL = ['ff5a1f', 'e02d3c', 'f7b500', '2fb457', '1c9cea', '7a4fe0', 'f06bb0', '2b3147', 'ffffff', '8a5a34'];
+// Everyone starts with a few plain shapes; hair, shirts, pants and shoes can be any color.
 const STARTER = {
-  shirt: ['tee', 'hoodie', 'polo'].flatMap(s => COL.map((c, i) => `shirt:${s}:plain:${c}:${i === 8 ? 'ff5a1f' : 'ffffff'}`)).concat('shirt:tee:talk:ff5a1f:a01228', 'shirt:tee:stripes:1c9cea:ffffff', 'shirt:tee:star:2b3147:f7b500', 'shirt:tee:heart:ffffff:e02d3c'),
-  pants: ['long', 'shorts', 'skirt'].flatMap(s => ['2f5fa8', '2b3147', '8a5a34', '7d8596', 'e02d3c', '2fb457'].map(c => `pants:${s}:plain:${c}:ffffff`)),
-  shoes: ['sneaker', 'boot', 'sandal'].flatMap(s => ['ffffff', '2b3147', 'e02d3c', '1c9cea', '8a5a34'].map(c => `shoes:${s}:plain:${c}:${c === 'ffffff' ? 'ff5a1f' : 'f1f3f8'}`)),
-  glasses: ['round', 'square', 'shades'].flatMap(s => ['2b3147', 'e02d3c', '8a5a34'].map(c => `glasses:${s}:plain:${c}:bfe6ff`)),
-  hat: ['cap', 'beanie'].flatMap(s => ['ff5a1f', '1c9cea', '2b3147', '2fb457'].map(c => `hat:${s}:plain:${c}:ffffff`)).concat('hat:flower:plain:f06bb0:f7b500', 'hat:bow:plain:e02d3c:ffffff'),
-  extra: ['e02d3c', '1c9cea', '2fb457'].map(c => `extra:scarf:plain:${c}:ffffff`).concat('extra:tie:plain:e02d3c:ffffff'),
-  scene: ['bfeaff', 'ffe3b8', 'd9f5c8', 'e8dcff'].map(c => `scene:-:plain:${c}:ffffff`),
+  shirt: ['tee', 'hoodie', 'polo', 'jacket'].map(s => `shirt:${s}:plain:ff5a1f:ffffff`), pants: ['long', 'shorts', 'skirt', 'baggy'].map(s => `pants:${s}:plain:2f5fa8:ffffff`),
+  shoes: ['sneaker', 'boot', 'sandal', 'high'].map(s => `shoes:${s}:plain:2b3147:ffffff`), face: ['hat:top:plain:2b3147:e02d3c', 'glasses:round:plain:2b3147:bfe6ff', 'glasses:clown:plain:ffffff:ff5a1f', 'glasses:shades:plain:15171f:7d8596'],
+  extra: [], scene: ['scene:-:plain:bfeaff:ffffff'],
 };
-const FREE = new Set(Object.values(STARTER).flat());
-const owns = id => !id || FREE.has(id) || !!(S && S.owned[id]);
-const DEFAULT_AV = () => ({ skin: rnd(SKINS.length - 1), face: 0, hair: 1 + rnd(9), hairC: rnd(6), shirt: 'shirt:tee:talk:ff5a1f:a01228', pants: STARTER.pants[0], shoes: STARTER.shoes[0], glasses: '', hat: '', extra: '', scene: STARTER.scene[0] });
+const START_FACES = [0, 1, 2, 5, 6, 7], START_HAIR = [1, 3, 4, 5, 6, 7, 8, 9, 10, 0];
+const TINT = new Set(['shirt', 'pants', 'shoes']); // slots whose color the player picks
+// Two ids are the same item when only a color the player can change is different.
+const itemKey = id => TINT.has(cut(id).k) ? id.split(':').slice(0, 3).join(':') : id;
+// Hue 0-360, saturation and brightness 0-1, to a hex color.
+function hsv(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return f(5) + f(3) + f(1); }
+function toHsv(hex) { const n = parseInt(hex, 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, m = Math.max(r, g, b), c = m - Math.min(r, g, b); return [c ? 60 * ((m === r ? (g - b) / c : m === g ? 2 + (b - r) / c : 4 + (r - g) / c) + 6) % 360 : 0, m ? c / m : 0, m]; }
+const lum = h => { const n = parseInt(h, 16); return ((n >> 16) * 3 + (n >> 8 & 255) * 6 + (n & 255)) / 10; };
+function tint(id, hex) { const { k, s, p, b } = cut(id); return [k, s, p, hex, Math.abs(lum(hex) - lum(b)) < 36 ? (lum(hex) > 130 ? '2b3147' : 'ffffff') : b].join(':'); }
+const FREE = new Set(Object.values(STARTER).flat().map(itemKey));
+const owns = id => { if (!id) return true; const k = itemKey(id); return FREE.has(k) || !!(S && (S.owned[id] || Object.keys(S.owned).some(o => itemKey(o) === k))); };
+const DEFAULT_AV = () => ({ skin: rnd(SKINS.length - 1), face: 0, hair: START_HAIR[rnd(8)], hairC: rnd(6), shirt: STARTER.shirt[0], pants: STARTER.pants[0], shoes: STARTER.shoes[0], glasses: '', hat: '', extra: '', scene: STARTER.scene[0] });
 
 const TIERS = {
   basic: { cost: 25, n: 50, coins: [5, 5, 5, 10] }, cool: { cost: 50, n: 100, coins: [5, 5, 10, 5, 10, 5, 10, 10] },
@@ -20,33 +25,38 @@ const TIERS = {
 };
 const TIER_XP = 60; // XP needed for each reward
 const PASSES = [
-  { id: 'learner', nm: 'pLearner', tier: 'basic', free: 1, bg: ['ff8a1f', 'e0301e'], pal: ['ff7a1a', 'e0301e', 'a01228', 'ffd23f', '1c9cea', 'ffffff'], hats: ['grad', 'cap', 'beanie', 'phones', 'top'], glasses: ['round', 'square', 'star', 'monocle'], extras: ['pack', 'scarf', 'medal', 'tie', 'dog', 'cat'], em: ['talk', 'star', 'leaf', 'heart'], shirts: ['tee', 'hoodie', 'polo', 'jacket', 'vest'], shoes: ['sneaker', 'boot'] },
-  { id: 'festive', nm: 'pFestive', tier: 'basic', bg: ['d8263a', '14713d'], pal: ['d8263a', '14823f', 'ffffff', 'f7c948', 'a8182c', '9ad7f5'], hats: ['santa', 'antlers', 'beanie', 'party', 'bow'], glasses: ['star', 'round', 'heart'], extras: ['scarf', 'tie', 'balloon', 'sack', 'dog', 'drake'], em: ['snow', 'tree', 'gift', 'star'], shirts: ['hoodie', 'tee', 'jacket', 'robe'], shoes: ['boot', 'sneaker'] },
-  { id: 'creepy', nm: 'pCreepy', tier: 'basic', bg: ['5b2a86', 'f07a13'], pal: ['5b2a86', 'f07a13', '1d1830', '7bd13b', 'e9e4f5', '8e1b2f'], hats: ['witch', 'pumpkin', 'horns', 'top', 'ears'], glasses: ['heart', 'patch', 'shades', 'monocle'], extras: ['ghost', 'cape', 'wings', 'cat', 'chain', 'balloon'], em: ['skull', 'pumpkin', 'web', 'moon'], shirts: ['robe', 'tee', 'hoodie', 'suit'], shoes: ['boot', 'claw'] },
-  { id: 'super', nm: 'pSuper', tier: 'basic', bg: ['1f5be0', 'e0252f'], pal: ['1f5be0', 'e0252f', 'ffd21f', '16b98a', '20243a', 'ffffff'], hats: ['ears', 'cap', 'halo', 'phones', 'horns'], glasses: ['mask', 'visor', 'goggles', 'shades'], extras: ['cape', 'jet', 'medal', 'dog', 'bot', 'wings'], em: ['bolt', 'star', 'flame', 'gem'], shirts: ['armor', 'tee', 'vest', 'hoodie'], shoes: ['boot', 'rocket'] },
-  { id: 'space', nm: 'pSpace', tier: 'cool', bg: ['1a1f5c', '7a3df0'], pal: ['e9eef8', '2a2f7a', '7a3df0', '55e07a', 'ff7a3d', '29c4e8', '10142e'], hats: ['space', 'antenna', 'phones', 'halo', 'beanie'], glasses: ['visor', 'goggles', 'star', 'shades'], extras: ['jet', 'ufo', 'bot', 'pack', 'balloon', 'cape'], em: ['alien', 'rocket', 'star', 'moon'], shirts: ['armor', 'jacket', 'hoodie', 'tee'], shoes: ['rocket', 'boot', 'sneaker'] },
-  { id: 'greedy', nm: 'pGreedy', tier: 'cool', bg: ['f7b500', '9a5b00'], pal: ['f7c21f', 'c98a00', '1f1a10', 'fff3c4', '15803d', '7a1fa0', 'ffffff'], hats: ['crown', 'top', 'cowboy', 'cap', 'halo'], glasses: ['monocle', 'shades', 'star', 'round'], extras: ['chain', 'sack', 'medal', 'cape', 'cat', 'bird'], em: ['coin', 'gem', 'star'], shirts: ['suit', 'jacket', 'robe', 'tee'], shoes: ['sneaker', 'boot'] },
-  { id: 'cops', nm: 'pCops', tier: 'cool', bg: ['1d3f8f', '20222e'], pal: ['1d3f8f', '14161f', 'f3f4f8', 'f0b400', '7f8797', 'c9252d', '5a4632'], hats: ['police', 'robber', 'cowboy', 'cap', 'beanie'], glasses: ['mask', 'shades', 'visor', 'monocle'], extras: ['sack', 'dog', 'medal', 'chain', 'tie', 'bot'], em: ['badge', 'print', 'coin', 'star'], shirts: ['jacket', 'tee', 'polo', 'suit'], shoes: ['boot', 'sneaker'], stripes: 1 },
-  { id: 'pirate', nm: 'pPirate', tier: 'awesome', bg: ['0d6e80', '3a1f14'], pal: ['14202e', 'c52233', 'f1e7d0', 'd9a521', '0d6e80', '6b3f22', 'e8752a'], hats: ['pirate', 'ninja', 'cowboy', 'robber', 'crown'], glasses: ['patch', 'monocle', 'goggles', 'round'], extras: ['bird', 'sack', 'chain', 'cape', 'scarf', 'pack', 'cat'], em: ['anchor', 'skull', 'bone', 'gem', 'coin'], shirts: ['vest', 'jacket', 'robe', 'tee', 'suit'], shoes: ['boot', 'sandal'] },
-  { id: 'dino', nm: 'pDino', tier: 'awesome', bg: ['4caf3a', '8a5a22'], pal: ['4caf3a', '1f7a4a', 'f28a1c', '8a5a34', 'f6e3b0', '6b4fc4', 'd83c34'], hats: ['dino', 'horns', 'cowboy', 'cap', 'flower'], glasses: ['goggles', 'round', 'square', 'shades'], extras: ['tail', 'drake', 'pack', 'scarf', 'balloon', 'bird', 'medal'], em: ['bone', 'paw', 'leaf', 'scale', 'flame'], shirts: ['hoodie', 'vest', 'tee', 'polo', 'jacket'], shoes: ['claw', 'boot', 'sandal'] },
-  { id: 'dragon', nm: 'pDragon', tier: 'legendary', bg: ['a3122a', 'ff9a1f'], pal: ['a3122a', 'ff7a1a', 'f7c21f', '1a1420', '0f8a7a', '5a2fa8', 'e8e4f0', '2f62d8'], hats: ['horns', 'knight', 'crown', 'dino', 'halo'], glasses: ['visor', 'mask', 'goggles', 'monocle', 'star'], extras: ['wings', 'tail', 'drake', 'cape', 'chain', 'medal', 'sack'], em: ['flame', 'scale', 'gem', 'bolt', 'skull'], shirts: ['armor', 'robe', 'jacket', 'hoodie', 'vest'], shoes: ['claw', 'boot', 'rocket'] },
-  { id: 'ninja', nm: 'pNinja', tier: 'legendary', bg: ['14161f', 'd01f3c'], pal: ['14161f', 'd01f3c', '3a4052', 'f1f1f4', '1f6fd0', '6a2fc0', '17906a', 'f0b400'], hats: ['ninja', 'robber', 'halo', 'ears', 'phones', 'horns'], glasses: ['mask', 'visor', 'shades', 'goggles', 'patch'], extras: ['scarf', 'cape', 'pack', 'cat', 'bird', 'jet', 'ghost'], em: ['shuriken', 'moon', 'bolt', 'flame', 'leaf'], shirts: ['robe', 'hoodie', 'armor', 'vest', 'tee'], shoes: ['sandal', 'boot', 'sneaker'] },
+  { id: 'learner', nm: 'pLearner', tier: 'basic', free: 1, bg: ['ff8a1f', 'e0301e'], pal: ['ff7a1a', 'e0301e', 'a01228', 'ffd23f', '1c9cea', 'ffffff'], hats: ['grad', 'cap', 'beanie', 'phones', 'top'], glasses: ['kitty', 'round', 'square', 'star', 'monocle'], extras: ['pack', 'scarf', 'medal', 'tie', 'dog', 'cat'], em: ['talk', 'star', 'leaf', 'heart'], shirts: ['tee', 'hoodie', 'polo', 'jacket', 'vest'], shoes: ['sneaker', 'boot'] },
+  { id: 'festive', nm: 'pFestive', tier: 'basic', bg: ['d8263a', '14713d'], pal: ['d8263a', '14823f', 'ffffff', 'f7c948', 'a8182c', '9ad7f5'], hats: ['santa', 'antlers', 'beanie', 'party', 'bow'], glasses: ['kitty', 'star', 'round', 'heart'], extras: ['scarf', 'tie', 'balloon', 'sack', 'dog', 'drake'], em: ['snow', 'tree', 'gift', 'star'], shirts: ['hoodie', 'tee', 'jacket', 'robe'], shoes: ['boot', 'sneaker'] },
+  { id: 'creepy', nm: 'pCreepy', tier: 'basic', bg: ['5b2a86', 'f07a13'], pal: ['5b2a86', 'f07a13', '1d1830', '7bd13b', 'e9e4f5', '8e1b2f'], hats: ['witch', 'pumpkin', 'horns', 'top', 'ears'], glasses: ['skull', 'heart', 'patch', 'shades', 'monocle'], extras: ['ghost', 'cape', 'wings', 'cat', 'chain', 'balloon'], em: ['skull', 'pumpkin', 'web', 'moon'], shirts: ['robe', 'tee', 'hoodie', 'suit'], shoes: ['boot', 'claw'] },
+  { id: 'super', nm: 'pSuper', tier: 'basic', bg: ['1f5be0', 'e0252f'], pal: ['1f5be0', 'e0252f', 'ffd21f', '16b98a', '20243a', 'ffffff'], hats: ['ears', 'cap', 'halo', 'phones', 'horns'], glasses: ['robot', 'mask', 'visor', 'goggles', 'shades'], extras: ['cape', 'jet', 'medal', 'dog', 'bot', 'wings'], em: ['bolt', 'star', 'flame', 'gem'], shirts: ['armor', 'tee', 'vest', 'hoodie'], shoes: ['boot', 'rocket'] },
+  { id: 'space', nm: 'pSpace', tier: 'cool', bg: ['1a1f5c', '7a3df0'], pal: ['e9eef8', '2a2f7a', '7a3df0', '55e07a', 'ff7a3d', '29c4e8', '10142e'], hats: ['space', 'antenna', 'phones', 'halo', 'beanie'], glasses: ['robot', 'visor', 'goggles', 'star', 'shades'], extras: ['jet', 'ufo', 'bot', 'pack', 'balloon', 'cape'], em: ['alien', 'rocket', 'star', 'moon'], shirts: ['armor', 'jacket', 'hoodie', 'tee'], shoes: ['rocket', 'boot', 'sneaker'] },
+  { id: 'greedy', nm: 'pGreedy', tier: 'cool', bg: ['f7b500', '9a5b00'], pal: ['f7c21f', 'c98a00', '1f1a10', 'fff3c4', '15803d', '7a1fa0', 'ffffff'], hats: ['crown', 'top', 'cowboy', 'cap', 'halo'], glasses: ['kitty', 'monocle', 'shades', 'star', 'round'], extras: ['chain', 'sack', 'medal', 'cape', 'cat', 'bird'], em: ['coin', 'gem', 'star'], shirts: ['suit', 'jacket', 'robe', 'tee'], shoes: ['sneaker', 'boot'] },
+  { id: 'cops', nm: 'pCops', tier: 'cool', bg: ['1d3f8f', '20222e'], pal: ['1d3f8f', '14161f', 'f3f4f8', 'f0b400', '7f8797', 'c9252d', '5a4632'], hats: ['police', 'robber', 'cowboy', 'cap', 'beanie'], glasses: ['clown', 'mask', 'shades', 'visor', 'monocle'], extras: ['sack', 'dog', 'medal', 'chain', 'tie', 'bot'], em: ['badge', 'print', 'coin', 'star'], shirts: ['jacket', 'tee', 'polo', 'suit'], shoes: ['boot', 'sneaker'], stripes: 1 },
+  { id: 'pirate', nm: 'pPirate', tier: 'awesome', bg: ['0d6e80', '3a1f14'], pal: ['14202e', 'c52233', 'f1e7d0', 'd9a521', '0d6e80', '6b3f22', 'e8752a'], hats: ['pirate', 'ninja', 'cowboy', 'robber', 'crown'], glasses: ['skull', 'patch', 'monocle', 'goggles', 'round'], extras: ['bird', 'sack', 'chain', 'cape', 'scarf', 'pack', 'cat'], em: ['anchor', 'skull', 'bone', 'gem', 'coin'], shirts: ['vest', 'jacket', 'robe', 'tee', 'suit'], shoes: ['boot', 'sandal'] },
+  { id: 'dino', nm: 'pDino', tier: 'awesome', bg: ['4caf3a', '8a5a22'], pal: ['4caf3a', '1f7a4a', 'f28a1c', '8a5a34', 'f6e3b0', '6b4fc4', 'd83c34'], hats: ['dino', 'horns', 'cowboy', 'cap', 'flower'], glasses: ['kitty', 'goggles', 'round', 'square', 'shades'], extras: ['tail', 'drake', 'pack', 'scarf', 'balloon', 'bird', 'medal'], em: ['bone', 'paw', 'leaf', 'scale', 'flame'], shirts: ['hoodie', 'vest', 'tee', 'polo', 'jacket'], shoes: ['claw', 'boot', 'sandal'] },
+  { id: 'dragon', nm: 'pDragon', tier: 'legendary', bg: ['a3122a', 'ff9a1f'], pal: ['a3122a', 'ff7a1a', 'f7c21f', '1a1420', '0f8a7a', '5a2fa8', 'e8e4f0', '2f62d8'], hats: ['horns', 'knight', 'crown', 'dino', 'halo'], glasses: ['skull', 'visor', 'mask', 'goggles', 'monocle', 'star'], extras: ['wings', 'tail', 'drake', 'cape', 'chain', 'medal', 'sack'], em: ['flame', 'scale', 'gem', 'bolt', 'skull'], shirts: ['armor', 'robe', 'jacket', 'hoodie', 'vest'], shoes: ['claw', 'boot', 'rocket'] },
+  { id: 'ninja', nm: 'pNinja', tier: 'legendary', bg: ['14161f', 'd01f3c'], pal: ['14161f', 'd01f3c', '3a4052', 'f1f1f4', '1f6fd0', '6a2fc0', '17906a', 'f0b400'], hats: ['ninja', 'robber', 'halo', 'ears', 'phones', 'horns'], glasses: ['kitty', 'mask', 'visor', 'shades', 'goggles', 'patch'], extras: ['scarf', 'cape', 'pack', 'cat', 'bird', 'jet', 'ghost'], em: ['shuriken', 'moon', 'bolt', 'flame', 'leaf'], shirts: ['robe', 'hoodie', 'armor', 'vest', 'tee'], shoes: ['sandal', 'boot', 'sneaker'] },
 ];
 const PASS = Object.fromEntries(PASSES.map(p => [p.id, p]));
 const PATS = ['plain', 'stripes', 'bars', 'slant', 'dots', 'checks', 'plaid', 'zig', 'camo', 'fade', 'spark'];
+const ALL = { shirt: ['tee', 'hoodie', 'polo', 'jacket', 'vest', 'suit', 'robe', 'armor'], pants: ['long', 'shorts', 'skirt', 'baggy', 'flare', 'cargo', 'overall'], shoes: ['sneaker', 'boot', 'sandal', 'high', 'slipper', 'claw', 'rocket'] };
 const used = new Set(FREE);
+// Every shirt, pair of pants and pair of shoes is a new shape or pattern, never just a new color.
 function makeItem(p, r, slot) {
-  const g = a => a[Math.floor(r() * a.length)], pat = () => r() < .45 ? g(p.em) : p.stripes && r() < .3 ? 'stripes' : g(PATS);
+  const g = a => a[Math.floor(r() * a.length)], pat = () => r() < .5 ? g(p.em) : p.stripes && r() < .3 ? 'stripes' : g(PATS);
   for (let i = 0; ; i++) {
-    const a = g(p.pal); let b = g(p.pal); if (a === b) continue;
-    const id = { shirt: () => `shirt:${g(p.shirts)}:${pat()}:${a}:${b}`, pants: () => `pants:${g(['long', 'shorts', 'skirt', 'baggy', 'long'])}:${g(['side', ...PATS])}:${a}:${b}`, shoes: () => `shoes:${g(p.shoes)}:plain:${a}:${b}`, glasses: () => `glasses:${g(p.glasses)}:plain:${a}:${b}`, hat: () => `hat:${g(p.hats)}:${pat()}:${a}:${b}`, extra: () => `extra:${g(p.extras)}:${g(p.em)}:${a}:${b}`, scene: () => `scene:-:${r() < .6 ? g(p.em) : g(PATS.slice(1))}:${a}:${b}` }[slot]();
+    const wide = i > 60, a = g(p.pal); let b = g(p.pal); if (a === b || TINT.has(slot) && Math.abs(lum(a) - lum(b)) < 36) continue;
+    const id = {
+      shirt: () => `shirt:${g(wide ? ALL.shirt : p.shirts)}:${pat()}:${a}:${b}`, pants: () => `pants:${g(ALL.pants)}:${r() < .15 ? 'side' : pat()}:${a}:${b}`, shoes: () => `shoes:${g(wide ? ALL.shoes : [...p.shoes, 'high', 'slipper'])}:${pat()}:${a}:${b}`,
+      glasses: () => `glasses:${g(p.glasses)}:plain:${a}:${b}`, hat: () => `hat:${g(p.hats)}:${pat()}:${a}:${b}`, extra: () => `extra:${g(p.extras)}:${g(p.em)}:${a}:${b}`, scene: () => `scene:-:${r() < .6 ? g(p.em) : g(PATS.slice(1))}:${a}:${b}`,
+    }[slot]();
     // Items whose pattern is not drawn would look the same with another pattern, so compare them without it.
-    const k = /^(hat:(crown|space|antenna|santa|horns|halo|phones|flower|antlers|pumpkin|knight|grad|ears|police|robber|dino|bow)|extra:(wings|pack|jet|scarf|tie|tail|cat|dog|ghost|ufo|bird|drake|bot))/.test(id) ? id.replace(/^(\w+:\w+):[\w-]+/, '$1:plain') : id;
-    if (!used.has(k) || i > 300) { used.add(k); return k; }
+    const full = /^(shoes:(sandal)|hat:(crown|space|antenna|santa|horns|halo|phones|flower|antlers|pumpkin|knight|grad|ears|police|robber|dino|bow)|extra:(wings|pack|jet|scarf|tie|tail|cat|dog|ghost|ufo|bird|drake|bot))/.test(id) ? id.replace(/^(\w+:\w+):[\w-]+/, '$1:plain') : id, k = itemKey(full);
+    if (!used.has(k) || i > 2000) { used.add(k); return full; }
   }
 }
 for (const p of PASSES) {
-  const T = TIERS[p.tier], r = seeded('pass-' + p.id), order = ['shirt', 'hat', 'pants', 'scene', 'shoes', 'extra', 'shirt', 'glasses', 'pants', 'hat'];
+  const T = TIERS[p.tier], r = seeded('pass-' + p.id), order = ['shirt', 'hat', 'pants', 'glasses', 'shoes', 'extra', 'shirt', 'hat', 'scene', 'glasses', 'extra', 'hat'];
   const at = new Map(T.coins.map((c, i) => [Math.round((i + 1) * T.n / (T.coins.length + .35)) - 1, c]));
   p.n = T.n; p.cost = p.free ? 0 : T.cost; p.gain = T.coins.reduce((x, y) => x + y, 0); let k = 0;
   p.rewards = Array.from({ length: T.n }, (_, i) => at.has(i) ? { coins: at.get(i) } : { item: makeItem(p, r, order[k++ % order.length]) });
@@ -96,6 +106,7 @@ const GUESTS = {
   Dawson: { skin: 5, face: 2, hair: 3, hairC: 0, shirt: 'shirt:jacket:plain:2fb457:ffffff', pants: 'pants:baggy:camo:8a7a4a:5a5230', shoes: 'shoes:boot:plain:8a5a34:2b3147', hat: '', glasses: 'glasses:round:plain:2b3147:bfe6ff', extra: 'extra:chain:star:f7c21f:f7c21f' },
 };
 function stranger() {
-  const any = k => pick(STARTER[k]), p = pick(PASSES), item = k => Math.random() < .5 ? any(k) : (pick(p.rewards.filter(r => r.item && r.item.startsWith(k + ':'))) || { item: any(k) }).item;
-  return { skin: rnd(SKINS.length - 1), face: rnd(FACES), hair: rnd(HAIR_STYLES), hairC: rnd(8), shirt: item('shirt'), pants: item('pants'), shoes: any('shoes'), glasses: Math.random() < .3 ? any('glasses') : '', hat: Math.random() < .25 ? any('hat') : '', extra: '' };
+  const hue = () => hsv(rnd(360), .35 + Math.random() * .6, .45 + Math.random() * .55), p = pick(PASSES), item = k => { const won = p.rewards.filter(r => r.item && r.item.startsWith(k + ':')); return tint(Math.random() < .5 && won.length ? pick(won).item : pick(STARTER[k]), hue()); };
+  const worn = Math.random() < .35 ? pick(STARTER.face) : '';
+  return { skin: rnd(SKINS.length - 1), face: rnd(FACES), hair: rnd(HAIR_STYLES), hairC: rnd(8), shirt: item('shirt'), pants: item('pants'), shoes: item('shoes'), glasses: worn.startsWith('glasses') ? worn : '', hat: worn.startsWith('hat') ? worn : '', extra: '' };
 }

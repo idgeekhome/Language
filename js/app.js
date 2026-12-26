@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.0', CHANGES = [{ v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.1', CHANGES = [{ v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   map: ic('<circle cx="12" cy="12" r="10" fill="#35c9e6"/><path d="M5 5.500Q9 3 11 5T9 9 7 12 4 11 2.500 9 5 5.500ZM13 8Q17 5 20.500 7.500 22.500 12 20 16 16 18 15 14T13 8ZM8 15Q12 15 11 18T8 21Q6 18 8 15Z" fill="#3fbf4d"/>'),
@@ -34,30 +34,84 @@ function ask(html, btns, setup) {
 }
 function confetti() { if (!animOn()) return; const c = $('#confetti'); c.innerHTML = Array.from({ length: 70 }, () => `<i style="left:${rnd(100)}%;background:${pick(['#ff5a1f', '#ffc928', '#2fb457', '#1c9cea', '#7a4fe0', '#f06bb0'])};--x:${rnd(200) - 100}px;--r:${rnd(900)}deg;animation-delay:${rnd(500)}ms;animation-duration:${1700 + rnd(1300)}ms"></i>`).join(''); setTimeout(() => c.innerHTML = '', 3600); }
 function applySettings() {
-  const s = S ? S.set : { dark: matchMedia('(prefers-color-scheme: dark)').matches, anim: animOn() };
+  const s = S ? S.set : { dark: false, anim: animOn() };
   document.documentElement.dataset.theme = s.dark ? 'dark' : 'light'; document.body.classList.toggle('still', !s.anim); $('meta[name=theme-color]').content = s.dark ? '#0d3c55' : '#3ad3d0';
 }
 const langOptions = sel => Object.keys(LANGS).map(c => [c, LANGS[c].own]).sort((a, b) => langName(a[0]).localeCompare(langName(b[0]), uiLang())).map(([c, o]) => `<option value="${c}" ${c === sel ? 'selected' : ''}>${esc(o)}${langName(c) !== o ? ' · ' + esc(langName(c)) : ''}</option>`).join('');
 
 /* ---------- Character editor (used for sign-up and from the profile) ---------- */
-const SLOTS = ['face', 'hair', 'skin', 'shirt', 'pants', 'shoes', 'glasses', 'hat', 'extra'];
-function editor(root, av, start = 'face') {
-  let tab = start; const icon = { shirt: 'shirt:tee:plain:ff5a1f:ffffff', pants: 'pants:long:plain:2f5fa8:ffffff', shoes: 'shoes:sneaker:plain:2b3147:ffffff', glasses: 'glasses:round:plain:2b3147:bfe6ff', hat: 'hat:cap:plain:1c9cea:ffffff', extra: 'extra:scarf:plain:2fb457:ffffff' };
-  root.innerHTML = `<div class="ed"><div class="edview"></div><div class="edtabs">${SLOTS.map(k => `<button type="button" data-slot="${k}" aria-label="${esc(t(k))}">${icon[k] ? itemArt(icon[k]) : k === 'face' ? ICON.face : k === 'skin' ? '<i class="sw" style="background:linear-gradient(90deg,#ffdfc4 33%,#c07f4f 33% 66%,#643a22 66%)"></i>' : '<svg class="item" viewBox="38 22 124 70">' + hair(2, HAIRS[1]).front + '</svg>'}<span>${esc(t(k))}</span></button>`).join('')}</div><div class="edopts"></div></div>`;
-  const view = () => { const v = $('.edview', root), sc = av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : ''; v.innerHTML = sc + avatar(av, { cls: 'idle' }); };
+const SLOTS = ['hair', 'face', 'skin', 'shirt', 'pants', 'shoes', 'extra'];
+function editor(root, av, start = 'hair') {
+  let tab = start; const icon = { shirt: 'shirt:tee:plain:ff5a1f:ffffff', pants: 'pants:long:plain:2f5fa8:ffffff', shoes: 'shoes:sneaker:plain:2b3147:ffffff', extra: 'extra:scarf:plain:2fb457:ffffff' };
+  root.innerHTML = `<div class="ed"><div class="edview"></div><div class="edtabs">${SLOTS.map(k => `<button type="button" data-slot="${k}" aria-label="${esc(t(k))}">${icon[k] ? itemArt(icon[k]) : k === 'face' ? ICON.face : k === 'skin' ? '<i class="sw" style="background:linear-gradient(90deg,#ffdfc4 33%,#c07f4f 33% 66%,#643a22 66%)"></i>' : '<svg class="item" viewBox="38 22 124 70">' + hair(2, HAIRS[1]).front + '</svg>'}<span>${esc(t(k))}</span></button>`).join('')}</div><div class="edopts"></div><div class="wheelpop" hidden></div></div>`;
+  const view = () => { const v = $('.edview', root), sc = av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : ''; v.innerHTML = sc + avatar(av, { cls: 'idle' }); look(); };
+  const colorOf = k => k === 'hair' ? hairHex(av.hairC) : cut(av[k]).a;
   const opts = () => {
     $$('.edtabs button', root).forEach(b => b.classList.toggle('on', b.dataset.slot === tab)); const o = $('.edopts', root), b = (v, on, inner, k = tab) => `<button type="button" class="${on ? 'on' : ''}" data-k="${k}" data-v="${esc(v)}">${inner}</button>`; let h = '';
-    const head = x => avatar({ ...av, hat: '', glasses: '', extra: '', ...x }, { view: 'head' });
+    const head = x => avatar({ ...av, hat: '', glasses: '', extra: '', ...x }, { view: 'head' }), won = (...ks) => S ? Object.keys(S.owned).filter(i => ks.includes(i.split(':')[0])).reverse() : [];
+    const none = `<svg class="item" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#9aa6bb" stroke-width="2.500"/><path d="M6.500 17.500 17.500 6.500" stroke="#9aa6bb" stroke-width="2.500"/></svg>`;
     if (tab === 'skin') h = SKINS.map((c, i) => b(i, av.skin === i, `<i class="sw" style="background:#${c}"></i>`)).join('');
-    else if (tab === 'face') h = FACE.map((_, i) => b(i, av.face === i, head({ face: i }))).join('');
-    else if (tab === 'hair') h = HAIRS.map((c, i) => b(i, av.hairC === i, `<i class="sw" style="background:#${c}"></i>`, 'hairC')).join('') + '<hr>' + Array.from({ length: HAIR_STYLES }, (_, i) => b(i, av.hair === i, head({ hair: i }))).join('');
-    else { const mine = k => (S ? Object.keys(S.owned).filter(i => i.startsWith(k + ':')).reverse() : []).concat(STARTER[k]), none = `<svg class="item" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#9aa6bb" stroke-width="2.500"/><path d="M6.500 17.500 17.500 6.500" stroke="#9aa6bb" stroke-width="2.500"/></svg>`;
-      h = (['glasses', 'hat', 'extra'].includes(tab) ? b('', !av[tab], none) : '') + mine(tab).map(i => b(i, av[tab] === i, itemArt(i))).join(''); if (tab === 'extra') h += '<hr>' + mine('scene').map(i => b(i, av.scene === i, itemArt(i), 'scene')).join(''); }
+    else if (tab === 'hair') h = START_HAIR.map(i => b(i, av.hair === i, head({ hair: i }))).join('');
+    else if (tab === 'face') h = START_FACES.map(i => b(i, av.face === i, head({ face: i }))).join('') + '<hr>' + b('', !av.hat && !av.glasses, none, 'worn') + [...STARTER.face, ...won('hat', 'glasses')].map(i => b(i, av.hat === i || av.glasses === i, itemArt(i), 'worn')).join('');
+    else if (tab === 'extra') { const e = won('extra'), sc = won('scene'); h = (e.length ? b('', !av.extra, none) + e.map(i => b(i, av.extra === i, itemArt(i))).join('') : `<p class="empty" data-ui>${ICON.rewards}${esc(t('earnIt'))}</p>`) + (sc.length ? '<hr>' + [...STARTER.scene, ...sc].map(i => b(i, av.scene === i, itemArt(i), 'scene')).join('') : ''); }
+    else { const seen = new Set(), c = cut(av[tab]).a; h = [...STARTER[tab], ...won(tab)].filter(i => !seen.has(itemKey(i)) && seen.add(itemKey(i))).map(i => { const on = itemKey(av[tab]) === itemKey(i); return b(i, on, itemArt(on ? av[tab] : i)); }).join(''); }
     o.innerHTML = h;
   };
-  root.onclick = e => { const s = e.target.closest('[data-slot]'), v = e.target.closest('[data-v]'); if (s) { tab = s.dataset.slot; Sound.play('tap'); opts(); $('.edopts', root).scrollTop = 0; } else if (v) { const k = v.dataset.k; av[k] = ['skin', 'face', 'hair', 'hairC'].includes(k) ? +v.dataset.v : v.dataset.v; Sound.play('pop'); $$(`[data-k="${k}"]`, root).forEach(x => x.classList.toggle('on', x === v)); view(); $('.edview .av', root)?.classList.add('jump'); } };
+  // The color wheel: hue around, strength outwards, brightness on the slider.
+  const openWheel = k => {
+    const w = $('.wheelpop', root); let [h, s, v] = toHsv(colorOf(k)); w.hidden = false;
+    const quick = k === 'hair' ? HAIRS : ['ff5a1f', 'e02d3c', 'f7b500', '2fb457', '1c9cea', '7a4fe0', 'f06bb0', '2b3147', 'ffffff', '8a5a34'];
+    w.innerHTML = `<div class="whead"><b data-ui>${esc(t('color'))}</b><button type="button" class="wok" aria-label="${esc(t('done'))}">${ICON.tick}</button></div><div class="wrow"><div class="wheel" role="slider" tabindex="0" aria-label="${esc(t('color'))}" aria-valuemin="0" aria-valuemax="360"><i class="wdim"></i><i class="wdot"></i></div><div class="wside"><input type="range" min="8" max="100" aria-label="${esc(t('color'))}"><div class="quick">${quick.map(c => `<button type="button" data-q="${c}" style="background:#${c}" aria-label="#${c}"></button>`).join('')}</div></div></div>`;
+    const el = $('.wheel', w), dot = $('.wdot', w), rng = $('input', w);
+    const put = (paint = true) => {
+      const hex = hsv(h, s, v), a = h * Math.PI / 180; dot.style.left = 50 + 50 * s * Math.sin(a) + '%'; dot.style.top = 50 - 50 * s * Math.cos(a) + '%'; dot.style.background = '#' + hex; $('.wdim', w).style.opacity = (1 - v) * .85; rng.value = Math.round(v * 100); rng.style.setProperty('--full', '#' + hsv(h, s, 1)); el.setAttribute('aria-valuenow', Math.round(h));
+      if (!paint) return; if (k === 'hair') av.hairC = hex; else av[k] = tint(av[k], hex); view(); const on = $(`.edopts .on[data-k="${k}"]`, root); if (on) on.innerHTML = k === 'hair' ? avatar({ ...av, hat: '', glasses: '', extra: '' }, { view: 'head' }) : itemArt(av[k]);
+    };
+    const at = e => { const r = el.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; h = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; s = Math.min(1, Math.hypot(x, y) / (r.width / 2)); if (v < .15) v = .8; put(); };
+    el.onpointerdown = e => { el.setPointerCapture(e.pointerId); at(e); Sound.play('tile'); }; el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) at(e); };
+    el.onkeydown = e => { const d = { ArrowRight: [6, 0], ArrowLeft: [-6, 0], ArrowUp: [0, .06], ArrowDown: [0, -.06] }[e.key]; if (d) { e.preventDefault(); h = (h + d[0] + 360) % 360; s = clamp(s + d[1], 0, 1); put(); } };
+    rng.oninput = () => { v = rng.value / 100; put(); }; $$('[data-q]', w).forEach(b => b.onclick = e => { e.stopPropagation(); [h, s, v] = toHsv(b.dataset.q); Sound.play('pop'); put(); });
+    $('.wok', w).onclick = e => { e.stopPropagation(); Sound.play('tap'); shut(); }; put(false); const box = root.closest('.popup,.box'); if (box) box.scrollBy({ top: root.getBoundingClientRect().bottom + 10 - (box.getBoundingClientRect().bottom - ($('.pdone', box)?.offsetHeight || 0)), behavior: animOn() ? 'smooth' : 'auto' });
+  }, shut = () => { $('.wheelpop', root).hidden = true; };
+  root.onclick = e => {
+    const s = e.target.closest('[data-slot]'), v = e.target.closest('[data-v]'); if (s) { tab = s.dataset.slot; Sound.play('tap'); shut(); opts(); $('.edopts', root).scrollTop = 0; return; } if (!v) return;
+    const k = v.dataset.k, x = v.dataset.v; Sound.play('pop');
+    if (k === 'worn') { const sl = x.split(':')[0]; if (!x) av.hat = av.glasses = ''; else av[sl] = av[sl] === x ? '' : x; opts(); } // tap again to take it off
+    else if (TINT.has(k)) { av[k] = tint(x, cut(av[k]).a); opts(); openWheel(k); }
+    else { av[k] = ['skin', 'face', 'hair'].includes(k) ? +x : x; $$(`[data-k="${k}"]`, root).forEach(b => b.classList.toggle('on', b === v)); if (k === 'hair') openWheel('hair'); }
+    view(); $('.edview .av', root)?.classList.add('jump');
+  };
   view(); opts();
 }
+
+/* ---------- Eyes that follow the pointer, or the last tap ---------- */
+const gaze = { x: innerWidth / 2, y: innerHeight / 2, on: false, raf: 0 };
+function look() {
+  if (gaze.raf || !gaze.on) return; gaze.raf = requestAnimationFrame(() => {
+    gaze.raf = 0; for (const a of $$('.edview .av,.hero .av,.scene .av,.try .av')) { const r = a.getBoundingClientRect(); if (!r.width) continue; const dx = gaze.x - r.left - r.width / 2, dy = gaze.y - r.top - r.height * .38, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 60); a.style.setProperty('--ex', (dx / d * k * 3.6).toFixed(2) + 'px'); a.style.setProperty('--ey', (dy / d * k * 4).toFixed(2) + 'px'); }
+  });
+}
+for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { gaze.x = e.clientX; gaze.y = e.clientY; gaze.on = true; look(); }, { passive: true });
+setInterval(look, 400); // characters that appeared since the last move
+
+/* ---------- Scroll bars that always show when something is cut off ---------- */
+const BARRED = '.edtabs,.edopts,.passes,.langs,.haul,#pbody,.popup,#modal .box,#lbody,.results', bars = new Map();
+function placeBars() {
+  for (const [el, b] of bars) if (!el.isConnected || !b.isConnected) { b.remove(); bars.delete(el); }
+  for (const el of $$(BARRED)) {
+    const over = el.scrollHeight - el.clientHeight, wide = el.matches('.edtabs,.passes'), max = wide ? el.scrollWidth - el.clientWidth : over; let b = bars.get(el);
+    if (max < 4 || !el.clientHeight || !el.offsetParent && getComputedStyle(el).position !== 'fixed') { if (b) b.hidden = true; continue; }
+    if (!b) {
+      b = document.createElement('div'); b.className = 'sbar' + (wide ? ' wide' : ''); b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i></i>'; el.after(b); if (getComputedStyle(b.parentNode).position === 'static') b.parentNode.style.position = 'relative'; bars.set(el, b); el.addEventListener('scroll', placeBars, { passive: true });
+      let from = null; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY, el.scrollLeft, el.scrollTop]; const r = b.firstChild.getBoundingClientRect(); if (wide ? e.clientX < r.left || e.clientX > r.right : e.clientY < r.top || e.clientY > r.bottom) { const s = b.getBoundingClientRect(); wide ? el.scrollLeft += e.clientX - (r.left + r.width / 2) : el.scrollTop += (e.clientY - (r.top + r.height / 2)) / s.height * el.scrollHeight; from[2] = el.scrollLeft; from[3] = el.scrollTop; } };
+      b.onpointermove = e => { if (!from) return; const s = b.getBoundingClientRect(); wide ? el.scrollLeft = from[2] + (e.clientX - from[0]) / s.width * el.scrollWidth : el.scrollTop = from[3] + (e.clientY - from[1]) / s.height * el.scrollHeight; }; b.onpointerup = b.onpointercancel = () => { from = null; }; b.onclick = e => e.stopPropagation();
+    }
+    b.hidden = false; const th = b.firstChild.style, rtl = getComputedStyle(el).direction === 'rtl', x = el.offsetLeft, y = el.offsetTop, W = el.offsetWidth, H = el.offsetHeight;
+    if (wide) { b.style.cssText = `left:${x + 16}px;top:${y + H - 9}px;width:${W - 32}px`; th.width = Math.max(12, 100 * el.clientWidth / el.scrollWidth) + '%'; const p = Math.abs(el.scrollLeft) / max, room = 100 - parseFloat(th.width); th.left = (rtl ? 1 - p : p) * room + '%'; }
+    else { const pad = Math.min(26, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 4), foot = $('.pdone', el)?.offsetHeight || 0; b.style.cssText = `left:${rtl ? x + 2 : x + W - 11}px;top:${y + pad}px;height:${H - pad * 2 - foot}px`; th.height = Math.max(12, 100 * el.clientHeight / el.scrollHeight) + '%'; th.top = el.scrollTop / max * (100 - parseFloat(th.height)) + '%'; }
+  }
+}
+setInterval(placeBars, 300); addEventListener('resize', placeBars);
 
 /* ---------- First screen ---------- */
 const guest = { name: '', av: null };
@@ -80,12 +134,12 @@ function signup() {
   if ($('#uhave')) $('#uhave').onclick = signin;
 }
 async function signin() {
-  const known = localNames(), pickOne = n => { S = store.get(acctKey(n)); store.set('jargon:cur', n); enter(true); };
+  const known = localNames(), pickOne = n => { S = upgrade(store.get(acctKey(n))); store.set('jargon:cur', n); enter(true); };
   const go = await ask(`<h2>${esc(t('signin'))}</h2>${known.map(n => `<button class="who" data-who="${esc(n)}">${avatar(store.get(acctKey(n)).av, { view: 'head' })}<b dir="ltr">${esc(n)}</b></button>`).join('')}${Cloud.on ? `<label for="sname">${esc(t('username'))}</label><input id="sname" class="field" dir="ltr" placeholder="Dawson#5826" autocomplete="username" autocapitalize="off" spellcheck="false"><label for="scode">${esc(t('code'))}</label><input id="scode" class="field" dir="ltr" placeholder="ABCD-EFGH-JKLM" autocomplete="current-password" autocapitalize="characters" spellcheck="false"><p class="err" id="serr" role="alert"></p>` : ''}`, [[t('cancel'), 'ghost', 0], ...(Cloud.on ? [[t('signin'), 'go', 1]] : [])], m => $$('[data-who]', m).forEach(b => b.onclick = () => { m.classList.remove('open'); pickOne(b.dataset.who); }));
   if (!go) return; const name = $('#sname').value.replace(/\s/g, ''), code = cleanCode($('#scode').value);
   try {
     if (!/^\w{3,16}#\d{4}$/.test(name)) throw new Error('BAD'); const id = await Cloud.signIn(name, code), far = await Cloud.pull(); if (!far) throw new Error('BAD');
-    S = { ...far, uid: id, code, synced: far.up }; store.set(acctKey(fullName(S)), S); store.set('jargon:cur', fullName(S)); await loadLang(S.lang); enter(true);
+    S = upgrade({ ...far, uid: id, code, synced: far.up }); store.set(acctKey(fullName(S)), S); store.set('jargon:cur', fullName(S)); await loadLang(S.lang); enter(true);
   } catch (e) { toast(ICON.cross, t(e.message === 'NET' ? 'netErr' : 'codeBad')); }
 }
 async function enter(rise) {
@@ -96,7 +150,7 @@ async function enter(rise) {
 async function boot() {
   applySettings(); await loadLang('en'); await loadLang(guestLang).catch(() => { guestLang = 'en'; }); World.build(); World.langButton();
   try { localStorage.removeItem('tilde-v1'); } catch { }
-  const cur = store.get('jargon:cur'); S = cur ? store.get(acctKey(cur)) : null; if (!S) { World.clouds('hide'); return signup(); }
+  const cur = store.get('jargon:cur'); S = cur ? upgrade(store.get(acctKey(cur))) : null; if (!S) { World.clouds('hide'); return signup(); }
   $('#sky').hidden = true; await enter(false); syncNow();
 }
 async function syncNow() {
@@ -105,7 +159,7 @@ async function syncNow() {
     if (!S.uid) { // an account made before cloud saves were switched on
       const who = S, code = makeCode(), old = acctKey(fullName(S)), c = await Cloud.claim(S.name, S.tag, code); if (S !== who) return; S.uid = c.uid; S.code = code; S.tag = c.tag; if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); save(); await Cloud.push(); return;
     }
-    if (await Cloud.sync() && !Lesson.on) { await loadLang(S.lang); applySettings(); World.texts(); nav(); badge(); if (tabNow !== 'map') open(tabNow); }
+    if (await Cloud.sync() && !Lesson.on) { upgrade(S); await loadLang(S.lang); applySettings(); World.texts(); nav(); badge(); if (tabNow !== 'map') open(tabNow); }
   } catch { }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && S.uid && Cloud.on && S.up !== S.synced) Cloud.push(true).catch(() => { }); } else syncNow(); });
@@ -174,7 +228,7 @@ function panelShop(b) {
 setInterval(() => { if (tabNow === 'shop' && S) { if ($$('[data-end]').some(e => +e.dataset.end <= Date.now()) && !$('#modal.open')) open('shop'); else $$('[data-end]').forEach(e => e.textContent = t('newIn', { t: left(e.dataset.end - Date.now()) })); } }, 30000);
 
 function panelSettings(b) {
-  const bolt = S.set.dark ? 'boltDark' : 'boltLight', sw = (k, l) => `<label class="srow"><span>${esc(t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
+  const bolt = S.set.dark ? 'boltDark' : 'rain', rain = DATA[S.lang].w[84], sw = (k, l) => `<label class="srow"><span>${esc(k === 'rain' ? rain[0].toLocaleUpperCase() + rain.slice(1) : t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
   b.innerHTML = `${headRow('settings')}<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${sw('dark', 'dark')}${sw(bolt, 'lightning')}${sw('anim', 'anim')}${sw('sound', 'sound')}</div>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>
 <div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p>${S.code ? `<p>${esc(t('yourCode'))}: <code dir="ltr">${esc(S.code)}</code></p><p class="note">${esc(t('codeNote'))}</p>` : S.uid ? '' : `<p class="note">${esc(t('localNote'))}</p>`}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`;
@@ -193,13 +247,15 @@ function panelSettings(b) {
 function bye() { clearTimeout(saveTimer); store.del('jargon:cur'); guestLang = S.lang; S = null; passView = null; $('#panel').classList.remove('open'); document.body.classList.remove('panel-open'); tabNow = 'map'; Sound.play('down'); applySettings(); World.mode = 'world'; World.cont = null; $('#pins').innerHTML = ''; World.clouds('hide'); World.langButton(); signup(); }
 
 /* ---------- Cloud buttons on the map ---------- */
-$('#backBtn').innerHTML = cloudShape(76, 66) + ICON.back; $('#langBtn').innerHTML = cloudShape(230, 66) + '<span class="cl-text"></span>';
+$('#backBtn').innerHTML = woodSign(76, 58) + ICON.back; $('#langBtn').innerHTML = woodSign(230, 58) + '<span class="cl-text"></span>';
 $('#backBtn').onclick = () => World.toWorld();
-$('#langBtn').onclick = async () => {
-  if (World.busy) return; let c = null; const now = S.learn && S.learn.lang, list = Object.keys(LANGS).sort((a, b) => langName(a).localeCompare(langName(b), uiLang()));
-  await ask(`<h2>${esc(t('pickLang'))}</h2><div class="langs">${list.map(k => `<button data-l="${k}" class="${k === now ? 'on' : ''}" ${k === S.lang ? 'disabled' : ''}><b>${esc(langName(k))}</b><small lang="${k}" dir="auto">${esc(k === S.lang ? t('speakThis') : LANGS[k].own)}</small></button>`).join('')}</div>`, [[t('cancel'), 'ghost', 0]], m => $$('[data-l]', m).forEach(x => x.onclick = () => { c = x.dataset.l; $('[data-b]', m).click(); }));
-  if (c) World.choose(c);
-};
+$('#langBtn').onclick = () => pickLanguage();
+// Languages A to Z: all 20, or only the ones widely spoken on the continent that was tapped.
+async function pickLanguage(cont) {
+  if (World.busy || $('#modal.open')) return; let c = null; const now = S.learn && S.learn.lang, list = Object.keys(LANGS).filter(k => !cont || PINS[k][cont]).sort((a, b) => langName(a).localeCompare(langName(b), uiLang()));
+  Sound.play('tap'); await ask(`${cont ? `<b class="where">${esc(t(cont))}</b>` : ''}<h2>${esc(t('pickLang'))}</h2><div class="langs">${list.map(k => `<button data-l="${k}" class="${k === now ? 'on' : ''}" ${k === S.lang ? 'disabled' : ''}><b>${esc(langName(k))}</b><small lang="${k}" dir="auto">${esc(k === S.lang ? t('speakThis') : LANGS[k].own)}</small></button>`).join('')}</div>`, [[t('cancel'), 'ghost', 0]], m => $$('[data-l]', m).forEach(x => x.onclick = () => { c = x.dataset.l; $('[data-b]', m).click(); }));
+  if (c) World.choose(c, cont);
+}
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.closest('#modal .acts, #sky .pdone .btn, .phead')) Sound.play('tap'); }, true);
 $('#ptop').innerHTML = cloudBank('panel', 240);
 boot();

@@ -40,7 +40,8 @@ newWords pickPic choose match listen spell type build blank reply check cont cor
 owned buy wear takeOff claim claimAll active usePass free locked basic cool awesome legendary nRewards earnCoins daily weekly monthly newIn notEnough coins newReward
 pLearner pFestive pCreepy pSuper pSpace pGreedy pCops pPirate pDino pDragon pNinja
 levels words streak edit save achievements pathways challenges other appLang dark anim sound lightning changelog yourCode codeNote signOut del delMsg delPhrase sure cancel localNote c1 c2 c3
-a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_bolt a_char a_talk`.split(/\s+/);
+a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_bolt a_char a_talk
+c7 color earnIt c4 c5 c6`.split(/\s+/);
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
@@ -74,11 +75,17 @@ function applyDir() {
 /* ---------- Player save (one per account) ---------- */
 let S = null;
 const newPlayer = (name, tag, lang, av) => ({
-  v: 1, name, tag, lang, av, xp: 0, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  v: 2, name, tag, lang, av, xp: 0, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
-  set: { dark: matchMedia('(prefers-color-scheme: dark)').matches, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, boltLight: false },
+  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true },
 });
+// Bring a save from an earlier version up to date.
+function upgrade(p) {
+  if (!p || p.v >= 2) return p; p.v = 2; p.set.dark = false; p.set.rain = true; delete p.set.boltLight; // light mode became the default, with rain in place of lightning
+  // Pass rewards changed, so hand over the new item for every step that was already claimed.
+  for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item) p.owned[r.item] ||= Date.now(); } return p;
+}
 const animOn = () => S ? S.set.anim : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Names can be shared: the four digits tell players apart, like Dawson #5826.
 const fullName = p => p.name + '#' + p.tag;
@@ -207,6 +214,7 @@ const Sound = {
       win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => n(f, i * .12, .26, 'triangle', .16)), star: () => n(1200, 0, .3, 'sine', .1, 1900),
       talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
       animal: () => { n(320 + v * 70, 0, .13, 'sawtooth', .05, 500 + v * 80); n(420 + v * 70, .13, .16, 'sawtooth', .05, 260 + v * 50); },
+      rain: () => { this.noise(0, 10, 5200, 3800, .1, .3); for (let i = 0; i < 26; i++) n(900 + rnd(900), i * .38 + Math.random() * .2, .05, 'sine', .025, 500); },
       thunder: () => { this.noise(0, .18, 3000, 700, .5, .4); this.noise(.12, 2.2, 160, 45, .9, .5); }, tick: () => n(1000, 0, .04, 'square', .04),
     })[k]?.();
   },
@@ -219,8 +227,8 @@ const Voice = {
   list: [], refresh() { try { this.list = speechSynthesis.getVoices(); } catch { } },
   find(code) { if (!this.list.length) this.refresh(); const p = LANGS[code].tts; return this.list.find(v => v.lang.toLowerCase().replace('_', '-').split('-')[0] === p); },
   can(code) { return (!S || S.set.sound) && !!this.find(code); },
-  say(text, code, slow) {
-    if (S && !S.set.sound) return false; const v = this.find(code); if (!v) return false;
+  say(text, code, slow, accents = []) {
+    if (S && !S.set.sound) return false; const v = this.list.find(x => accents.includes(x.lang.replace('_', '-'))) || this.find(code); if (!v) return false;
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = slow ? .6 : .9; speechSynthesis.speak(u); return true; } catch { return false; }
   },
   stop() { try { speechSynthesis.cancel(); } catch { } },
