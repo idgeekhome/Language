@@ -221,14 +221,16 @@ const val = {
 const ST = '★', NO_LANG = { n: 0, w: {}, xp: 0, s: newCount(), ach: {} };
 const row = (g, k, get, ns, x = {}) => ns.map(n => ({ id: k + (x.tag || '') + n, g, n, get, text: () => t(k === 'a_levels' && n === 1 ? 'a_first' : k === 'a_obj' && n === 1 ? 'a_firstc' : k, { n: n.toLocaleString(), ...x }) }));
 const ACH = [
-  ...row('pathways', 'a_levels', p => p.n, [1, 3, 5, 10, 20, 35, 50, 75, 100, 150, 200]), ...row('pathways', 'a_words', p => Object.keys(p.w).length, [5, 10, 25, 50, 75, 96]), ...row('pathways', 'a_xp', p => p.xp || 0, [100, 250, 500, 1000, 2500, 5000, 10000]),
-  ...[1, 2, 3, 4].flatMap(s => row('pathways', 'a_star', p => p.s.star[s - 1], [1, 10], { s: ST.repeat(s), tag: s + '_' })),
+  ...row('pathways', 'a_levels', p => p.n, [1, 3, 5, 10, 20, 35, 50, 75, 100, 150, 200]), ...row('pathways', 'a_words', p => Object.keys(p.w).length, [5, 10, 25, 50, 75, 96, 120, 144]), ...row('pathways', 'a_xp', p => p.xp || 0, [100, 250, 500, 1000, 2500, 5000, 10000]),
+  ...[1, 2, 3, 4, 5, 6].flatMap(s => row('pathways', 'a_star', p => p.s.star[s - 1] || 0, [1, 10], { s: ST.repeat(s), tag: s + '_' })),
   ...row('challenges', 'a_obj', p => p.s.obj, [1, 5, 10, 25, 50, 100, 200]), ...row('challenges', 'a_perfect', p => p.s.perfect, [1, 3, 5, 10, 25, 50, 100]), ...row('challenges', 'a_time', p => p.s.time, [1, 5, 10, 25, 50]),
-  ...row('challenges', 'a_combo', p => p.s.combo, [5, 10, 15, 20, 30]), ...row('challenges', 'a_streak', p => p.s.best, [2, 3, 7, 14, 30, 60, 100]), ...row('challenges', 'a_perf4', p => p.s.perf4, [1, 5, 10]), ...row('challenges', 'a_allobj', p => p.s.allobj, [1]),
+  ...row('challenges', 'a_combo', p => p.s.combo, [5, 10, 15, 20, 30]), ...row('challenges', 'a_streak', p => p.s.best, [2, 3, 7, 14, 30, 60, 100]), ...row('challenges', 'a_perf4', p => p.s.perf4, [1, 5, 10]), ...row('challenges', 'a_allobj', p => p.s.allobj, [1]), ...row('challenges', 'a_endless', p => p.s.endless || 0, [5, 15, 30, 50]),
   ...row('other', 'a_langs', val.langs, [2, 3, 5, 10, 19]), ...row('other', 'a_cont', val.conts, [2, 4, 6]),
   ...['Justin', 'Cali', 'Dawson'].flatMap(x => row('other', 'a_meet', () => val.meet(x), [1], { x, tag: x })), ...row('other', 'a_meetall', val.meetall, [3]), ...row('other', 'a_own', val.own, [10, 25, 50, 100, 250]), ...row('other', 'a_buy', () => S.st.buy, [1, 5, 20]),
   ...row('other', 'a_coins', () => S.st.coins, [25, 100, 250, 500]), ...row('other', 'a_pass', val.passDone, [1, 3, 5]), ...row('other', 'a_getpass', () => S.st.passes - 1, [1]), ...row('other', 'a_pet', () => S.st.pets, [1, 25]), ...row('other', 'a_ufo', () => S.st.ufo, [1]),
   ...row('other', 'a_char', () => S.st.char, [1]), ...row('other', 'a_talk', () => S.st.talk, [50]),
+  ...row('other', 'a_chal', () => S.st.chal || 0, [1, 5, 20]), ...row('other', 'a_chalall', () => Object.keys(S.st.chals || {}).length, [4]), ...row('other', 'a_hang', () => S.st.hang || 0, [1, 10, 50]), ...row('other', 'a_hangok', () => S.st.hangOk || 0, [1]),
+  ...row('other', 'a_quiz', () => S.st.quiz || 0, [1, 10, 50]), ...row('other', 'a_quizok', () => S.st.quizOk || 0, [1]), ...row('other', 'a_night', () => S.st.night || 0, [1]), ...row('other', 'a_early', () => S.st.early || 0, [1]),
 ];
 // Each language has its own difficulty. Harder opens after a four star level on Default, and Insane after a five star level on Harder.
 const levelLang = () => World.lang() || S?.learn?.lang || null;

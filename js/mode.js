@@ -14,7 +14,8 @@ const Mode = {
   // The buttons of the bar.
   tabs() { return this.go ? [...this.MAIN, 'more'] : this.pages(); },
   on(k) { return k === tabNow || k === 'more' && !this.MAIN.includes(tabNow); },
-  set() { document.body.dataset.mode = S && Device.get().ui === 'go' ? 'go' : 'classic'; },
+  // Phones start with "On the go", computers and tablets with Classic, until the player picks one.
+  set() { document.body.dataset.mode = S && (Device.get().ui || (Start.phone ? 'go' : 'classic')) === 'go' ? 'go' : 'classic'; },
   // After a change of the arrangement, everything outside the open page is drawn again.
   fit() { if (!$('#gobar')) this.build(); if (S) nav(); badge(); this.bar(); this.levels(); Social.dots(); },
   build() {
@@ -71,7 +72,7 @@ const Mode = {
   // Splits a long page into sections, with a row of buttons on top to choose one.
   split(k, b) {
     if (!this.go) return; let l = [];
-    if (k === 'settings') l = [['sAcct', 'sAcct'], ['sGen', 'sGen,sMove,help'], ['tabUi', 'uiMode,size']].map(([n, ks]) => [t(n), ks.split(',').map(x => $(`[data-s=${x}]`, b))]);
+    if (k === 'settings') l = [['sAcct', 'sAcct'], ['sGen', 'sGen,sMove,help'], ['tabUi', 'dark,uiMode,size']].map(([n, ks]) => [t(n), ks.split(',').map(x => $(`[data-s=${x}]`, b))]);
     else if (k === 'admin') { const all = $$('.sset', b), edit = e => !!$('#adon,.adform', e); l = [[t('sGen'), all.filter(e => !edit(e))], [t('adEdit'), all.filter(edit)]]; }
     else if (k === 'profile') { const all = [...b.children].filter(e => !e.matches('.phead,.sbar')), a = all.findIndex(e => e.matches('.ptitle')), z = all.findIndex(e => e.matches('.achwrap')); l = [[t('me'), all.slice(0, a)], [t('learned'), all.slice(a, z)], [t('achievements'), all.slice(z)]]; }
     if (l.length < 2) return; const now = Math.min(this.part[k] || 0, l.length - 1), row = document.createElement('div'), was = this.left?.[0] === k ? this.left[1] : null;

@@ -259,6 +259,10 @@ const Rig = (() => {
   const typing = t => t > 2.5 && t < 9.2 && !(t > 5.4 && t < 6.5);
   // Small things to do in between: petting, and what a character does when nothing has happened for a while. [seconds, pose]
   const EXTRA = {
+    // Draws on the board that stands to the right.
+    draw: [1.7, t => {
+      const o = EM.idle(t), w = key(t, [[0, 0], [.3, 1], [1.35, 1], [1.7, 0]]); o.yaw = 46 * w; o.turn = 12 * w; o.nod = -5 * w; o.lean = 4 * w; o.R = mix(o.R, [40 + 9 * sin(t * 11), -44 + 20 * sin(t * 6.5), 60], w); o.eR = [1, .4, -.2]; o.reach = 1 + .25 * w; return o;
+    }],
     pet: [2.1, t => {
       const o = rest(), w = key(t, [[0, 0], [.4, 1], [1.7, 1], [2.1, 0]]), rub = sin(max(0, t - .4) * 9.5) * key(t, [[.4, 0], [.6, 1], [1.5, 1], [1.7, 0]]); o.home = w; o.goal = w; o.rub = rub * 9; o.low = w; o.yaw = 0; o.nod = 6 * w; o.reach = 1 + .3 * w; o.eR = [1, -.2, .3]; o.eL = [-1, -.2, .3]; o.turn = 0; o.wob = rub * 2; return o;
     }],

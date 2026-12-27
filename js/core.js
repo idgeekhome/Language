@@ -100,6 +100,9 @@ edPlayers edOwn edLock edChar edShut edNews edCos edAdd edPass edTake edSteps ma
 chatT msgSay msgSend msgNote msgNew msgNone adChats adNoMsg cMsg`.split(/\s+/);
 // Added with the UI mode.
 const UI_20 = 'tabUi c58 c59 c60 c61'.split(' ');
+// Added with hangman, the automatic dark mode, and the airport and the hotel.
+const UI_21 = `dkAuto dkT dkPhone dkOwn hang hangT a_chal a_chalall a_hang a_hangok a_quiz a_quizok a_endless a_night a_early
+nStar5 nStar6 nChal nChalall nHang nHangok nQuiz nQuizok nEndless nNight nEarly c62 c63 c64 c65 c66 h4`.split(/\s+/);
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -124,6 +127,11 @@ function LG(code, u) {
   u = u.trim().split(/[\n|]/); const D = DATA[code], put = (keys, o) => keys.forEach(k => o[k] = u.shift()); put(UI_17, D.ui); put(TITLES_17, D.titles); put(NAMES_17, D.names);
 }
 function LK(code, u) { u = u.split('|'); UI_20.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+// This one also brings words and phrases for the airport and the hotel, also for versions with a full list of their own (alt).
+function LM(code, o) {
+  const D = DATA[code], more = (to, from) => { for (const k of ['w', 'r', 'p', 'pr']) if (to[k] && from[k]) to[k] = to[k].concat(from[k].split('|')); };
+  if (o.u) { const u = o.u.split('|'); UI_21.forEach((x, i) => D.ui[x] = u[i]); } more(D, o); for (const v in o.alt) more(D.alt[v], o.alt[v]);
+}
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
@@ -413,7 +421,7 @@ const Sound = {
       tap: () => n(520, 0, .07, 'triangle', .12, 700), pop: () => n(300, 0, .12, 'sine', .2, 760), tile: () => n(640 + v * 30, 0, .06, 'triangle', .1),
       off: () => n(500, 0, .09, 'triangle', .1, 320), whoosh: () => this.noise(0, .7, 300, 1800, .16), down: () => this.noise(0, .6, 1600, 260, .14),
       pin: () => { n(900, 0, .16, 'sine', .14, 260); n(180, .14, .12, 'sine', .25, 90); },
-      right: () => { n(660, 0, .12, 'triangle', .16); n(990, .1, .22, 'triangle', .16); }, wrong: () => { n(240, 0, .16, 'square', .06, 180); n(170, .14, .24, 'square', .06, 120); },
+      chalk: () => { for (let i = 0; i < 4; i++) this.noise(.12 + i * .27, .2, 2600 + i % 2 * 900, 3800, .1, 4); }, right: () => { n(660, 0, .12, 'triangle', .16); n(990, .1, .22, 'triangle', .16); }, wrong: () => { n(240, 0, .16, 'square', .06, 180); n(170, .14, .24, 'square', .06, 120); },
       coin: () => { n(988, 0, .08, 'square', .06); n(1319, .07, .3, 'square', .06); }, claim: () => [523, 659, 784, 1047].forEach((f, i) => n(f, i * .07, .18, 'triangle', .14)),
       win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => n(f, i * .12, .26, 'triangle', .16)), star: () => n(1200, 0, .3, 'sine', .1, 1900),
       talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
