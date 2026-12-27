@@ -86,6 +86,8 @@ Guest mode plays without an account. A guest is kept in memory only, so it is go
 
 The permanent admins are named by account id in both `js/config.js` and `firestore.rules`; the two must match. Other admins are added and removed in the Admin tab. `firestore.rules` is what enforces admin rights and bans, so paste it again whenever it changes.
 
+Admins have a badge on the left of their name everywhere in the app. Players can't read who is in `admins`, so the ids are also in `config/live` (`staff`). The app of an admin keeps that list right; it only decides who gets the badge.
+
 Changes made in admin mode are one document, `config/live`, that every device reads. Swaps in the shop and of time limited passes end when that part of the shop changes anyway. An open app looks for changes and bans every 5 minutes.
 
 Admins can open every player except other admins and change the name, character, XP, coins, cosmetics, passes and achievements, or lock the name, character, shop or passes. Each change is a small step (`ops` in the player's document, counted by `rev`) that the player's devices repeat in their own copy, so nothing earned in the meantime is lost. `firestore.rules` refuses saves from a device that has not seen the newest change. It also enforces the name lock; the other locks are enforced by the app only, because the rules can't look inside a save.

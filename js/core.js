@@ -123,6 +123,7 @@ const UI_LC = `creator lcPic lcChoose lcBack lcConvo lcMany lcExtra lcLetters lc
 lcPlace lcThey lcYou lcWrong lcAuto lcMine lcTheirs lcMore lcDel lcDelT lcHold lcLines2 lcWrong2 lcFull lcGood lcOk lcBad lcThen lcAlso`.split(/\s+/);
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
+const UI_28 = ['c77']; // the badge of admins
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
   const u = cut(o.u), ui = {}; if (u) UI_KEYS.forEach((k, i) => ui[k] = u[i]);
@@ -154,6 +155,7 @@ function LN(code, u) { u = u.split('|'); UI_22.forEach((x, i) => DATA[code].ui[x
 function LO(code, u) { u = u.split('|'); UI_23.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // The third part, the reminders themselves, is only read by reminders/send.js: first the ones for any day, then as many for players who were away for days.
 function LP(code, u) { u = u.split('|'); UI_24.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LT(code, u) { u = u.split('|'); UI_28.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LQ(code, u) { u = u.split('|'); UI_25.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }

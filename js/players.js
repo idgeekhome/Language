@@ -132,7 +132,7 @@ function panelPlayer(b) {
     b.innerHTML = `${head}<p class="empty">${esc(t('checking'))}</p>`; const live = () => tabNow === 'aduser' && Players.cur === c;
     (async () => { if (!Admin.admins) await Admin.load(); if (c.uid === S.uid) c.p = S; else { let x = await Players.get(c.uid); if (!x && c.uid === MAIN.uid) x = { p: await Players.make() }; if (!x) throw new Error('GONE'); c.p = x.p; } })().then(() => { if (live()) open('aduser'); }).catch(e => { if (live()) $('.empty', b).textContent = t(e.message === 'GONE' ? 'fMiss' : e.message === 'HTTP403' ? 'adRules' : 'netErr'); }); return;
   }
-  if (c.uid === S.uid) c.p = S; const p = c.p, who = `<div class="hero">${sceneBg(p.av)}${model(p.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(p.name)} <small>#${esc(p.tag)}</small></h2>${itemArt(p.av.title || STARTER.title[0])}</div>`;
+  if (c.uid === S.uid) c.p = S; const p = c.p, who = `<div class="hero">${sceneBg(p.av)}${model(p.av)}</div><div class="who-am"><div><h2 dir="ltr">${staffMark(p.uid)}${esc(p.name)} <small>#${esc(p.tag)}</small></h2>${itemArt(p.av.title || STARTER.title[0])}</div>`;
   if (!Players.may(c.uid)) { b.innerHTML = `${head}${who}</div><div class="card-s"><p class="empty">${ICON.lock}${esc(t('edOwn'))}</p></div>`; return; }
   const num = (k, l, v) => `<form class="ednum" data-num="${k}"><label for="ed-${k}">${l}</label><input id="ed-${k}" class="field" type="number" inputmode="numeric" min="0" max="999999999" value="${v}"><button class="btn small go">${esc(t('save'))}</button></form>`;
   const sw = (attr, on, name, sub = '') => `<label class="srow"><span>${name}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" role="switch" ${attr} ${on ? 'checked' : ''}><i></i></label>`;
