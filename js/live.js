@@ -13,10 +13,12 @@ const Live = {
     for (const [id] of o(x.off)) if (real(id) || id === 'learner') d.off[id] = 1; for (const [id, n] of o(x.price)) if (real(id) && num(n, 99999)) d.price[id] = n;
     for (const [k, v] of o(x.lim)) if (v && real(v.id) && PASS[v.id].tier === 'limited') d.lim[k] = { id: v.id, end: +v.end || 0 };
     for (const [k, v] of o(x.shop)) if (v && (v.nm ? Object.hasOwn(BUNDLES, v.nm) : itemOk(v.id) && num(v.cost, 99999))) d.shop[k] = v.nm ? { nm: v.nm, end: +v.end || 0 } : { id: v.id, cost: v.cost, end: +v.end || 0 };
-    for (const [k] of o(x.hide)) d.hide[k] = 1; const q = Array.isArray(x.quiz) ? [...new Set(x.quiz.filter(n => num(n, QUIZ_TOP)))].sort((a, b) => a - b).slice(0, QUIZ_MAX) : []; if (q.length) d.quiz = q; return d;
+    for (const [k] of o(x.hide)) d.hide[k] = 1; const q = Array.isArray(x.quiz) ? [...new Set(x.quiz.filter(n => num(n, QUIZ_TOP)))].sort((a, b) => a - b).slice(0, QUIZ_MAX) : []; if (q.length) d.quiz = q;
+    d.staff = [...new Set((Array.isArray(x.staff) ? x.staff : []).filter(u => typeof u === 'string' && /^\w{4,128}$/.test(u)))].sort().slice(0, 300);
+    return { ...x, ...d }; // what a newer version of the app added stays in, so that this one can't drop it
   },
   // The copy from last time counts until the newest one is here.
-  start() { const c = store.get('jargon:live') || {}; this.me = store.get('jargon:me'); this.use(c.d, c.ver || ''); },
+  start() { const c = store.get('jargon:live') || {}; this.me = store.get('jargon:me'); this.use(c.d, c.all && c.ver || ''); },
   use(d, ver) { this.d = this.clean(d); this.ver = ver; for (const p of [...PASSES, ...LIMITED_PASSES]) { p.cost0 ??= p.cost; p.cost = this.d.price[p.id] || p.cost0; } for (const l in DATA) this.words(l); },
   // Puts the changed texts into a language that was loaded, and the original ones back where a change is gone.
   words(l) {
@@ -27,7 +29,7 @@ const Live = {
     if (!Cloud.on) return false; const r = await fetch(`${Cloud.docs()}/config/live?key=${Cloud.cfg.apiKey}`); if (!r.ok && r.status !== 404) throw new Error('HTTP' + r.status);
     const x = r.ok ? await r.json() : null; this.at = Date.now(); return this.take(x);
   },
-  take(x) { const ver = x ? x.updateTime : ''; if (ver === this.ver) return false; let d = null; try { d = x && JSON.parse(x.fields.data.stringValue); } catch { } this.use(d, ver); store.set('jargon:live', { d: this.d, ver }); return true; },
+  take(x) { const ver = x ? x.updateTime : ''; if (ver === this.ver) return false; let d = null; try { d = x && JSON.parse(x.fields.data.stringValue); } catch { } this.use(d, ver); store.set('jargon:live', { d: this.d, ver, all: 1 }); return true; },
   // Changes something for everyone. When another admin was faster, theirs is fetched first and this change goes on top.
   async edit(f) {
     for (let i = 0; ; i++) {
@@ -44,6 +46,8 @@ const Live = {
   bundle(wk, i, nm) { return this.d.shop[`b${wk}:${i}`]?.nm || nm; },
   slot(key, p) { const x = this.d.lim[key]; return x ? PASS[x.id] : p; },
   get quiz() { return this.d.quiz || QUIZ_SIZES; },
+  // The admins that were added, for the badge at their names. Players can't read the "admins" collection, so the ids are listed here too. The badge gives no rights.
+  async staff(f) { await this.pull(); const l = f(this.d.staff); if ([...new Set(l)].sort().join() !== this.d.staff.join()) await this.edit(d => { d.staff = f(d.staff || []); }); },
   /* Who is signed in: an admin, a banned player, or neither. The rules in Firestore are what really decides. */
   role() { const u = S && !S.guest && Cloud.on && (Players.main ? Cloud.email && Cloud.tok.uid : S.uid); isAdmin = !!u && (Admin.always(u) || this.me?.uid === u && !!this.me.admin); document.body.classList.toggle('admode', Admin.on); },
   async who() {
@@ -56,7 +60,9 @@ const Live = {
   // Looks for changes and for a ban. True when the player has to leave.
   async sync() {
     if (!Cloud.on) return false; const had = isAdmin, [news] = await Promise.all([Date.now() - this.at > 2e4 ? this.pull().catch(() => false) : false, S?.uid || !S && Cloud.email ? this.who().catch(() => { }) : 0]);
-    if (this.banned && !S?.guest) { banPage(); return true; } this.role(); if (Players.main && !isAdmin) { Players.home(true); return true; } if (news || had !== isAdmin) this.redraw(); return false;
+    if (this.banned && !S?.guest) { banPage(); return true; } this.role(); if (Players.main && !isAdmin) { Players.home(true); return true; } if (news || had !== isAdmin) this.redraw();
+    if (isAdmin && this.me?.admin && !isStaff(this.me.uid)) this.staff(l => l.includes(this.me.uid) ? l : [...l, this.me.uid]).catch(() => { });
+    return false;
   },
   // Shows the changes. Someone who is typing or in the middle of something sees them on the next screen.
   redraw() {
@@ -64,6 +70,9 @@ const Live = {
     if (!isAdmin && ['admin', 'aduser'].includes(tabNow)) return open('map'); if (tabNow !== 'map' && !$('#modal.open') && !document.activeElement?.matches('input,textarea')) open(tabNow);
   },
 };
+// The badge on the left of an admin's name. It goes by the id of the account, so nobody can get it with a name or a changed profile.
+const isStaff = uid => !!uid && (uid === MAIN.uid || Admin.always(uid) || Live.d.staff.includes(uid));
+const staffMark = uid => isStaff(uid) ? `<span class="staff" role="img" aria-label="${esc(t('admin'))}" title="${esc(t('admin'))}">${ICON.staff}</span>` : '';
 // The only page a banned player sees.
 function banPage() {
   $('#modal').classList.remove('open'); Remind.drop(); if (S) dropPlayer(); const b = Live.me.ban;

@@ -87,19 +87,19 @@ const Admin = {
   },
 
   /* ---------- Admins and bans ---------- */
-  async load() { const l = async k => ((await Cloud.call('GET', null, false, `/${k}?pageSize=300`))?.documents || []).map(x => ({ uid: x.name.split('/').pop(), ...undoc(x) })), [a, b] = await Promise.all([l('admins'), l('bans')]); this.admins = a; this.bans = b; },
+  async load() { const l = async k => ((await Cloud.call('GET', null, false, `/${k}?pageSize=300`))?.documents || []).map(x => ({ uid: x.name.split('/').pop(), ...undoc(x) })), [a, b] = await Promise.all([l('admins'), l('bans')]); this.admins = a; this.bans = b; await Live.staff(() => a.map(x => x.uid)).catch(() => { }); },
   always: uid => (window.JARGON_ADMINS || []).includes(uid),
   isOne(uid) { return this.always(uid) || !!this.admins?.some(a => a.uid === uid); },
   ban(uid) { return this.bans?.find(b => b.uid === uid && (b.until === 0 || b.until > Date.now())); },
   acts(uid) { const one = this.isOne(uid), ban = this.ban(uid); return (Players.may(uid) ? this.btn('edGo', 'edit', 'go', ICON.pencil) : '') + (uid === MAIN.uid ? Players.main ? '' : `<button class="btn small" data-adm="play">${esc(t('mainGo', { x: MAIN.name }))}</button>` : this.always(uid) ? `<small class="note">${esc(t('adOwner'))}</small>` : one ? this.btn('adDrop', 'drop', 'ghost') : ban ? this.btn('adBan', 'ban', 'ghost', ICON.gTime) + this.btn('adUnban', 'free', 'go') : this.btn('adAdd', 'add') + this.btn('adBan', 'ban', 'red')); },
-  row(u, note = '') { return `<div class="brow adplayer" data-uid="${esc(u.uid)}" data-name="${esc(u.name + '#' + u.tag)}"><span class="bopen">${u.av ? faceName(u) : `<span class="bface">${blank}</span><span class="bname"><b dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></b></span>`}</span><span class="fbtns">${note ? `<small class="note">${esc(note)}</small>` : ''}${this.acts(u.uid)}</span></div>`; },
+  row(u, note = '') { return `<div class="brow adplayer" data-uid="${esc(u.uid)}" data-name="${esc(u.name + '#' + u.tag)}"><span class="bopen">${u.av ? faceName(u) : `<span class="bface">${blank}</span><span class="bname"><b dir="ltr">${staffMark(u.uid)}${esc(u.name)} <small>#${esc(u.tag)}</small></b></span>`}</span><span class="fbtns">${note ? `<small class="note">${esc(note)}</small>` : ''}${this.acts(u.uid)}</span></div>`; },
   async act(k, uid, name, again) {
     if (k === 'edit') return Players.show(uid); if (k === 'play') return Players.play(); Sound.play('tap'); let until = 0;
     if (k === 'add' && !await ask(`<h2>${esc(t('adAdd'))}</h2><p dir="ltr"><b>${esc(name)}</b></p><p>${esc(t('adAddQ'))}</p>`, [[t('cancel'), 'ghost', 0], [t('adAdd'), 'go', 1]])) return;
     if (k === 'drop' && !await ask(`<h2>${esc(t('adDrop'))}</h2><p dir="ltr"><b>${esc(name)}</b></p>`, [[t('cancel'), 'ghost', 0], [t('adDrop'), 'red', 1]])) return;
     if (k === 'ban' && (until = await this.howLong(name)) == null) return;
     try {
-      const s = OnlineSocial, by = Cloud.tok?.uid || S.uid, at = Date.now(); if (k === 'add') await s.put('/admins/' + uid, { name, by, at }); if (k === 'drop') await s.del('/admins/' + uid); if (k === 'free') await s.del('/bans/' + uid);
+      const s = OnlineSocial, by = Cloud.tok?.uid || S.uid, at = Date.now(); if (k === 'add') await s.put('/admins/' + uid, { name, by, at }); if (k === 'drop') { await Live.staff(l => l.filter(x => x !== uid)); await s.del('/admins/' + uid); } if (k === 'free') await s.del('/bans/' + uid);
       if (k === 'ban') { await s.put('/bans/' + uid, { name, by, at, until }); await s.del('/board/' + uid).catch(() => { }); Social.who.delete(uid); }
       Sound.play('claim'); if (k === 'drop' && uid === by) { await Live.sync(); return; } await this.load();
     } catch (e) { this.fail(e); } again();
@@ -115,7 +115,7 @@ const Admin = {
   // The buttons on another player's profile.
   async onUser(b, u) {
     if (!isAdmin || !u.uid || Social.isMe(u)) return; const box = document.createElement('div'); box.className = 'adrow'; $('.who-am', b).after(box);
-    const draw = () => { box.innerHTML = `${ICON.admin}${this.acts(u.uid)}`; }; if (!this.admins) try { await this.load(); } catch { return box.remove(); } draw();
+    const draw = () => { box.innerHTML = `${ICON.admin}${this.acts(u.uid)}`; $('.who-am .staff', b)?.remove(); if (!S.hide[u.id]) $('.who-am h2', b).insertAdjacentHTML('afterbegin', staffMark(u.uid)); }; if (!this.admins) try { await this.load(); } catch { return box.remove(); } draw();
     box.onclick = e => { const k = e.target.closest('[data-adm]')?.dataset.adm; if (k) this.act(k, u.uid, u.name + '#' + u.tag, draw); };
   },
 };
