@@ -101,7 +101,8 @@ const Things = (() => {
     }
     return k.done();
   };
+  const LOW = new Set(['suitcase', 'dog', 'taken']);
   // Every thing is built once for each hand.
-  return { jet, has: n => !!MAKE[n], low: n => /^(suitcase|dog|taken)$/.test(n), // carried with the arm down
-     names: Object.keys(MAKE), add: (n, f) => { MAKE[n] = f; }, get: (n, hand) => Model.keep('thing' + n + hand, () => make(n, hand === 'L' ? -1 : 1)) };
+  return { jet, has: n => !!MAKE[n], low: n => LOW.has(n), // carried with the arm down
+     names: Object.keys(MAKE), add: (n, f, low) => { MAKE[n] = f; if (low) LOW.add(n); }, get: (n, hand) => Model.keep('thing' + n + hand, () => make(n, hand === 'L' ? -1 : 1)) };
 })();

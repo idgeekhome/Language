@@ -121,6 +121,8 @@ const UI_FX = 'cLook cFood'.split(' ');
 // Added with the Level creator.
 const UI_LC = `creator lcPic lcChoose lcBack lcConvo lcMany lcExtra lcLetters lcLines lcOften lcMiss lcNew lcMod lcTry lcLang lcSeg lcAdd lcLive lcVoice lcNeed lcEmpty lcWord lcLine lcPict lcWhat lcFrom lcRom lcGaps lcUse lcText lcTextT
 lcPlace lcThey lcYou lcWrong lcAuto lcMine lcTheirs lcMore lcDel lcDelT lcHold lcLines2 lcWrong2 lcFull lcGood lcOk lcBad lcThen lcAlso`.split(/\s+/);
+// Added with the auto translate button.
+const UI_TR = 'lcTr trQ trEmpty trAll trBusy trOk trPart trSrc trKey trNew trPaste trBad trMax trEdit trEditT'.split(' ');
 // Added with the slang conversations.
 const UI_CV = 'convo convoSay convoSend convo2 convo1 convo0 quizMix c80 c81'.split(' ');
 // Added with the second round of animations and cosmetics. The names in the middle are items.
@@ -167,6 +169,7 @@ function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x
 function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LFX(code, u) { u = u.split('|'); UI_FX.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LC(code, u) { u = u.split('|'); UI_LC.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LZ(code, u) { u = u.split('|'); UI_TR.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Slang conversations (js/convo.js), in the order of CONVOS. Every line is a turn: the question, then a good, a so-so and a bad reply, then what the other one
 // answers to each. The last line is for sentences that make no sense. In languages without spaces, the replies still have them between the words.
 // Versions have either all of it, or lines like "friend.0.ask text" for what is different.
