@@ -47,11 +47,11 @@ const Paint = {
   },
   // One drawing at s pixels per map unit, with its shadow, or with its outline.
   bake(it, s) {
-    s = Math.min(s, 1400 / Math.max(it.w, it.h)); const f = it.foot, glow = this.col.dark && it.layer === 1 && !it.plant, m = it.hot ? 16 : glow ? Math.max(it.w, it.h) * .3 : 1.5, x = Math.min(it.x - m, f ? f[0] - f[2] - 1 : 1e9), y = it.y - m, x2 = Math.max(it.x + it.w + m, f ? f[0] + f[2] + 1 : -1e9), y2 = Math.max(it.y + it.h + m, f ? f[1] + f[3] + 1 : -1e9), c = document.createElement('canvas'); c.width = Math.ceil((x2 - x) * s); c.height = Math.ceil((y2 - y) * s);
+    s = Math.min(s, 1400 / Math.max(it.w, it.h)); const f = it.foot, m = it.hot ? 16 : 1.5, x = Math.min(it.x - m, f ? f[0] - f[2] - 1 : 1e9), y = it.y - m, x2 = Math.max(it.x + it.w + m, f ? f[0] + f[2] + 1 : -1e9), y2 = Math.max(it.y + it.h + m, f ? f[1] + f[3] + 1 : -1e9), c = document.createElement('canvas'); c.width = Math.ceil((x2 - x) * s); c.height = Math.ceil((y2 - y) * s);
     const g = c.getContext('2d'); g.scale(s, s); g.translate(-x, -y);
     if (it.words) { g.font = it.font; g.fillStyle = '#ffffffb8'; g.textAlign = 'center'; g.textBaseline = 'middle'; it.words.forEach((l, i) => g.fillText(l, it.x + it.w / 2, it.y + it.h / 2 + (i - (it.words.length - 1) / 2) * 36)); }
     else {
-      const im = this.imgs.get(it.art + ',' + it.line); if (!im) return null; if (glow) { const r = Math.max(it.w, it.h) * .78, cx = it.x + it.w / 2, cy = it.y + it.h * .56, l = g.createRadialGradient(cx, cy, r * .1, cx, cy, r); l.addColorStop(0, '#fff0a8d0'); l.addColorStop(.45, '#ffd76a70'); l.addColorStop(1, '#ffc84a00'); g.fillStyle = l; g.fillRect(x, y, x2 - x, y2 - y); } if (f) { g.fillStyle = '#00000021'; g.beginPath(); g.ellipse(f[0], f[1], f[2], f[3], 0, 0, 7); g.fill(); }
+      const im = this.imgs.get(it.art + ',' + it.line); if (!im) return null; if (f) { g.fillStyle = '#00000021'; g.beginPath(); g.ellipse(f[0], f[1], f[2], f[3], 0, 0, 7); g.fill(); }
       if (it.hot) this.rim(g, im, it, s); g.drawImage(im, it.x, it.y, it.w, it.h);
     }
     return { c, s, x, y, w: c.width / s, h: c.height / s };
