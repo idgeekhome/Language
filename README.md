@@ -9,6 +9,8 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/core.js` | accounts, saves, app text, sound, voice, optional cloud |
 | `js/live.js` | what admins changed for everyone (shop, passes, quiz, text), who is an admin, and bans |
 | `js/admin.js`, `css/admin.css` | the Admin tab and admin mode |
+| `js/levels.js` | what admins changed or added in levels, laid on top of the words, sentences and conversations of the app |
+| `js/creator.js` | the Level creator tab |
 | `js/players.js` | changing one player as an admin, locks, and the account all admins share |
 | `js/avatar.js`, `js/items.js` | characters, cosmetics, rarities, titles, passes, shop, achievements |
 | `js/rig.js` | how the character moves: joints, victory animations, idle animations, floating, turning around |
@@ -91,6 +93,12 @@ Admins can open every player except other admins and change the name, character,
 Main #1783 is a player without an email or password, with the fixed id `main1783user` in `js/players.js` and `firestore.rules`. Admins play as it from Settings, still signed in as themselves, so someone who stops being an admin can't open it any more. It is always first in the player list, and it is created the first time an admin plays as it or edits it. It can't have friends or gifts.
 
 A disabled pass can't be used by anyone, also not by players who own it: they don't see it, it earns no XP and gives no rewards. Another pass they own is used instead. When the pass is enabled again, everything is as it was.
+
+### Level creator
+
+The Level creator tab shows every segment of every level: pick a language and its version, the stars or a timed bonus level, and the kind of segment. "Try it" plays one without counting for anything. Words, sentences and conversations can be changed, switched off for some kinds of segments, and added. How often a kind comes up and how hard it is can be set for every number of stars.
+
+It is all saved in `seg` inside `config/live`, only with what differs from the files, so `firestore.rules` stays the same. That document has room for 300,000 characters; the app says so when it is full. Added words and sentences have numbers from 1000 on, which are never used twice, because progress is saved by number. A word or sentence is only asked when it has text in both the language being learned and the player's own.
 
 ### Messages between friends
 
