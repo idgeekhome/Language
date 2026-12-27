@@ -5,7 +5,7 @@ const Tour = {
   // What each step says, the screen it is on, what the spotlight is on, and what else the bubble holds.
   steps: [
     { say: 'tut1' }, { say: 'tut2', look: '#langBtn' }, { say: 'tut3', more: 'pins' }, { say: 'tut4', more: 'quiz' },
-    { say: 'tut5', tab: 'rewards', look: '#nav [data-tab=rewards]' }, { say: 'tut6', tab: 'shop', look: '#nav [data-tab=shop]' }, { say: 'tut7', tab: 'profile', look: '#nav [data-tab=profile]' },
+    { say: 'quizT', tab: 'quiz', look: '#nav [data-tab=quiz]' }, { say: 'tut5', tab: 'rewards', look: '#nav [data-tab=rewards]' }, { say: 'tut6', tab: 'shop', look: '#nav [data-tab=shop]' }, { say: 'tut7', tab: 'profile', look: '#nav [data-tab=profile]' },
     { say: 'tut8', look: '#diffBtn' }, { say: 'tut9', tab: 'settings', look: '#nav [data-tab=settings]' },
   ],
   behind: ['#map', '#backBtn', '#langBtn', '#boardBtn', '#diffBtn', '#panel', '#nav'],

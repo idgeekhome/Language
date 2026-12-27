@@ -87,7 +87,7 @@ const UI_17 = `passes sGen sMove sAcct dEasyT dHardT dInsaneT unHard unInsane un
 gift giftWho giftWrap giftSend giftSent giftNone giftFrom giftOpen giftDup h13 h16 h17
 emotes em_cheer em_wave em_clap em_twist em_disco em_moonwalk em_stomp em_robot em_flip em_headspin em_spin em_dab em_floss em_worm
 pToys pOcean pBugs pWest pRobots pKnights pGods pNeon pCrystal bu_winter bu_beach bu_sports bu_royal bu_garden bu_music bu_kitchen bu_night bu_viking bu_fire bu_party bu_pets
-c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43 em_bow em_salute em_jacks em_drums em_guitar em_hula em_chicken em_running em_swim em_flex em_kicks em_cartwheel em_handstand em_float em_ballet c44 c45 c46 hintsN hintsAll bu_build bu_doctor bu_detective c47 c48 c49 c50 c51`.split(/\s+/);
+c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43 em_bow em_salute em_jacks em_drums em_guitar em_hula em_chicken em_running em_swim em_flex em_kicks em_cartwheel em_handstand em_float em_ballet c44 c45 c46 hintsN hintsAll bu_build bu_doctor bu_detective c47 c48 c49 c50 c51 quiz quizT quizNone quizN quizYou tapPan em_surf em_rain em_fly em_lasso em_magic em_row em_roar em_thunder em_skip em_karate em_lift em_shuffle em_zombie c52 c53 c54 c55`.split(/\s+/);
 const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache', 'nightcap', 'sunhat', 'hardhat', 'sleepmask', 'apron', 'stetho'];
 const DATA = {};
 function L(code, o) {
@@ -143,7 +143,7 @@ const newPlayer = (name, tag, lang, av) => ({
   v: 4, v17: 1, v18: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ver: {}, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, ufo: 0, char: 0, talk: 0, best: 0 },
-  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, skip: true, intro: true, level: 'easy' },
+  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, skip: true, intro: true, level: 'easy', pan: false },
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {

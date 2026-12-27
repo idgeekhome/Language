@@ -4,7 +4,7 @@
 'use strict';
 const Rig = (() => {
   const { sin, cos, abs, max, min, hypot, atan2, PI } = Math, DEG = PI / 180, TAU = PI * 2;
-  const HIP = 206, CHEST = 150, UP = 29, LOW = 29, LEG = 32.5; // heights on the sheet, and how long the limbs are
+  const HIP = 206, CHEST = 150, UP = 29, LOW = 29, LEG = 31.2; // heights on the sheet, and how long the limbs are
 
   /* ---------- Moving ---------- */
   const ease = u => u * u * (3 - 2 * u), mix = (a, b, u) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * u) : a + (b - a) * u;
@@ -22,7 +22,7 @@ const Rig = (() => {
     L: [-49, 50, 0], R: [49, 50, 0], eL: [-1, .2, -.5], eR: [1, .2, -.5], reach: 1, fL: 0, fR: 0, // hands seen from the middle of the chest, where the elbows point, a pointing finger
     lf: [-18, 0, 0], rf: [18, 0, 0], kL: [-.35, 0, 1], kR: [.35, 0, 1], la: 0, ra: 0, lt: 65, rt: 65, // feet: place and height above the ground, where the knees point, foot angle, how far the toes turn out
     sh: 1, abs: 0, prone: 0, slide: 0, side: 0, // the shadow, hands placed on the sheet instead of from the chest, lying on the belly, a move that is seen from the side
-    shut: 0, open: 0, phone: 0, goal: 0, home: 0, dizzy: 0, rub: 0, dab: 0, low: 0, wob: 0, snack: 0, burn: 1, // closed eyes, open mouth, a phone in the hand, how far a hand reaches for the pet, how far the character turns back to the front, a taco in the other hand, how hard its rockets burn
+    shut: 0, open: 0, phone: 0, goal: 0, home: 0, dizzy: 0, rub: 0, dab: 0, low: 0, wob: 0, snack: 0, burn: 1, fold: 0, // closed eyes, open mouth, a phone in the hand, how far a hand reaches for the pet, how far the character turns back to the front, a taco in the other hand, how hard its rockets burn, hands that may stay right at the shoulders
   });
   const loop = (t, d) => ((t % d) + d) % d, beat = (t, d) => sin(t / d * TAU), both = (o, f) => { o.L = f(-1); o.R = f(1); };
   const EM = {
@@ -58,14 +58,14 @@ const Rig = (() => {
     moonwalk(t) {
       const T = 6.4, u = loop(t, T), half = u >= T / 2, v = u % (T / 2), dir = half ? -1 : 1, G = 2.5, g = min(1, v / G), o = rest(); o.yaw = dir * 66; o.x = dir * (22 - 44 * g);
       const c = loop(v, .84) / .84, foot = f => { const q = (f + 1) % 1; return q < .5 ? { z: 17 - 34 * q * 2, a: 0, h: 0 } : { z: -17 + 34 * (q - .5) * 2, a: 1, h: 5 }; }, l = foot(c), r = foot(c + .5);
-      const spin = v > G ? ease((v - G) / (T / 2 - G)) : 0, still = v > G ? max(0, 1 - (v - G) / .12) : min(1, v / .12);
+      const spin = v > G ? ease((v - G) / (T / 2 - G)) : 0, still = v > G ? 1 - ease(min(1, (v - G) / .3)) : ease(min(1, v / .3));
       o.lf = [-9, l.h * still, l.z * still]; o.rf = [9, r.h * still, r.z * still]; o.la = l.a * 32 * dir * still; o.ra = r.a * 32 * dir * still; o.lt = o.rt = 12; o.hy = 7 * still + 2; o.pitch = 9 * still; o.nod = 7; o.kL = [-.1, 0, 1]; o.kR = [.1, 0, 1];
       const s = sin(c * TAU) * still; o.L = [-37, 44, -6 + s * 22]; o.R = [37, 44, 2 - s * 22]; o.eL = [-.5, .2, -1]; o.eR = [.5, .2, -1];
-      if (spin) { o.yaw = dir * 66 + dir * spin * 588; const w = sin(min(1, spin) * PI); both(o, m => mix([m * 40, 44, 0], [m * 22, 16, 30], w)); o.la = o.ra = 0; o.y = -w * 5; o.lf = [-9, 0, 0]; o.rf = [9, 0, 0]; o.hy = 2; } return o;
+      if (spin) { o.yaw = dir * 66 + dir * spin * 588; const w = sin(min(1, spin) * PI); both(o, m => mix(o[m < 0 ? 'L' : 'R'], [m * 22, 16, 30], w)); o.y = -w * 5; } return o;
     },
     // Heavy steps with little arms, and a roar.
     stomp(t) {
-      const o = rest(), u = loop(t, 2.8), step = q => { const v = loop(u - q, 1.4); return u < 1.96 && v < .62 ? sin(v / .62 * PI) : 0; }, l = step(0), r = step(.7), s = r - l, roar = key(u, [[1.9, 0], [2.1, 1], [2.55, 1], [2.8, 0]]), thud = u < 2 ? abs(beat(t, 1.4)) : 0;
+      const o = rest(), u = loop(t, 2.8), step = q => { const v = loop(u - q, 1.4); return u < 2 && v < .62 ? sin(v / .62 * PI) : 0; }, l = step(0), r = step(.7), s = r - l, roar = key(u, [[1.9, 0], [2.1, 1], [2.55, 1], [2.8, 0]]), thud = u < 2.1 ? abs(beat(t, 1.4)) : 0;
       o.hx = s * 9; o.hy = 9 - thud * 3 - roar * 4; o.lean = s * 5; o.hr = -s * 7; o.bend = s * 6; o.pitch = 16 - roar * 22; o.nod = -roar * 24 + 4; o.tilt = s * -4 + roar * beat(t, .16) * 3; o.lf = [-24, l * 24, l * 14]; o.rf = [24, r * 24, r * 14]; o.la = l * -18; o.ra = r * 18; o.kL = [-1, 0, .8]; o.kR = [1, 0, .8];
       const p = beat(t, .35) * 4; both(o, m => mix([m * 17, 16 + p * m, 44], [m * 40, 0 + p * m, 38], roar)); o.eL = [-1, .5, 0]; o.eR = [1, .5, 0]; return o;
     },
@@ -80,7 +80,7 @@ const Rig = (() => {
       const o = rest(), u = loop(t, 2.6), air = u > .62 && u < 1.42 ? (u - .62) / .8 : u >= 1.42 ? 1 : 0, h = air > 0 && air < 1 ? 4 * air * (1 - air) : 0, tuck = key(u, [[.66, 0], [.86, 1], [1.16, 1], [1.38, 0]]);
       o.side = 1; o.yaw = key(u, [[0, 0], [.22, 78], [1.75, 78], [2.05, 0]]); o.roll = -360 * (air < 1 ? ease(air) * .5 + air * .5 : 0); o.k = .82; o.pv = 146; o.y = 22 - h * 54; o.x = sin(o.roll * DEG) * -13; o.sh = 1 - h * .45;
       const low = key(u, [[.1, 0], [.45, 24], [.62, 0], [1.4, 0], [1.54, 22], [1.85, 0]]); o.hy = low; o.pitch = low * 1.5 + tuck * 40; o.curl = tuck * 26; o.nod = tuck * 26 - low * .4; o.lt = o.rt = key(u, [[0, 65], [.22, 14], [1.75, 14], [2.05, 65]]);
-      const foot = m => mix([m * (18 - 8 * min(1, o.yaw / 78)), 0, 0], [m * 10, 34, 24], tuck), arm = m => key(u, [[0, [m * 49, 50, 2]], [.45, [m * 36, 34, -34]], [.64, [m * 34, -48, 14]], [.88, [m * 24, 44, 40]], [1.18, [m * 24, 44, 40]], [1.42, [m * 34, 14, 40]], [1.8, [m * 48, 20, 6]], [2.02, [m * 56, -76, 8]], [2.35, [m * 56, -76, 8]], [2.6, [m * 49, 50, 2]]]); both(o, arm); o.lf = foot(-1); o.rf = foot(1); o.la = o.ra = 0; o.eL = [-1, .3, -.6]; o.eR = [1, .3, -.6]; o.reach = key(u, [[1.75, 1], [2.02, 1.5], [2.35, 1.5], [2.6, 1]]); return o;
+      const foot = m => mix([m * (18 - 8 * min(1, o.yaw / 78)), 0, 0], [m * 10, 34, 24], tuck), arm = m => key(u, [[0, [m * 49, 50, 2]], [.4, [m * 40, 36, -30]], [.54, [m * 58, 10, 34]], [.68, [m * 38, -48, 20]], [.88, [m * 24, 44, 40]], [1.18, [m * 24, 44, 40]], [1.42, [m * 34, 14, 40]], [1.8, [m * 48, 20, 6]], [2.02, [m * 56, -76, 8]], [2.35, [m * 56, -76, 8]], [2.6, [m * 49, 50, 2]]]); both(o, arm); o.lf = foot(-1); o.rf = foot(1); o.la = o.ra = 0; o.eL = [-1, .3, -.6]; o.eR = [1, .3, -.6]; o.reach = key(u, [[1.75, 1], [2.02, 1.5], [2.35, 1.5], [2.6, 1]]); return o;
     },
     // Tips over onto the head and spins, legs swinging, then gets up again.
     headspin(t) {
@@ -101,10 +101,12 @@ const Rig = (() => {
       const cross = mix([-m * 46, 48, 6], [m * 26, -36, 56], d), out = mix([m * 46, 48, 6], [m * 88, -62, 6], d), eC = [-m * 1, -.75 * d + .2, .5], eO = [m, .5, -.2]; o.reach = 1 + .35 * max(0, d); if (m > 0) { o.L = cross; o.R = out; o.eL = eC; o.eR = eO; } else { o.R = cross; o.L = out; o.eR = eC; o.eL = eO; }
       o.lf = [-22, m < 0 ? 0 : d * 1, 0]; o.rf = [22, 0, 0]; o.la = m < 0 ? 0 : 0; return o;
     },
-    // Straight arms swing across in front and behind, hips go the other way.
+    // Straight arms swing from side to side with the hips going the other way. The arm that crosses the body goes in front of it one time and behind it the next.
     floss(t) {
-      const o = rest(), H = .36, n = Math.floor(t / H), s0 = n % 2 ? 1 : -1, u = loop(t, H) / H, s = mix(-s0, s0, ease(min(1, u / .8))), front = Math.floor(n / 2) % 2 ? 1 : -1, pass = sin(min(1, u / .8) * PI); o.hx = -s * 11; o.hr = s * 8; o.hy = 4 + pass * 2; o.lean = s * 4; o.bend = s * 5; o.tilt = -s * 3; o.tw = s * 6;
-      both(o, m => { const over = m === front; return [s * 42 + m * 15, 58 - abs(s) * 5, over ? 34 : -30]; }); o.eL = [-1, 0, 0]; o.eR = [1, 0, 0]; o.reach = 1.12; o.lf = [-20, 0, 0]; o.rf = [20, 0, 0]; o.kL = [-.3 - s * .5, 0, 1]; o.kR = [.3 - s * .5, 0, 1]; return o;
+      const o = rest(), H = .42, n = Math.floor(t / H), u = ease(min(1, loop(t, H) / H / .86)), to = n % 2 ? 1 : -1, s = mix(-to, to, u); o.hx = -s * 12; o.hr = s * 8; o.hy = 4 + sin(u * PI) * 2.5; o.lean = s * 3; o.bend = s * 5; o.tilt = -s * 3; o.tw = s * 5;
+      // Which way an arm crosses changes only while it is out at its own side.
+      both(o, m => { const w = (1 - s * m) / 2, k = Math.floor((n + (m > 0 ? 0 : 1) + (to === m ? -1 : 0)) / 2), z = (k + (m > 0 ? 0 : 1)) % 2 ? -1 : 1, near = min(1, w * 2.6); return [m * mix(70, z > 0 ? -20 : -8, w), mix(44, z > 0 ? 48 : 46, w), z * (z > 0 ? 36 : 34) * near]; }); o.eL = [-1, .2, 0]; o.eR = [1, .2, 0]; o.reach = 1.12;
+      o.lf = [-20, 0, 0]; o.rf = [20, 0, 0]; o.kL = [-.3 - s * .5, 0, 1]; o.kR = [.3 - s * .5, 0, 1]; return o;
     },
     // Flat on the belly, a wave runs from the hands to the toes and back again.
     worm(t) {
@@ -141,7 +143,7 @@ const Rig = (() => {
     },
     // Wings flap, the head pecks, the tail wiggles.
     chicken(t) {
-      const o = rest(), u = loop(t, 3.2), wig = key(u, [[1.6, 0], [1.75, 1], [3, 1], [3.2, 0]]), f = sin(t * 15) * (1 - wig * .3), b = beat(t, .8); both(o, m => [m * 27, 2 + f * 4, 16]); o.eL = [-1, -.1 - f * .7, -.1]; o.eR = [1, -.1 - f * .7, -.1]; o.reach = .96; o.hy = 9 + abs(b) * 4 + wig * 9; o.pitch = 12 + wig * 8; o.nod = max(0, sin(t * 7.8)) * 15 * (1 - wig) - 8; o.hx = wig * sin(t * 17) * 8; o.ht = wig * sin(t * 17) * 16; o.kL = [-.9, 0, 1]; o.kR = [.9, 0, 1];
+      const o = rest(), u = loop(t, 3.2); o.fold = 1; const wig = key(u, [[1.6, 0], [1.75, 1], [3, 1], [3.2, 0]]), f = sin(t * 15) * (1 - wig * .3), b = beat(t, .8); both(o, m => [m * 27, 2 + f * 4, 16]); o.eL = [-1, -.1 - f * .7, -.1]; o.eR = [1, -.1 - f * .7, -.1]; o.reach = .96; o.hy = 9 + abs(b) * 4 + wig * 9; o.pitch = 12 + wig * 8; o.nod = max(0, sin(t * 7.8)) * 15 * (1 - wig) - 8; o.hx = wig * sin(t * 17) * 8; o.ht = wig * sin(t * 17) * 16; o.kL = [-.9, 0, 1]; o.kR = [.9, 0, 1];
       const l = max(0, b) * (1 - wig), r = max(0, -b) * (1 - wig); o.lf = [-19, l * 15, l * 8]; o.rf = [19, r * 15, r * 8]; o.la = l * -14; o.ra = r * 14; return o;
     },
     // Running on the spot: one knee comes up while the other foot slides back.
@@ -151,7 +153,7 @@ const Rig = (() => {
     },
     // Front crawl on dry land, with a breath to the side.
     swim(t) {
-      const o = rest(), w = t / 1.5 * TAU, arm = (m, q) => { const c = cos(w + q), s = sin(w + q); return [m * (34 + max(0, -s) * 16), -8 - s * 52, 22 + c * 40]; }, air = max(0, sin(t / 3 * TAU)) ** 3, k = beat(t, .5); o.yaw = 24; o.pitch = 26; o.nod = -14; o.L = arm(-1, 0); o.R = arm(1, PI); o.eL = [-1, -.3, -.4]; o.eR = [1, -.3, -.4]; o.reach = 1.2; o.tw = sin(w) * 20; o.turn = air * 46; o.tilt = air * 10; o.open = air * .7; o.hx = sin(w) * 4; o.hy = 7; o.bend = sin(w) * 4; o.lf = [-18, max(0, k) * 7, 0]; o.rf = [18, max(0, -k) * 7, 0]; return o;
+      const o = rest(), w = t / 1.5 * TAU, arm = (m, q) => { const c = cos(w + q), s = sin(w + q); return [m * (36 + max(0, -c) * 22), -6 - s * 52, 14 + c * 48]; }, air = max(0, sin(t / 3 * TAU)) ** 3, k = beat(t, .5); o.yaw = 24; o.pitch = 26; o.nod = -14; o.L = arm(-1, 0); o.R = arm(1, PI); o.eL = [-1, -.3, -.4]; o.eR = [1, -.3, -.4]; o.reach = 1.2; o.tw = sin(w) * 20; o.turn = air * 46; o.tilt = air * 10; o.open = air * .7; o.hx = sin(w) * 4; o.hy = 7; o.bend = sin(w) * 4; o.lf = [-18, max(0, k) * 7, 0]; o.rf = [18, max(0, -k) * 7, 0]; return o;
     },
     // Shows off the muscles: both arms up, fists on the hips, then one side at a time.
     flex(t) {
@@ -171,13 +173,85 @@ const Rig = (() => {
       const o = rest(), u = loop(t, 5), up = key(u, [[.3, 0], [1, 1], [4, 1], [4.6, 0]]), on = key(u, [[.8, 0], [1.2, 1], [3.8, 1], [4.1, 0]]), s = sin(u * 5.2) * on, low = key(u, [[0, 0], [.25, 14], [.6, 0], [4.4, 0], [4.7, 12], [5, 0]]), c = beat(t, 1.8) * on; o.roll = 180 * up; o.pv = 162; o.k = 1 - .18 * sin(up * PI) - .06 * up; o.y = 5 * up; o.reach = 1 + .5 * up; both(o, m => mix([m * 49, 50, 2], [m * 32, -92 + max(0, m * s) * 13, 4], up)); o.eL = [-1, .2, 0]; o.eR = [1, .2, 0]; o.x = s * 5; o.bend = s * 6; o.nod = -18 * up; o.hy = low; o.pitch = low;
       o.lf = [-16 - max(0, c) * 24, max(0, -c) * 26, max(0, -c) * 8]; o.rf = [16 + max(0, -c) * 24, max(0, c) * 26, max(0, c) * 8]; o.la = 30 * on; o.ra = -30 * on; o.sh = 1.1; return o;
     },
-    // Legs crossed, eyes closed, a little above the ground.
+    // Sits cross-legged in the air with the hands on the knees and the eyes closed, and bobs up and down.
     float(t) {
-      const o = rest(), b = beat(t, 3.4), a = ease(min(1, t / 1.2)); o.y = -a * (24 + b * 7); o.sh = 1 - a * (.3 + b * .05); o.hy = 1 + a * 9; o.lf = mix([-18, 0, 0], [13, 30, 25], a); o.rf = mix([18, 0, 0], [-13, 27, 31], a); o.kL = [-1, .2, .5]; o.kR = [1, .2, .5]; o.la = a * 20; o.ra = a * -20; o.L = mix([-49, 50, 2], [-45, 40 + b, 26], a); o.R = mix([49, 50, 2], [45, 40 + b, 26], a); o.eL = [-1, .3, -.2]; o.eR = [1, .3, -.2]; o.shut = key(t, [[.5, 0], [1, 1]]); o.nod = 3 + b * 2; o.tilt = beat(t, 6.8) * 2; return o;
+      const o = rest(), b = beat(t, 3.4), a = key(t, [[0, 0], [1.5, 1]]), c = key(t, [[.25, 0], [1.5, 1]]); o.y = -a * (11 + b * 6); o.sh = 1 - a * (.3 + b * .05); o.hy = 1 + a * 6; o.lt = o.rt = 65 - c * 215;
+      o.lf = mix([-18, 0, 0], [9, 43, 38], c); o.rf = mix([18, 0, 0], [-9, 47, 22], c); o.lf[2] += sin(c * PI) * 10; o.kL = mix([-.35, 0, 1], [-1, -.12, .25], c); o.kR = mix([.35, 0, 1], [1, -.12, .25], c); o.la = c * 6; o.ra = c * -6;
+      both(o, m => mix([m * 49, 50, 2], [m * 47, 41 + b * .8, 24], a)); o.eL = [-1, .2, -.3]; o.eR = [1, .2, -.3]; o.shut = key(t, [[.5, 0], [1, 1]]); o.nod = 3 + b * 2; o.tilt = beat(t, 6.8) * 2; return o;
+    },
+    // Knees bent, side-on, arms out to keep the balance on a wave.
+    surf(t) {
+      const o = rest(), a = beat(t, 2.6), b = beat(t, 1.3), c = beat(t, 5.2); o.yaw = 58; o.turn = -44; o.hy = 15 + b * 4; o.y = -max(0, a) * 6; o.lean = a * 9; o.bend = -a * 12; o.hr = a * 5; o.pitch = 9 + b * 4; o.tw = -12 + a * 12; o.hx = -a * 6; o.lf = [-29, 0, 2]; o.rf = [29, 0, -2]; o.lt = 40; o.rt = 60; o.kL = [-1, 0, .7]; o.kR = [1, 0, .7]; o.la = a * 5; o.ra = a * 5;
+      o.L = [-76, 8 - a * 20, 14 + c * 6]; o.R = [76, 2 + a * 22, 10 - c * 8]; o.eL = [-.4, .8, -.3]; o.eR = [.4, .8, -.3]; o.reach = 1.12; o.tilt = -a * 6; o.nod = 2; return o;
+    },
+    // One palm up, the other brushes over it again and again: money for everyone.
+    rain(t) {
+      const o = rest(), P = .42, q = loop(t, P) / P, s = q < .4 ? ease(q / .4) : 1 - ease((q - .4) / .6), b = beat(t, 1.68), n = Math.floor(t / 3.36) % 2 ? -1 : 1, d = key(loop(t, 3.36), [[0, 0], [.3, 1], [3.06, 1], [3.36, 0]]); o.hx = b * 7; o.hy = 6 + abs(b) * 4; o.hr = b * 5; o.bend = -b * 7; o.tilt = b * 6; o.nod = -5 + s * 6; o.turn = n * d * 16; o.tw = n * d * 12; o.pitch = -3;
+      const palm = m => mix([m * 40, 34, 22], [m * 10, 25, 40], d), brush = m => mix([m * 40, 34, 22], [m * (5 + s * 32), 7 - s * 15, 42 + s * 8], d); if (n > 0) { o.L = palm(-1); o.R = brush(1); } else { o.R = palm(1); o.L = brush(-1); } o.eL = [-1, .6, 0]; o.eR = [1, .6, 0]; o.reach = 1.06;
+      o.lf = [-22, max(0, b) * 5, 0]; o.rf = [22, max(0, -b) * 5, 0]; o.la = -max(0, b) * 9; o.ra = max(0, -b) * 9; o.kL = [-.6, 0, 1]; o.kR = [.6, 0, 1]; return o;
+    },
+    // Takes off with a fist in the air and flies, leaning into the curves.
+    fly(t) {
+      const o = rest(), u = loop(t, 6.4), a = key(u, [[.45, 0], [1, 1], [5.3, 1], [5.8, 0]]), low = key(u, [[0, 0], [.4, 17], [.6, 0], [5.6, 0], [5.95, 18], [6.4, 0]]), s = beat(u - 1, 2.15) * a, b = beat(t, 1.1); o.y = -a * (44 + b * 3); o.sh = 1 - a * .45; o.hy = low; o.yaw = a * 42; o.pitch = low * .9 + a * 42; o.curl = a * 8; o.nod = -a * 38; o.lean = s * 10; o.bend = s * 9; o.tilt = s * 4; o.x = s * 12; o.k = 1 - a * .1; o.reach = 1 + a * .4;
+      o.R = mix([49, 50, 2], [29, -84, 14], a); o.L = mix([-49, 50, 2], [-34, 45, 8], a); o.eR = [1, .3, -.3]; o.eL = [-1, .1, -.3]; o.lf = mix([-18, 0, 0], [-10, 3, -40 + b * 3], a); o.rf = mix([18, 0, 0], [10, 9, -34 - b * 3], a); o.la = o.ra = -50 * a; o.lt = o.rt = 65 - a * 50; o.kL = [-.35, 0, 1]; o.kR = [.35, 0, 1]; return o;
+    },
+    // Swings a rope over the head, throws it and pulls it in.
+    lasso(t) {
+      const o = rest(), u = loop(t, 5.2), up = key(u, [[0, 0], [.4, 1], [3.1, 1], [3.35, 0], [5, 0], [5.2, 0]]), th = key(u, [[3.05, 0], [3.3, 1], [3.75, 1], [4.1, 0]]), pull = key(u, [[3.7, 0], [4.1, 1], [4.8, 1], [5.2, 0]]), w = t * 9.5, tug = pull * max(0, sin(t * 9)), b = beat(t, .66) * up;
+      o.R = [49, 50, 2]; o.R = mix(o.R, [50 + cos(w) * 15, -82 + sin(w) * 4, 8 + sin(w) * 15], up); o.R = mix(o.R, [26, -16, 74], th); o.R = mix(o.R, [25, 24, 40 - tug * 18], pull); o.L = mix([-49, 50, 2], [-35, 46, 11], max(up, th)); o.L = mix(o.L, [-7, 26, 54 - tug * 18], pull); o.eR = [1, .4, -.2]; o.eL = [-1, .1, -.2]; o.reach = 1 + max(up * .5, th * .3, pull * .1);
+      o.hx = cos(w) * -3 * up; o.hz = sin(w) * -2 * up; o.hy = 6 + abs(b) * 4 + pull * 7; o.pitch = th * 16 - pull * 12 - tug * 4; o.tw = -th * 22 + up * 6; o.nod = -up * 5 + pull * 6; o.lf = [-23, 0, th * 8 + pull * 9]; o.rf = [23, max(0, b) * 5, -th * 5]; o.kL = [-.8, 0, 1]; o.kR = [.8, 0, 1]; o.lean = -pull * 4; return o;
+    },
+    // The hands move around a ball of light, and then it bursts.
+    magic(t) {
+      const o = rest(), u = loop(t, 5), a = key(u, [[0, 0], [.5, 1], [3.1, 1], [3.45, 0]]), low = key(u, [[2.6, 0], [3.15, 1], [3.4, 0]]), up = key(u, [[3.15, 0], [3.45, 1], [4.4, 1], [5, 0]]), w = t * 3.4, s = beat(t, 2.4) * a;
+      both(o, m => mix(mix([m * 49, 50, 2], [m * (17 + 5 * cos(w)) + 7 * sin(w * .5), 14 + m * sin(w) * 15 + low * 16, 45 - m * cos(w) * 4], a), [m * (62 + 5 * sin(t * 11)), -72 + 4 * cos(t * 11 + m), 16], up)); o.eL = [-1, .5, 0]; o.eR = [1, .5, 0]; o.reach = 1.04 + up * .45; o.hx = s * 6; o.hy = 4 + low * 14; o.bend = -s * 6; o.tilt = s * 7; o.turn = s * 9; o.nod = a * 8 + low * 6 - up * 15; o.pitch = a * 4 + low * 14 - up * 6; o.y = -key(u, [[3.2, 0], [3.42, 1], [3.7, 0]]) * 16;
+      o.lf = [-20, 0, 0]; o.rf = [20, 0, 0]; o.lf[1] = o.rf[1] = 0; o.kL = [-.6, 0, 1]; o.kR = [.6, 0, 1]; o.open = up * .45; return o;
+    },
+    // Rows a boat: leans in, pulls the oars and rests for a moment.
+    row(t) {
+      const o = rest(), u = loop(t, 1.9), d = key(u, [[0, 0], [.75, 1], [1.05, 1], [1.9, 0]]), h = u < .9 ? 0 : sin(min(1, (u - .9) / .95) * PI), n = beat(t, 7.6) * 3; o.hy = 31 - d * 2; o.hz = -10 - d * 6; o.pitch = 30 - d * 46; o.curl = 14 - d * 12; o.nod = -18 + d * 26; o.lean = n; o.tilt = -n; o.yaw = 26; both(o, m => [m * (17 + d * 13), 22 + d * 4 - h * 13, 58 - d * 24]); o.eL = [-1, .3, -.6]; o.eR = [1, .3, -.6]; o.reach = 1.12;
+      o.lf = [-17, 0, 17]; o.rf = [17, 0, 17]; o.la = o.ra = 0; o.kL = [-.45, -.3, 1]; o.kR = [.45, -.3, 1]; o.lt = o.rt = 30; return o;
+    },
+    // Breathes in, leans forward and roars like a dragon, with wings for arms.
+    roar(t) {
+      const o = rest(), u = loop(t, 4.2), inn = key(u, [[0, 0], [1, 1], [1.35, 1], [1.6, 0]]), out = key(u, [[1.35, 0], [1.65, 1], [3.3, 1], [4, 0]]), sh = sin(t * 34) * out, f = sin(t * 5.6) * inn, sw = sin((u - 1.65) * 1.9) * out;
+      both(o, m => mix(mix([m * 49, 50, 2], [m * 72, -30 + f * 20, 0], inn), [m * 74, 4 + sin(t * 9) * 9, -22], out)); o.eL = [-1, -.2, -.3]; o.eR = [1, -.2, -.3]; o.reach = 1 + .24 * max(inn, out); o.hy = 4 - inn * 3 + out * 9; o.hz = -out * 8; o.pitch = -inn * 15 + out * 34; o.nod = -inn * 13 - out * 24; o.turn = sw * 26; o.tw = sw * 10; o.tilt = sh * 1.6; o.open = out + inn * .25; o.shut = inn * .6;
+      o.lf = [-24, 0, -out * 4]; o.rf = [24, out * 0, out * 12]; o.kL = [-.9, 0, 1]; o.kR = [.9, 0, 1]; return o;
+    },
+    // Charges up with a hand in the sky, then throws a bolt of lightning.
+    thunder(t) {
+      const o = rest(), T = 3.3, u = loop(t, T), m = loop(t, T * 2) < T ? 1 : -1, up = key(u, [[0, 0], [.5, 1], [1.7, 1], [2.02, 0]]), th = key(u, [[1.78, 0], [2.02, 1], [2.6, 1], [3.2, 0]]), z = sin(t * 40) * up * key(u, [[.5, 0], [1.6, 1]]); const a = mix(mix([m * 49, 50, 2], [m * 48 + z, -86, -2], up), [m * 6, 12, 74], th), b = mix(mix([-m * 49, 50, 2], [-m * 52, 14, 40], up), [-m * 52, 34, -26], th);
+      if (m > 0) { o.R = a; o.L = b; } else { o.L = a; o.R = b; } o.eL = [-1, .4, -.3]; o.eR = [1, .4, -.3]; o.reach = 1.02 + up * .48 + th * .24; o.tw = m * (up * 20 - th * 34); o.turn = -m * (up * 12 - th * 26); o.pitch = -up * 9 + th * 20; o.lean = -m * up * 5; o.nod = -up * 9; o.hy = 3 + up * 5 + th * 9; o.hz = -up * 5 + th * 5; o[m > 0 ? 'lf' : 'rf'] = [-m * 21, up * 6 * (1 - th), up * 9 + th * 11]; o[m > 0 ? 'rf' : 'lf'] = [m * 23, 0, -(up + th) * 7]; o.kL = [-.7, 0, 1]; o.kR = [.7, 0, 1]; o.open = th * .5; return o;
+    },
+    // Hops over a rope that the wrists swing around, on both feet and then on one at a time.
+    skip(t) {
+      const o = rest(), P = .56, u = loop(t, P) / P, hop = sin(u * PI), w = (u + .5) * TAU, one = loop(t, P * 16) >= P * 8, n = Math.floor(t / P) % 2 ? 1 : -1, k = one ? hop : 0; o.y = -hop * 19; o.sh = 1 - hop * .25; o.hy = 6 - hop * 5; o.nod = -2 + hop * 3; both(o, m => [m * (52 + 3 * cos(w)), 35 + 8 * sin(w), 13 + 10 * cos(w)]); o.eL = [-.8, .3, -.7]; o.eR = [.8, .3, -.7];
+      o.lf = [-13, n < 0 ? k * 17 : 0, n < 0 ? -k * 12 : 0]; o.rf = [13, n > 0 ? k * 17 : 0, n > 0 ? -k * 12 : 0]; o.la = -hop * 18; o.ra = hop * 18; o.tilt = beat(t, P * 4) * 3; return o;
+    },
+    // Two punches and a high kick, with a proper guard in between.
+    karate(t) {
+      const o = rest(), u = loop(t, 4.4), p1 = key(u, [[.5, 0], [.64, 1], [.95, 1], [1.15, 0]]), p2 = key(u, [[1.15, 0], [1.3, 1], [1.62, 1], [1.85, 0]]), k = key(u, [[2.1, 0], [2.42, 1], [2.8, 1], [3.15, 0]]), g = key(u, [[0, 0], [.35, 1], [3.7, 1], [4.3, 0]]);
+      const guard = m => mix([m * 49, 50, 2], [m * 23, m > 0 ? 2 : 12, m > 0 ? 34 : 44], g); o.L = mix(guard(-1), [-6, -2, 82], p1); o.R = mix(guard(1), [6, -2, 82], p2); o.R = mix(o.R, [58, 26, -8], k); o.L = mix(o.L, [-34, 0, 32], k); o.eL = [-1, .6, -.2]; o.eR = [1, .6, -.2]; o.reach = 1 + .22 * max(p1, p2); o.yaw = g * -24; o.tw = p1 * 26 - p2 * 26 - k * 12; o.turn = g * 16 - p1 * 20 + p2 * 20; o.pitch = g * 5 - k * 17; o.lean = -k * 13; o.hx = -k * 7; o.hy = g * 9 + (p1 + p2) * 3 - k * 7; o.nod = -k * -8;
+      o.lf = [-18 - g * 6 + k * 14, 0, g * 9 - k * 9]; o.rf = mix([18 + g * 6, 0, -g * 9], [44, 78, 38], k); o.kL = [-.6, 0, 1]; o.kR = [.7, -.2 * k, 1]; o.ra = -k * 48; o.open = max(p1, p2, k) * .45; return o;
+    },
+    // Lifts something very heavy: down, up to the chest, over the head, shaking, and drops it.
+    lift(t) {
+      const o = rest(), u = loop(t, 6), d = key(u, [[0, 0], [.7, 1], [1.2, 1], [1.8, 0], [4.7, 0], [5.05, .7], [5.6, 0]]), c = key(u, [[1.2, 0], [1.85, 1], [2.5, 1], [2.95, 0]]), up = key(u, [[2.5, 0], [2.95, 1], [4.35, 1], [4.7, 0]]), z = sin(t * 31) * up, dip = key(u, [[2.1, 0], [2.45, 1], [2.75, 0]]), end = key(u, [[4.35, 0], [4.7, 1], [5.3, 0]]);
+      both(o, m => { let q = mix([m * 49, 50, 2], [m * 34, 64, 40], max(d, end)); q = mix(q, [m * 32, 6, 34], c); return mix(q, [m * 52, -82 + z * 1.5, 8], up); }); o.eL = [-1, .5, -.2]; o.eR = [1, .5, -.2]; o.reach = 1 + .14 * max(d, end) + .5 * up; o.hy = 2 + d * 24 + dip * 14 + z * .7 + end * 4; o.hz = -d * 12; o.pitch = d * 36 - c * 5 - up * 3; o.nod = -d * 15 - up * 9; o.shut = key(u, [[2.55, 0], [2.7, .7], [4.2, .7], [4.4, 0]]); o.open = up * .3;
+      o.lf = [-26, 0, 0]; o.rf = [26, 0, 0]; o.kL = [-1, 0, .8]; o.kR = [1, 0, .8]; o.lean = z * .8; return o;
+    },
+    // Quick feet: heels and toes turn in and out while the whole body glides from side to side.
+    shuffle(t) {
+      const o = rest(), P = .5, s = beat(t, P * 2), g = beat(t, P * 8), dir = cos(t / P / 8 * TAU), k = max(0, s), q = max(0, -s); o.x = g * 20; o.hy = 7 - abs(s) * 3; o.lean = dir * 6; o.bend = -dir * 5; o.tilt = -dir * 5; o.hr = s * 4; o.tw = s * 9; o.lt = o.rt = 65; o.lt = 40 + s * 45; o.rt = 40 - s * 45; o.lf = [-16 - k * 6, k * 11, k * 3]; o.rf = [16 + q * 6, q * 11, q * 3]; o.la = -k * 14; o.ra = q * 14; o.kL = [-.5 + s * .5, 0, 1]; o.kR = [.5 + s * .5, 0, 1];
+      o.L = [-40 - s * 8, 24 + s * 13, 28 - s * 12]; o.R = [40 - s * 8, 24 - s * 13, 28 + s * 12]; o.eL = [-1, .5, -.5]; o.eR = [1, .5, -.5]; o.nod = abs(s) * 5 - 2; return o;
+    },
+    // Arms straight ahead, dragging one foot after the other.
+    zombie(t) {
+      const o = rest(), P = 1.8, s = beat(t, P), v = beat(t, P / 2), l = max(0, s), r = max(0, -s); o.lean = s * 8; o.bend = -s * 5; o.hx = s * 6; o.hy = 4 + abs(s) * 3; o.pitch = 7 + v * 2; o.tilt = -s * 14; o.nod = 5 + v * 3; o.turn = beat(t, P * 2) * 12; o.tw = s * 8; o.L = [-20 + s * 3, 0 + v * 5, 74]; o.R = [20 + s * 3, -7 - v * 5, 72]; o.eL = [-1, .6, 0]; o.eR = [1, .6, 0]; o.reach = 1.16; o.lf = [-17, l * 11, l * 10 - 4]; o.rf = [17, r * 7, r * 12 - 3]; o.la = l * 12; o.ra = r * 14; o.lt = 80; o.rt = 40; o.open = .35 + .2 * v; o.shut = .35; return o;
     },
     // Up on one toe, two turns with the arms in a ring, then a leg stretched out behind.
     ballet(t) {
-      const o = rest(), u = loop(t, 5.2), g = key(u, [[.5, 0], [2.4, 1]]), up = key(u, [[.2, 0], [.6, 1], [2.3, 1], [2.7, 0]]), a = key(u, [[2.7, 0], [3.3, 1], [4.5, 1], [5.1, 0]]); o.yaw = 720 * g; o.y = -up * 6; o.hy = key(u, [[0, 1], [.25, 9], [.6, 0], [2.4, 0], [2.7, 7], [3.2, 0]]); both(o, m => mix([m * 49, 50, 2], [m * 25, -76, 14], up)); o.reach = 1 + up * .35 + a * .2; o.eL = [-1, .3, .3]; o.eR = [1, .3, .3]; o.rf = mix(mix([18, 0, 0], [3, 33, 9], up), [62, 46, -8], a); o.lf = mix(mix([-18, 0, 0], [-1, 0, 0], up), [-4, 0, 0], a); o.kR = [1, 0, .4]; o.la = -18 * up; o.ra = 30 * up - 40 * a;
+      const o = rest(), u = loop(t, 5.2), g = key(u, [[.5, 0], [2.4, 1]]), up = key(u, [[.2, 0], [.6, 1], [2.3, 1], [2.7, 0]]), a = key(u, [[2.7, 0], [3.3, 1], [4.5, 1], [5.1, 0]]); o.yaw = 720 * g; o.y = -up * 6; o.hy = key(u, [[0, 1], [.25, 9], [.6, 0], [2.4, 0], [2.7, 7], [3.2, 0]]); both(o, m => add(mix([m * 49, 50, 2], [m * 25, -76, 14], up), [m, 0, 0], sin(up * PI) * 42)); o.reach = 1 + up * .35 + a * .2; o.eL = [-1, .3, .3]; o.eR = [1, .3, .3]; o.rf = mix(mix([18, 0, 0], [3, 33, 9], up), [62, 46, -8], a); o.lf = mix(mix([-18, 0, 0], [-1, 0, 0], up), [-4, 0, 0], a); o.kR = [1, 0, .4]; o.la = -18 * up; o.ra = 30 * up - 40 * a;
       o.lean = -a * 21; o.hx = -a * 3; o.L = mix(o.L, [-80, -34, 12], a); o.R = mix(o.R, [66, 0, -4], a); o.tilt = a * 10; return o;
     },
   };
@@ -256,7 +330,7 @@ const Rig = (() => {
   const CUES = { itchHead: [1.05, 1.4, 1.75, 2.6, 2.95, 3.3].map(t => [t, 'itch']), itchArm: [1.1, 1.45, 1.8, 2.5, 2.85, 3.15].map(t => [t, 'itch']), stumble: [[0, 'stumble']], trip: [[0, 'stumble'], [.4, 'pop']], petBack: [[0, 'pat']], dizzy: [[.9, 'dizzy']], phone: [[.7, 'pocket'], [9.25, 'sent'], [10.45, 'pocket']], taco: [[.7, 'pocket'], ...BITES.flatMap(b => [[b - .03, 'crunch'], [b + .4, 'chew'], [b + .75, 'chew']]), [8.2, 'yum']], rocket: [[0, 'sputter'], [.5, 'rocket'], [2.3, 'pop']] }; for (let t = PI / 2 / 17; t < 9.3; t += TAU / 17) if (typing(t)) CUES.phone.push([t, 'key']);
   // Between two poses: 0 is the first, 1 the second.
   const blend = (a, b, u) => { const o = { ...b }; for (const k in a) o[k] = k in b ? mix(a[k], b[k], u) : a[k]; return o; };
-  const POSTER = { idle: 0, cheer: .55, wave: .15, clap: .16, twist: .21, disco: .2, moonwalk: .6, stomp: 1, robot: .3, flip: 1, headspin: 1.6, spin: 2.7, dab: .8, floss: .3, worm: .9, bow: 1.2, salute: 1, jacks: .48, drums: 2, guitar: 3.4, hula: .8, chicken: .3, running: .3, swim: .5, flex: .6, kicks: .28, cartwheel: .95, handstand: 2, float: 2, ballet: 3.8 }; // the moment shown when motion is off
+  const POSTER = { idle: 0, cheer: .55, wave: .15, clap: .16, twist: .21, disco: .2, moonwalk: .6, stomp: 1, robot: .3, flip: 1, headspin: 1.6, spin: 2.7, dab: .8, floss: .3, worm: .9, bow: 1.2, salute: 1, jacks: .48, drums: 2, guitar: 3.4, hula: .8, chicken: .3, running: .3, swim: .5, flex: .6, kicks: .28, cartwheel: .95, handstand: 2, float: 2, ballet: 3.8, surf: .65, rain: 1.5, fly: 2.2, lasso: 1, magic: 3.8, row: .3, roar: 2.4, thunder: 1.2, skip: .28, karate: 2.6, lift: 3.6, shuffle: .25, zombie: .45 }; // the moment shown when motion is off
 
   /* ---------- Drawing ---------- */
   // The back of a hat: the same hat without the faces, badges and signs on its front, and closed where a face looks out.
@@ -319,9 +393,9 @@ const Rig = (() => {
   /* ---------- Placing the joints ---------- */
   const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], f = v => +v.toFixed(2);
   // A limb of two bones from a to b: where the joint in the middle goes, and where the end really gets to.
-  function limb(a, b, l1, l2, pole) {
+  function limb(a, b, l1, l2, pole, soft) {
     let d = add(b, a, -1), n = hypot(...d) || .01; const most = (l1 + l2) * .999; if (n > most) { b = add(a, d, most / n); d = add(b, a, -1); n = most; } const u = d.map(v => v / n), x = (l1 * l1 - l2 * l2 + n * n) / (2 * n), h = Math.sqrt(max(0, l1 * l1 - x * x)), q = pole[0] * u[0] + pole[1] * u[1] + pole[2] * u[2];
-    let w = add(pole, u, -q); const m = hypot(...w) || 1; w = w.map(v => v / m); return [add(add(a, u, x), w, h), b];
+    let w = add(pole, u, -q), m = hypot(...w) || 1; const near = .5 * hypot(...pole); if (soft && m < near) { const c = [0, .35, -1], g = add(c, u, -dot(c, u)); w = add(w, g, 1 - m / near); m = hypot(...w) || 1; } w = w.map(v => v / m); return [add(add(a, u, x), w, h), b];
   }
   function apply(st, p) {
     const B = st.b, set = (n, k, v) => { const e = B[n]; if (e && e['_' + k] !== v) { e['_' + k] = v; e.setAttribute(k, v); } }, tr = (n, v) => set(n, 'transform', v), show = (n, on) => { const e = B[n]; if (e && e._on !== on) { e._on = on; e.style.display = on ? '' : 'none'; } };
@@ -384,6 +458,24 @@ const Rig = (() => {
   }
   // The same joints for the 3D model: where every bone is in the space of the body, and one matrix that lays the character down, turns and moves it.
   const { frame: mat, mul, at, back } = Model, { cross, unit, dot } = Model;
+  // The part of a boot above the ankle leans with the shin.
+  const shaft = (j, e, toe, dn) => { const s = add(e, j, -1), h = dot(s, dn), l = hypot(...s); return h < l * .3 ? dn : add(dn, toe, max(-.6, min(.6, dot(s, toe) / h))); };
+  /* No arm goes through the head or the body. The arm is checked at several places; where it is too deep inside, it is pushed out,
+     and the lengths of its two halves are put right again. The shoulder stays where it is. */
+  const ALONG = [[0, .62], [0, .84], [1, 0], [1, .34], [1, .67], [1, 1]];
+  function clear(J, l, only) {
+    const { H, M, K, rs, rh } = J, hd = J.head, l1 = hypot(...add(l.j, l.a, -1)), l2 = hypot(...add(l.e, l.j, -1)), fs = unit(cross(rs, J.d2)), fh = unit(cross(rh, J.d1)); let worst = 0, { j, e } = l;
+    const inHead = (P, r) => { const v = back(hd, P), x = v[0] / (49 + r), y = (v[1] - 87) / (47 + r), z = v[2] / (45 + r), q = (abs(x) ** 2.35 + abs(y) ** 2.35 + abs(z) ** 2.35) ** (1 / 2.35); if (q >= 1) return null; const g = unit([x / (49 + r), y / (47 + r), z / (45 + r)]), o = at(hd, [0, 0, 0]), n = add(at(hd, g), o, -1); return [(1 - q) * (45 + r), n]; };
+    const inBody = (P, r) => { let best = null; for (const [A, B, R, F] of [[K, M, rs, fs], [M, H, mix(rs, rh, .7), mix(fs, fh, .7)]]) { const d = add(B, A, -1), u = max(A === K ? -.5 : 0, min(B === H ? 1.25 : 1, dot(add(P, A, -1), d) / dot(d, d))), v = add(add(P, A, -1), d, -u), x = dot(v, R), z = dot(v, F), w = A === K && u < 0 ? 1 + u * .7 : 1, a = 34 * w + r, b = 21 * w + r, q = hypot(x / a, z / b); if (q < 1) { const g = unit([x / a / a, z / b / b, 0]), deep = (1 - q) / hypot(g[0] / a, g[1] / b); if (!best || deep < best[0]) best = [deep, add(R.map(c => c * g[0]), F, g[1])]; } } return best; };
+    for (let round = 0; round < (only ? 1 : 7); round++) {
+      let hit = false; for (const [half, u] of ALONG) for (const test of [inHead, inBody]) {
+        const [A, B] = half ? [j, e] : [l.a, j], P = mix(A, B, u), r = test === inHead ? 7.5 : 6.5, got = test(P, half && u === 1 ? r + 1.5 : r); if (!got || got[0] < .4) continue; worst = max(worst, got[0]); if (only) continue; hit = true; const m = min(got[0], 16) * .8;
+        if (half) { j = add(j, got[1], m * (1 - u)); e = add(e, got[1], m * max(.35, u)); } else j = add(j, got[1], m);
+      }
+      if (!hit) break; j = add(l.a, unit(add(j, l.a, -1)), l1); e = add(j, unit(add(e, j, -1)), l2);
+    }
+    l.j = j; l.e = e; return worst;
+  }
   function joints(st, p) {
     const spun = st.turn - 360 * Math.round(st.turn / 360), turned = st.turn - spun * p.home, k = p.k, floorY = 281;
     let W = p.prone ? mat([1, 0, 0], [0, 0, -1], [0, 1, 0], [0, HIP, HIP + p.slide]) : mat([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]); W = mul(Model.spinY(p.yaw), W);
@@ -395,10 +487,10 @@ const Rig = (() => {
     J.head = mul(mat(rq, dh, fq, D), Model.move(0, -88, 0)); J.chest = mul(mat(rs, d2, fs, K), Model.move(0, -CHEST, 0));
     for (const [n, m] of [['L', -1], ['R', 1]]) {
       const F = p[n === 'L' ? 'lf' : 'rf'], a = add(add(H, hr, m * 18.5), hd, 3), [j, e] = limb(a, [F[0] + m, 270.5 - F[1], F[2]], LEG, LEG, p['k' + n]), t = p[n === 'L' ? 'lt' : 'rt'], out = m * (t <= 65 ? t * .42 : 27 + (t - 65)) * DEG, tip = p[n === 'L' ? 'la' : 'ra'] * (sin(p.yaw * DEG + m * t * DEG) < -.01 ? -1 : 1) + (p.prone ? 62 : 0);
-      const c = cos(tip * DEG), toe = [sin(out) * c, sin(tip * DEG), cos(out) * c], side = unit(cross(toe, [0, 1, 0])), dn = unit(cross(side, toe)); J.legs[n] = { a, j, e, foot: mul(mat(toe, dn, side, add(e, dn, 3.5)), Model.move(-1, 0, 0)) };
+      const c = cos(tip * DEG), toe = [sin(out) * c, sin(tip * DEG), cos(out) * c], side = unit(cross(toe, [0, 1, 0])), dn = unit(cross(side, toe)); J.legs[n] = { a, j, e, foot: mul(mat(toe, shaft(j, e, toe, dn), side, add(e, dn, 3.5)), Model.move(5, 0, 0)) };
     }
     const y0 = cos(p.tw * DEG), y1 = sin(p.tw * DEG), a0 = a2 * DEG, chest = v => { const x = v[0] * y0 + v[2] * y1, z = v[2] * y0 - v[0] * y1; return [x * cos(a0) - v[1] * sin(a0), x * sin(a0) + v[1] * cos(a0), z]; }, pat = () => back(W, [st.pet[0] - 100 + (p.rub || 0), st.pet[1] + p.dab, 16]);
-    for (const [n, m] of [['L', -1], ['R', 1]]) { const a = add(add(K, rs, m * 28), d2, 2), [j, e] = limb(a, p.abs ? p[n] : p.goal && n === st.near ? mix(add(K, chest(p[n])), pat(), p.goal) : add(K, chest(p[n])), UP * p.reach, LOW * p.reach, chest(p['e' + n])), T = unit(add(j, a, -1)); let s = add(rs, T, -dot(rs, T)); if (hypot(...s) < .45) s = add(d2.map(v => v * -m), T, m * dot(d2, T)); J.arms[n] = { a, j, e, s: unit(s), f: !!p['f' + n] }; }
+    for (const [n, m] of [['L', -1], ['R', 1]]) { const a = add(add(K, rs, m * 28), d2, 2); let g = p.abs ? p[n] : p.goal && n === st.near ? mix(add(K, chest(p[n])), pat(), p.goal) : add(K, chest(p[n])); const gap = 34 - hypot(...add(g, a, -1)); if (!p.abs && !p.fold && gap > 0) g = add(add(g, rs, m * gap), fs, gap * .5); const [j, e] = limb(a, g, UP * p.reach, LOW * p.reach, chest(p['e' + n]), 1), li = { a, j, e }; if (!p.abs) clear(J, li); const T = unit(add(li.j, a, -1)); let s = add(rs, T, -dot(rs, T)); if (hypot(...s) < .45) s = add(d2.map(v => v * -m), T, m * dot(d2, T)); J.arms[n] = { ...li, s: unit(s), f: !!p['f' + n] }; }
     if (p.phone > .02) { const h = add(K, chest(add(p.L, [11, -13, 6]))); J.phoneAt = mat(rs, unit(add(d2, fs, .25)), unit(add(fs, d2, -.25)), h); }
     if (p.snack > .02) { const q = st.doing?.k === 'taco' ? (performance.now() - st.doing.at) / 1000 : 0, h = add(K, chest(add(p.R, [-9, -8, 7]))), a = -.62, X = unit(add(rs.map(v => v * cos(a)), fs, sin(a))), Z = unit(cross(X, d2)); J.tacoAt = mat(X, d2, Z, h); J.bites = BITES.filter(b => b <= q).length; J.bit = q - (BITES[J.bites - 1] ?? 99); }
     // What is held stays upright and turns only a little with the body, so that it can always be read.
@@ -425,11 +517,10 @@ const Rig = (() => {
   }
   // Hands that hold something stay in front of the body; a free one speaks along.
   function hands(st, p, t, now) {
-    const say = st.el.classList.contains('talking') ? 1 : 0; st.gab = max(0, min(1, (st.gab || 0) + (say ? .08 : -.05))); const a = ease(st.gab), h = st.hold || {}, up = st.doing?.k === 'walk' ? .8 : 1; for (const [n, m] of [['L', -1], ['R', 1]]) { if (h[n]) { p[n] = mix(p[n], [m * 54, 9 + beat(t + m, 2.8) * 1.5, 40], up); p['e' + n] = [m, .7, -.2]; } else if (a && m === (st.side ? -st.side : 1)) { p[n] = mix(p[n], [m * (50 + 7 * sin(t * 6)), -2 + 12 * sin(t * 4.3), 36], a); p['e' + n] = [m, .8, -.2]; } } p.nod += sin(t * 7) * 3 * a; p.tilt += sin(t * 3.1) * 4 * a;
+    const say = st.el.classList.contains('talking') ? 1 : 0; st.gab = max(0, min(1, (st.gab || 0) + (say ? .08 : -.05))); const a = ease(st.gab), h = st.hold || {}, up = st.doing?.k === 'walk' ? .8 : 1; for (const [n, m] of [['L', -1], ['R', 1]]) { if (h[n]) { p[n] = mix(p[n], Things.low(h[n]) ? [m * 57, 47 + beat(t + m, 2.8) * .7, 12] : [m * 54, 9 + beat(t + m, 2.8) * 1.5, 40], up); p['e' + n] = [m, .7, -.2]; } else if (a && m === (st.side ? -st.side : 1)) { p[n] = mix(p[n], [m * (50 + 7 * sin(t * 6)), -2 + 12 * sin(t * 4.3), 36], a); p['e' + n] = [m, .8, -.2]; } } p.nod += sin(t * 7) * 3 * a; p.tilt += sin(t * 3.1) * 4 * a;
   }
   // Things to hold, as solids. Round things turn into round shapes, boxes get their depth.
-  const DEEP = { coffee: 'round', apple: 'round', ball: 'round', soup: 'round', umbrella: 'round', plate: 'round', suitcase: 15, boxes: 22, shoebox: 17, gift: 20, sandwich: 14, dog: 10, abc: 7, lionbook: 7, book: 6, coat: 10, shoe: 9, taken: 14, movie: 5, clock: 6, ring: 9, key: 4 };
-  const grip = (st, h) => { st.held = {}; for (const n of ['L', 'R']) if (h[n]) { const k = DEEP[h[n]]; Model.held(h[n], `<g transform="translate(100 100)">${PROPS[h[n]]}</g>`, [20, -24, 160, 200], k === 'round' ? { mode: 'round', k: .9, cell: 2.4 } : { T: k || 3.2 }).then(a => st.held[n] = a); } };
+  const grip = (st, h) => { st.held = {}; for (const n of ['L', 'R']) if (h[n]) Things.get(h[n], n).then(a => { if (a && st.hold === h) st.held[n] = a; }); };
   // Starts one of the small animations of EXTRA. side: which way it goes.
   function act(el, k) { if (!animOn()) return; const st = state(el); begin(st, k); }
   // How a character takes a right or a wrong answer.
@@ -481,5 +572,5 @@ const Rig = (() => {
     const st = state(el); st.turn = was.turn; st.air = was.air; st.fire = was.fire; if (!st.cx || !was.cx || !was.shown) return;
     const c = st.cx.canvas, o = was.cx.canvas; c.width = o.width; c.height = o.height; st.cx.drawImage(o, 0, 0);
   }
-  return { draw, follow, EM, EXTRA, POSTER, state, apply: pose, joints, hatBack, shirtBack, turn, put, pat, stumble, act, react, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
+  return { draw, follow, clear, EM, EXTRA, POSTER, state, apply: pose, joints, hatBack, shirtBack, turn, put, pat, stumble, act, react, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
 })();

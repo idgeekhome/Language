@@ -135,7 +135,7 @@ const World = {
   },
   // Zoom while the point under the pointer stays where it is.
   zoom(k, x, y) { this.gliding = null; const c = this.cam, px = (x - View.w / 2) / c.z + c.x, py = (y - View.h / 2) / c.z + c.y, z = this.limit({ ...c, z: c.z * k }).z; this.cam = this.limit({ z, x: px - (x - View.w / 2) / z, y: py - (y - View.h / 2) / z }); this.soon(); },
-  // Tapping open water on the world map moves the camera there, unless the spot lies in the clouds. Grabbing the map or zooming stops it.
+  // With the setting for it on, tapping open water on the world map moves the camera there, unless the spot lies in the clouds. Grabbing the map or zooming stops it.
   glide(x, y) {
     if (this.mode !== 'world' || !this.inside(x, y)) return; const a = { ...this.cam }, to = this.limit({ z: a.z, x: a.x + (x - View.w / 2) / a.z, y: a.y + (y - View.h / 2) / a.z }), far = Math.hypot(to.x - a.x, to.y - a.y) * a.z; if (far < 2) return;
     if (!animOn()) { this.cam = to; return this.soon(); } const ms = clamp(far * 1.5, 380, 850); let t = 0, last = 0;
@@ -211,7 +211,7 @@ const World = {
   },
   // 'part' opens the sky for a flight into a level. Otherwise the clouds belong to the view: the world or a continent.
   clouds(m) { this.sky = m === 'part' ? 'open' : null; if (!this.sky) { document.body.classList.remove('flying'); if (!this.busy) this.jump(this.cam); } },
-  diffButton() { const b = $('#diffBtn'), k = S ? S.set.level : 'easy'; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
+  diffButton() { const b = $('#diffBtn'), k = S ? S.set.level : 'easy'; $('.lvic', b).innerHTML = k === 'insane' ? '🔥🔥🔥' : ICON.flame; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
   // The signs have to be out of sight before they change.
   signs(view) { const go = () => { document.body.dataset.view = view; this.langButton(); }; if (!animOn()) return go(); document.body.classList.add('flying'); clearTimeout(this.sign); this.sign = setTimeout(go, 330); },
   async toWorld(quiet) {
@@ -271,7 +271,7 @@ const World = {
       if (pin) { const p = this.pins()[pin.dataset.pin]; return p && startPin(p); }
       const ride = !lab && Paint.find(x, y, rides); if (ride) return ride.hot ? startChallenge(ride) : this.turnRound(ride);
       if (this.mode === 'world') { const w = !lab && Paint.find(x, y, sights, .1); if (w) return this.pet(w); const k = lab ? lab.dataset.cont : this.hit(x, y); if (k) return pickLanguage(k); }
-      const it = Paint.find(x, y, objects); if (it) return this.pet(it); this.ripple(x, y); this.glide(x, y);
+      const it = Paint.find(x, y, objects); if (it) return this.pet(it); this.ripple(x, y); if (S.set.pan) this.glide(x, y);
     });
   },
   // Shows the boat or plane that has a challenge right now, with a clock that counts down. It fades when time is up.

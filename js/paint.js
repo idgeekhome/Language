@@ -37,14 +37,20 @@ const Paint = {
     this.dirty = true;
   },
   /* ---------- Turning drawings into pictures ---------- */
-  // One drawing at s pixels per map unit, with its shadow, or with a yellow glow around it.
+  // A timed bonus gets an outline that follows its shape: a yellow edge with a thin dark one around it.
+  rim(g, im, it, s) {
+    const m = 14, c = document.createElement('canvas'), q = c.getContext('2d'); c.width = Math.ceil((it.w + m * 2) * s); c.height = Math.ceil((it.h + m * 2) * s);
+    const shape = color => { q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, c.width, c.height); q.drawImage(im, m * s, m * s, it.w * s, it.h * s); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, c.width, c.height); };
+    const r = Math.min(8, Math.max(3.5, Math.min(it.w, it.h) * .075)); for (const [color, d] of [['#7a4b00', r * 1.3], ['#ffd800', r]]) { shape(color); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; for (const k of [d, d * .5]) g.drawImage(c, it.x - m + Math.cos(a) * k, it.y - m + Math.sin(a) * k, it.w + m * 2, it.h + m * 2); } }
+  },
+  // One drawing at s pixels per map unit, with its shadow, or with its outline.
   bake(it, s) {
     s = Math.min(s, 1400 / Math.max(it.w, it.h)); const f = it.foot, m = it.hot ? 16 : 1.5, x = Math.min(it.x - m, f ? f[0] - f[2] - 1 : 1e9), y = it.y - m, x2 = Math.max(it.x + it.w + m, f ? f[0] + f[2] + 1 : -1e9), y2 = Math.max(it.y + it.h + m, f ? f[1] + f[3] + 1 : -1e9), c = document.createElement('canvas'); c.width = Math.ceil((x2 - x) * s); c.height = Math.ceil((y2 - y) * s);
     const g = c.getContext('2d'); g.scale(s, s); g.translate(-x, -y);
     if (it.words) { g.font = it.font; g.fillStyle = '#ffffffb8'; g.textAlign = 'center'; g.textBaseline = 'middle'; it.words.forEach((l, i) => g.fillText(l, it.x + it.w / 2, it.y + it.h / 2 + (i - (it.words.length - 1) / 2) * 36)); }
     else {
       const im = this.imgs.get(it.art + ',' + it.line); if (!im) return null; if (f) { g.fillStyle = '#00000021'; g.beginPath(); g.ellipse(f[0], f[1], f[2], f[3], 0, 0, 7); g.fill(); }
-      if (it.hot) { g.shadowColor = '#ffe100'; g.shadowBlur = 5 * s; for (let i = 0; i < 3; i++) g.drawImage(im, it.x, it.y, it.w, it.h); g.shadowBlur = 0; } g.drawImage(im, it.x, it.y, it.w, it.h);
+      if (it.hot) this.rim(g, im, it, s); g.drawImage(im, it.x, it.y, it.w, it.h);
     }
     return { c, s, x, y, w: c.width / s, h: c.height / s };
   },
@@ -100,7 +106,7 @@ const Paint = {
     const L = (Math.max(0, hole.l) - ox) / z, R = (Math.min(W, hole.r) - ox) / z, U = (Math.max(0, hole.t) - oy) / z, D = (Math.min(H, hole.b) - oy) / z, inView = (x, y, w, h) => x < R && x + w > L && y < D && y + h > U;
     g.globalAlpha = 1; const need = z * res;
     const one = it => {
-      this.move(it, T, dt, inView); const [dx, dy, rot, sx, sy] = it.pos; if (!inView(it.x + dx - 12, it.y + dy - 12, it.w + 24, it.h + 24)) return void (it.show = false); it.show = true;
+      this.move(it, T, dt, inView); if (it.hot) { const k = 1 + Math.sin(T * 4.2) * .035; it.pos[3] *= k; it.pos[4] *= k; } const [dx, dy, rot, sx, sy] = it.pos; if (!inView(it.x + dx - 12, it.y + dy - 12, it.w + 24, it.h + 24)) return void (it.show = false); it.show = true;
       const gone = it.aside ? 0 : 1; if (it.a !== gone) { it.a = dt ? clamp(it.a + (gone - it.a > 0 ? 1 : -1) * dt * 2.6, 0, 1) : gone; } const al = it.a * (it.fade ?? 1); if (al <= 0) return; g.globalAlpha = al;
       const b = !it.near || it.far && Math.abs(Math.log(it.far.s / need)) < Math.abs(Math.log(it.near.s / need)) && it.far.s > need * .97 ? it.far : it.near; if (!b) return; const X = ox + (it.x + dx + it.w / 2) * z, Y = oy + (it.y + dy + it.h / 2) * z;
       const more = Wonders.live(it), extra = () => { const k = it.w / (ART[it.art][0] + 8) * z; g.scale(k, k); g.translate(-ART[it.art][0] / 2, 2 - ART[it.art][1] / 2); Wonders.draw(g, it, T, !dt); };

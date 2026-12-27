@@ -128,8 +128,8 @@ function makeItem(p, r, slot) {
   }
 }
 // Victory emotes: the dance a character does after a level. Everyone starts with the first one; the wilder a dance, the harder it is to get.
-const PASS_EMOTES = { learner: 'wave', festive: 'clap', creepy: 'twist', toys: 'disco', space: 'moonwalk', dino: 'stomp', robots: 'robot', ninja: 'flip', neon: 'headspin' }, // The shop has three groups that take turns: a few easy ones every day, better ones every week and the wildest every month.
-  SHOP_ROTA = { daily: { bow: 8, salute: 8, spin: 12, jacks: 12, drums: 14, guitar: 16, dab: 20 }, weekly: { hula: 26, chicken: 28, running: 32, swim: 34, floss: 40, flex: 42 }, monthly: { kicks: 60, cartwheel: 68, ballet: 74, handstand: 80, worm: 90, float: 110 } },
+const PASS_EMOTES = { learner: 'wave', festive: 'clap', creepy: 'twist', toys: 'disco', space: 'moonwalk', dino: 'stomp', robots: 'robot', ninja: 'flip', neon: 'headspin', super: 'fly', greedy: 'rain', cops: 'salute', ocean: 'swim', bugs: 'worm', west: 'lasso', knights: 'bow', gods: 'thunder', crystal: 'magic', pirate: 'row', dragon: 'roar' }, // The shop has three groups that take turns: a few easy ones every day, better ones every week and the wildest every month.
+  SHOP_ROTA = { daily: { skip: 10, spin: 12, jacks: 12, zombie: 14, drums: 14, guitar: 16, dab: 20 }, weekly: { hula: 26, chicken: 28, surf: 30, running: 32, shuffle: 36, floss: 40, flex: 42, lift: 44 }, monthly: { kicks: 60, cartwheel: 68, ballet: 74, handstand: 80, karate: 90, float: 110 } },
   SHOP_EMOTES = Object.assign({}, ...Object.values(SHOP_ROTA));
 const EMOTE_NAMES = ['cheer', ...Object.values(PASS_EMOTES), ...Object.keys(SHOP_EMOTES)], emoteId = k => STARTER.emote[0].replace('cheer', k);
 const emoteCls = av => 'em-' + (av.emote ? cut(av.emote).s : 'cheer');
