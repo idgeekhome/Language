@@ -31,7 +31,7 @@ const themeName = k => (DATA[uiLang()] || DATA.en).themes?.[k] || DATA.en.themes
 const titleText = id => themeOf(cut(id).s) ? themeName(cut(id).s.slice(2)) : (DATA[uiLang()] || DATA.en).titles[cut(id).s] || DATA.en.titles[cut(id).s] || '';
 const SLOT_NAME = { glasses: 'faceAcc', look: 'face', extra: 'pet', back: 'backs', neck: 'necks', emote: 'emotes', idle: 'idles' };
 // Extras are worn in three places: around the neck, on the back, or as a pet beside the player. One of each can be worn.
-const NECK = new Set(['scarf', 'chain', 'medal', 'tie', 'apron', 'stetho']), BACK = new Set(['cape', 'wings', 'pack', 'jet', 'tail', 'balloon', 'guitar', 'sack']);
+const NECK = new Set(['scarf', 'chain', 'medal', 'tie', 'apron', 'stetho', 'lei']), BACK = new Set(['cape', 'wings', 'pack', 'jet', 'tail', 'balloon', 'guitar', 'sack', 'surfboard']);
 const slotOf = id => { const { k, s } = cut(id), P = propOf(s); return k !== 'extra' ? k : P ? (P.slot === 'pet' ? 'extra' : P.slot) : NECK.has(s) || s.startsWith('n-') ? 'neck' : BACK.has(s) || s.startsWith('b-') ? 'back' : 'extra'; };
 const itemName = id => { const { k, s, p } = cut(id); return k === 'title' ? titleText(id) : k === 'emote' ? t('em_' + s) : k === 'idle' ? t('id_' + s) : propOf(s) ? t(PASS[propOf(s).pass].nm) + ' · ' + t(SLOT_NAME[slotOf(id)] || k) : themeOf(s) ? themeName(s.slice(2)) + ' · ' + t(SLOT_NAME[slotOf(id)] || k) : p === 'gold' ? ((DATA[uiLang()] || DATA.en).names[s] || s) + ' · ' + t('gold') : k === 'look' ? t('face') : k === 'scene' ? t('scene') : (DATA[uiLang()] || DATA.en).names[s] || s; };
 const FREE = new Set(Object.values(STARTER).flat().map(itemKey));
@@ -107,12 +107,14 @@ const BUNDLES = {
   build: { hat: 'hardhat:plain:ffc91f:ffffff', glasses: 'goggles:plain:3a4052:bfe6ff', shirt: ['vest:stripes:ff7a1f:fff06a', 'tee:plaid:c9342c:23304a'], pants: 'overall:plain:3f6aa8:ffd23f', shoes: 'boot:plain:c98a4b:3a2818', extra: 'pack:bolt:8a5a34:ffc91f', scene: '-:slant:ffd23f:2b3147' },
   doctor: { hat: 'beanie:heart:3fb5a8:ffffff', glasses: 'round:plain:5a6a8a:dff4ff', shirt: 'jacket:plain:ffffff:7fd0c8', pants: 'long:plain:3fb5a8:ffffff', shoes: 'sneaker:plain:f4f6fa:e0334f', extra: 'stetho:plain:3a4052:dfe6f0', scene: '-:heart:e4f6f8:ff8a9a' },
   detective: { hat: 'cowboy:plain:7a5a3c:2b2018', glasses: ['monocle:plain:c9a227:dff4ff', 'stache:plain:53301c:ffffff'], shirt: ['suit:plaid:a8895a:7a2f2f', 'suit:plain:b89a68:23304a'], pants: 'long:plain:4a4038:c8b48a', shoes: 'sneaker:plain:3a2418:c98a4b', extra: 'tie:plain:7a2f2f:e8d3a8', scene: '-:print:c8b48a:7a5a3c' },
+  artist: { hat: ['beret:plain:c9283a:ffffff', 'beret:plain:23304a:ffffff'], glasses: 'cateye:plain:2b3147:dff4ff', shirt: ['tee:stripes:ffffff:23304a', 'tee:stripes:ffffff:c9283a'], pants: 'overall:dots:4a7ab0:ffcf3a', shoes: 'slipper:plain:23202e:ffffff', extra: ['scarf:plain:ffcf3a:e0503a', 'scarf:dots:e0503a:ffffff'], scene: '-:heart:fff0dc:f2a07a' },
+  picnic: { hat: ['boater:plain:f2d9a0:e0303a', 'boater:plain:f2d9a0:2f7fd0'], glasses: 'flowers:plain:ff8ab8:fff0a8', shirt: ['polo:checks:ffffff:e0303a', 'polo:checks:ffffff:2f7fd0'], pants: ['skirt:plain:fff3dc:e0303a', 'shorts:plain:e8d3a8:7a5a3c'], shoes: 'sandal:plain:a8713c:fff3c4', extra: ['hedgehog:plain:8a5a34:f2d9b0', 'bunny:plain:d9b48a:ffb0c0'], scene: '-:checks:a6e07a:86cc5c' },
 };
 // Shapes that only the shop sells.
-const SHOP_ONLY = { id: 'shop', pal: ['e6334a', '1c9cea', 'ffcf3a', '2fb457', '7a4fe0', 'ff8a3c', '22304a', 'ffffff', 'f06bb0', '8a5a34'], hats: ['chef', 'viking', 'propeller', 'headband'], glasses: ['three', 'snorkel'], extras: ['guitar', 'penguin', 'fox', 'panda'], em: ['star', 'heart', 'bolt', 'paw', 'gem', 'flame', 'moon'], shirts: ['tee', 'jacket', 'suit', 'vest', 'hoodie'], shoes: ['sneaker', 'boot'] };
+const SHOP_ONLY = { id: 'shop', pal: ['e6334a', '1c9cea', 'ffcf3a', '2fb457', '7a4fe0', 'ff8a3c', '22304a', 'ffffff', 'f06bb0', '8a5a34'], hats: ['chef', 'viking', 'propeller', 'headband', 'beret', 'bucket', 'boater'], glasses: ['three', 'snorkel', 'cateye', 'flowers'], extras: ['guitar', 'penguin', 'fox', 'panda', 'bunny', 'turtle', 'hedgehog', 'lei', 'surfboard'], em: ['star', 'heart', 'bolt', 'paw', 'gem', 'flame', 'moon'], shirts: ['tee', 'jacket', 'suit', 'vest', 'hoodie'], shoes: ['sneaker', 'boot'] };
 const used = new Set(FREE);
 // Items whose pattern is not drawn would look the same with another pattern, so it is left out of their id.
-const plainer = id => /^(shoes:(sandal)|hat:(crown|space|antenna|santa|horns|halo|phones|flower|antlers|pumpkin|knight|grad|ears|police|robber|dino|bow|chef|viking|propeller)|extra:(guitar|penguin|fox|panda|wings|pack|jet|scarf|tie|tail|cat|dog|ghost|ufo|bird|drake|bot))/.test(id) ? id.replace(/^(\w+:\w+):[\w-]+/, '$1:plain') : id;
+const plainer = id => /^(shoes:(sandal)|hat:(crown|space|antenna|santa|horns|halo|phones|flower|antlers|pumpkin|knight|grad|ears|police|robber|dino|bow|chef|viking|propeller)|extra:(guitar|penguin|fox|panda|wings|pack|jet|scarf|tie|tail|cat|dog|ghost|ufo|bird|drake|bot|bunny|turtle|hedgehog|lei))/.test(id) ? id.replace(/^(\w+:\w+):[\w-]+/, '$1:plain') : id;
 // Every shirt, pair of pants and pair of shoes is a new shape or pattern, never just a new color.
 function makeItem(p, r, slot) {
   const g = a => a[Math.floor(r() * a.length)], pat = () => r() < .5 ? g(p.em) : p.stripes && r() < .3 ? 'stripes' : g(PATS);
@@ -128,13 +130,15 @@ function makeItem(p, r, slot) {
 }
 // Victory emotes: the dance a character does after a level. Everyone starts with the first one; the wilder a dance, the harder it is to get.
 const PASS_EMOTES = { learner: 'wave', festive: 'clap', creepy: 'twist', toys: 'disco', space: 'moonwalk', dino: 'stomp', robots: 'robot', ninja: 'flip', neon: 'headspin', super: 'fly', greedy: 'rain', cops: 'salute', ocean: 'swim', bugs: 'worm', west: 'lasso', knights: 'bow', gods: 'thunder', crystal: 'magic', pirate: 'row', dragon: 'roar' }, // The shop has three groups that take turns: a few easy ones every day, better ones every week and the wildest every month.
-  SHOP_ROTA = { daily: { skip: 10, spin: 12, jacks: 12, zombie: 14, drums: 14, guitar: 16, dab: 20 }, weekly: { hula: 26, chicken: 28, surf: 30, running: 32, shuffle: 36, floss: 40, flex: 42, lift: 44 }, monthly: { kicks: 60, cartwheel: 68, ballet: 74, handstand: 80, karate: 90, float: 110 } },
+  SHOP_ROTA = { daily: { skip: 10, spin: 12, jacks: 12, zombie: 14, drums: 14, guitar: 16, dab: 20, maracas: 14, kisses: 16 }, weekly: { hula: 26, chicken: 28, surf: 30, running: 32, shuffle: 36, floss: 40, flex: 42, lift: 44, boxing: 30, trumpet: 34, pogo: 38 }, monthly: { kicks: 60, cartwheel: 68, ballet: 74, handstand: 80, karate: 90, float: 110, skate: 72, carpet: 100, trophy: 120 } },
   SHOP_EMOTES = Object.assign({}, ...Object.values(SHOP_ROTA));
-const EMOTE_NAMES = ['cheer', ...Object.values(PASS_EMOTES), ...Object.keys(SHOP_EMOTES)], emoteId = k => STARTER.emote[0].replace('cheer', k);
+// Four passes have a second dance, and every pass one more prop (PASS_MORE in js/props.js). They take the place of plain clothes, so that all other steps stay as they are.
+const PASS_ENCORE = { neon: 'dj', festive: 'fireworks', knights: 'sword', toys: 'unicycle' };
+const EMOTE_NAMES = ['cheer', ...Object.values(PASS_EMOTES), ...Object.values(PASS_ENCORE), ...Object.keys(SHOP_EMOTES)], emoteId = k => STARTER.emote[0].replace('cheer', k);
 const emoteCls = av => 'em-' + (av.emote ? cut(av.emote).s : 'cheer');
 for (const k in SHOP_EMOTES) RARE[emoteId(k)] = costRarity(SHOP_EMOTES[k]);
-// Idle animations (js/idles.js) that are not there from the start (of all eating and drinking, only the apple is): one at a time in every part of the shop, and one each in four passes.
-const PASS_IDLES = { pirate: 'spyglass', ocean: 'bubbles', toys: 'juggle', super: 'dumbbell' }, SHOP_IDLES = { daily: { coffee: 10, popcorn: 12, soda: 8 }, weekly: { yoyo: 26, book: 30, taco: 24, burrito: 28 }, monthly: { basketball: 60, umbrella: 68 } };
+// Idle animations (js/idles.js) that are not there from the start (of all eating and drinking, only the apple is): two at a time in every part of the shop, and one each in eight passes.
+const PASS_IDLES = { pirate: 'spyglass', ocean: 'bubbles', toys: 'juggle', super: 'dumbbell', robots: 'drone', creepy: 'flashlight', dino: 'egg', dragon: 'marshmallow' }, SHOP_IDLES = { daily: { coffee: 10, popcorn: 12, soda: 8, gum: 10, icecream: 11, cube: 13 }, weekly: { yoyo: 26, book: 30, taco: 24, burrito: 28, knit: 26, kite: 32, paint: 34 }, monthly: { basketball: 60, umbrella: 68, fishing: 64, ukulele: 70 } };
 const idleId = k => `idle:${k}:plain:ffd23f:ff5a1f`, IDLE_NAMES = [...Idles.FIRST, ...Object.values(PASS_IDLES), ...Object.values(SHOP_IDLES).flatMap(Object.keys)];
 const idleCost = id => Object.assign({}, ...Object.values(SHOP_IDLES))[cut(id).s];
 for (const l of Object.values(SHOP_IDLES)) for (const k in l) RARE[idleId(k)] = costRarity(l[k]);
@@ -174,7 +178,9 @@ for (const p of PASSES) {
   props.forEach((id, i) => set(START_PART + (i + .6) / props.length * (1 - START_PART), id));
   PASS_LOOKS[p.id].forEach((k, j, l) => set(START_PART + (j + 1) / (l.length + 1) * (1 - START_PART), lookId(k))); // whole faces
   for (const x of p.rewards) if (x.item === '') x.item = unbadge(own(late[m++ % late.length]));
-  if (PASS_IDLES[p.id]) { const plain = p.rewards.map((x, i) => i).filter(i => i >= turn && /^(shirt|pants|shoes|hat|extra)/.test(p.rewards[i].item || '') && !/:p-/.test(p.rewards[i].item)), at = Math.round(T.n * .62); p.rewards[plain.sort((x, y) => Math.abs(x - at) - Math.abs(y - at))[0]] = { item: idleId(PASS_IDLES[p.id]) }; }
+  // Puts something in the place of the plain piece of clothing that is closest to this part of the pass.
+  const swap = (part, id) => { const plain = p.rewards.map((x, i) => i).filter(i => i >= turn && /^(shirt|pants|shoes|hat|extra)/.test(p.rewards[i].item || '') && !/:p-/.test(p.rewards[i].item)), at = Math.round(T.n * part); p.rewards[plain.sort((x, y) => Math.abs(x - at) - Math.abs(y - at))[0]] = { item: id }; };
+  if (PASS_IDLES[p.id]) swap(.62, idleId(PASS_IDLES[p.id])); if (PASS_ENCORE[p.id]) swap(.8, emoteId(PASS_ENCORE[p.id])); swap(.5, `${propKind(PASS_MORE[p.id])}:${PASS_MORE[p.id]}:plain:${p.bg[0]}:${p.bg[1]}`);
   p.rewards.forEach((x, i) => { if (x.item) RARE[itemKey(x.item)] ||= lateRarity(i / T.n); });
 }
 // What the UFO on the world map leaves behind for someone who taps it. There is no other way to get these.
@@ -203,12 +209,12 @@ function colorStock(hour) {
   return [...all].map(([k, id]) => { const r = seeded('color-' + hour + k); return { at: r(), id: tint(id, COLORS[Math.floor(r() * COLORS.length)]), cost: 3 + Math.floor(r() * 4) }; }).sort((a, b) => a.at - b.at).slice(0, 8);
 }
 function shopStock() {
-  const { day, wk, mid, week, month: mon } = periods(), d = new Date(), themes = [...PASSES, ...Array(5).fill(SHOP_ONLY)];
+  const { day, wk, mid, week, month: mon } = periods(), d = new Date(), themes = [...PASSES, ...Array(9).fill(SHOP_ONLY)];
   const hour = Math.floor(Date.now() / 36e5), turn = { daily: day, weekly: wk, monthly: d.getFullYear() * 12 + d.getMonth() };
   const make = (k, end, seed, slots, lo, hi) => {
     const extra = !Admin.on && S.fresh[k] && S.fresh[k][0] === seed ? S.fresh[k][1] : 0, r = seeded('shop-' + seed + (extra ? '+' + extra : '')), keep = new Set(used), theme = () => themes[Math.floor(r() * themes.length)];
     const items = slots.map(s => ({ id: s === 'title' ? titleId(SHOP_TITLES[(Math.floor(r() * SHOP_TITLES.length) + extra) % SHOP_TITLES.length]) : s === 'look' ? lookId(SHOP_LOOKS[(Math.floor(r() * SHOP_LOOKS.length) + extra) % SHOP_LOOKS.length]) : makeItem(theme(), r, s), cost: Math.round(lo + r() * (hi - lo)) }));
-    const dances = Object.entries(SHOP_ROTA[k]), at = (turn[k] + extra) * 2; for (let i = 0; i < 2; i++) { const [n, cost] = dances[(at + i) % dances.length]; items.splice(3 + i * 4, 0, { id: emoteId(n), cost }); } const rest = Object.entries(SHOP_IDLES[k]), [n, cost] = rest[(turn[k] + extra) % rest.length]; items.push({ id: idleId(n), cost }); used.clear(); keep.forEach(x => used.add(x)); return { k, end: +end, seed, key: seed, items: extra ? items : items.map((it, i) => Live.good(seed, i, it)) };
+    const dances = Object.entries(SHOP_ROTA[k]), at = (turn[k] + extra) * 2; for (let i = 0; i < 2; i++) { const [n, cost] = dances[(at + i) % dances.length]; items.splice(3 + i * 4, 0, { id: emoteId(n), cost }); } const rest = Object.entries(SHOP_IDLES[k]); for (let i = 0; i < 2; i++) { const [n, cost] = rest[(at + i) % rest.length]; items.push({ id: idleId(n), cost }); } used.clear(); keep.forEach(x => used.add(x)); return { k, end: +end, seed, key: seed, items: extra ? items : items.map((it, i) => Live.good(seed, i, it)) };
   };
   // Three outfits a week, each sold as a whole for less than its parts.
   const kinds = Object.keys(BUNDLES), bundles = [['hat', 'shirt', 'pants', 'shoes'], ['hat', 'glasses', 'shirt', 'pants', 'extra'], ['hat', 'glasses', 'shirt', 'pants', 'shoes', 'extra', 'scene']].map((slots, i) => {

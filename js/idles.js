@@ -229,5 +229,7 @@ const Idles = (() => {
   const start = pet => pet ? ['yawn', 'phone', 'apple', 'selfie', 'chair', 'pet'] : ['yawn', 'itchHead', 'phone', 'apple', 'selfie', 'chair'];
   const picked = av => Array.isArray(av?.idles) ? av.idles.filter(k => EM['i_' + k]).slice(0, MAX) : start(!!av?.extra);
   const of = (av, pet = !!av?.extra) => { const l = picked(av); return pet ? l : l.filter(k => k !== 'pet'); };
-  return { LIST, FIRST, MAX, of, picked, flat: k => ['yawn', 'itchHead', 'itchArm', 'phone'].includes(k) }; // flat: also works where nothing can be drawn in 3D
+  // Puts more of them on the list: [seconds, pose, the moment shown when motion is off, sounds]. See js/moves.js.
+  const join = more => { for (const k in more) { const [T, pose, still, cues] = more[k]; EXTRA[k] = LIST[k] = [T, pose]; CUES[k] = cues; EM['i_' + k] = t => pose(loop(t, T + .7)); POSTER['i_' + k] = still; } };
+  return { LIST, FIRST, MAX, join, tools: { on, pocket, eating, DOWN, add }, of, picked, flat: k => ['yawn', 'itchHead', 'itchArm', 'phone'].includes(k) }; // flat: also works where nothing can be drawn in 3D
 })();

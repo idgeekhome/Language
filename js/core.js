@@ -123,6 +123,9 @@ const UI_LC = `creator lcPic lcChoose lcBack lcConvo lcMany lcExtra lcLetters lc
 lcPlace lcThey lcYou lcWrong lcAuto lcMine lcTheirs lcMore lcDel lcDelT lcHold lcLines2 lcWrong2 lcFull lcGood lcOk lcBad lcThen lcAlso`.split(/\s+/);
 // Added with the slang conversations.
 const UI_CV = 'convo convoSay convoSend convo2 convo1 convo0 quizMix c80 c81'.split(' ');
+// Added with the second round of animations and cosmetics. The names in the middle are items.
+const UI_29 = `em_maracas em_kisses em_boxing em_trumpet em_pogo em_skate em_carpet em_trophy em_dj em_fireworks em_sword em_unicycle
+id_gum id_icecream id_cube id_knit id_kite id_paint id_fishing id_ukulele id_drone id_flashlight id_egg id_marshmallow`.split(/\s+/), NAMES_29 = 'beret bucket boater cateye flowers bunny turtle hedgehog lei surfboard'.split(' '), UI_29B = ['bu_artist', 'bu_picnic', 'c82', 'c83'];
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 const UI_28 = ['c77']; // the badge of admins
@@ -158,6 +161,7 @@ function LO(code, u) { u = u.split('|'); UI_23.forEach((x, i) => DATA[code].ui[x
 // The third part, the reminders themselves, is only read by reminders/send.js: first the ones for any day, then as many for players who were away for days.
 function LP(code, u) { u = u.split('|'); UI_24.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LT(code, u) { u = u.split('|'); UI_28.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LU(code, u) { u = u.split('|'); const D = DATA[code], put = (keys, o) => keys.forEach(k => o[k] = u.shift()); put(UI_29, D.ui); put(NAMES_29, D.names); put(UI_29B, D.ui); }
 function LQ(code, u) { u = u.split('|'); UI_25.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }
@@ -205,7 +209,7 @@ function applyDir() {
 let S = null;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36).padStart(2, '0')).join('');
 const newPlayer = (name, tag, lang, av) => ({
-  v: 4, v17: 1, v18: 1, v26: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  v: 4, v17: 1, v18: 1, v26: 1, v27: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ver: {}, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, ufo: 0, char: 0, talk: 0, best: 0 },
   set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, skip: true, intro: true, pan: false }, v20: 1,
@@ -223,6 +227,7 @@ function upgrade(p) {
   if (p && p.v >= 4 && !p.v20) v20(p);
   if (p && !p.v25) v25(p);
   if (p && !p.v26) v26(p);
+  if (p && !p.v27) v27(p);
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -243,6 +248,11 @@ function v25(p) { p.v25 = 1; for (const id in PASS_IDLES) PASS[id].rewards.forEa
 function v26(p) {
   p.v26 = 1; p.owned ||= {}; p.av.idles ||= [p.av.extra ? 'pet' : 'yawn', 'phone', 'taco', 'soda', 'selfie', 'chair', ...(p.av.extra ? [] : ['pet'])]; // petting only happens with a pet
   for (const k of ['taco', 'soda', 'burrito']) if (p.av.idles.includes(k)) p.owned[idleId(k)] ||= Date.now();
+}
+// Every pass got a new prop, and some a new animation. Whoever already claimed that step gets it, too; what was there before stays theirs.
+function v27(p) {
+  p.v27 = 1; p.owned ||= {}; const fresh = new Set([...Object.values(PASS_IDLES).map(idleId), ...Object.values(PASS_ENCORE).map(emoteId)]);
+  for (const id in PASS_MORE) PASS[id].rewards.forEach((r, i) => { if (r.item && p.passes?.[id]?.got[i] && (fresh.has(r.item) || cut(r.item).s === PASS_MORE[id])) p.owned[r.item] ||= Date.now(); });
 }
 function v20(p) {
   p.v20 = 1; const had = p.un || {}, star = l => p.prog[l].s?.star || [], all = Object.keys(p.prog); let any = false;
@@ -511,6 +521,7 @@ const Sound = {
       stumble: () => { n(300, 0, .16, 'triangle', .14, 150); this.noise(.12, .12, 500, 200, .12, .8); this.noise(.34, .1, 420, 180, .09, .8); }, crunch: () => { for (let i = 0; i < 5; i++) this.noise(i * .035, .05, 1500 + rnd(1800), 700, .11, 1.1); }, itch: () => { for (let i = 0; i < 3; i++) this.noise(i * .1, .06, 2600, 1500, .035, 1.2); }, chew: () => this.noise(0, .09, 700, 420, .04, .9), fizz: () => { this.noise(0, .04, 3200, 1800, .16, 1); this.noise(.05, .5, 5200, 7000, .035, .7); }, gulp: () => n(210, 0, .13, 'sine', .11, 130), burp: () => { n(96, 0, .3, 'sawtooth', .05, 72); n(140, .02, .26, 'square', .02, 90); }, snap: () => { this.noise(0, .03, 4200, 2600, .13, 1); this.noise(.07, .05, 3000, 1500, .1, 1); }, clack: () => { this.noise(0, .03, 2400, 1200, .13, 1.4); this.noise(.09, .04, 1700, 800, .1, 1.4); }, bounce: () => { n(150, 0, .13, 'sine', .22, 74); this.noise(0, .04, 500, 200, .1, .8); }, bubble: () => { n(520, 0, .09, 'sine', .05, 900); n(640, .12, .08, 'sine', .04, 1050); }, yum: () => { n(330, 0, .18, 'sine', .07, 440); n(440, .16, .3, 'sine', .07, 360); }, sputter: () => { for (const at of [0, .11, .19, .33]) this.noise(at, .06, 220, 120, .2, .7); }, rocket: () => { this.noise(0, 1.7, 260, 1500, .17, .5); n(90, 0, 1.4, 'triangle', .1, 330); }, pocket: () => this.noise(0, .22, 900, 2200, .05, .7), key: () => { n(1500 + rnd(500), 0, .025, 'square', .022); this.noise(0, .03, 2600, 1800, .05, 2); }, dizzy: () => { for (let i = 0; i < 9; i++) n(520 + i % 2 * 130 - i * 14, i * .17, .2, 'sine', .08, 640 - i % 2 * 160 - i * 14); }, pat: () => { for (let i = 0; i < 4; i++) this.noise(.45 + i * .3, .07, 300, 160, .13, .8); },
       erupt: () => { this.noise(0, 1.7, 90, 260, .5, .6); this.noise(.25, 1.1, 500, 1300, .16, .7); }, bell: () => [0, .75, 1.5].forEach(d => { n(311, d, 1.1, 'sine', .16); n(622, d, .8, 'sine', .06); n(933, d, .5, 'sine', .03); }), snow: () => this.noise(0, 1.5, 700, 180, .2, .6), fair: () => [784, 988, 1175, 1568, 1319].forEach((f, i) => n(f, i * .11, .34, 'sine', .09)),
       boom: () => [0, .45, .9].forEach(d => { n(260, d, .3, 'sine', .07, 1300); this.noise(d + .3, .5, 1500, 300, .16, .6); }), gust: () => this.noise(0, 1.4, 300, 900, .15, 1.4), stone: () => { this.noise(0, .5, 160, 90, .4, .7); this.noise(.2, .8, 380, 140, .2, .8); }, spray: () => this.noise(0, 1.5, 1500, 700, .17, .7),
+      strum: () => [[262, 330, 392, 523], [220, 262, 330, 440], [175, 262, 349, 440], [196, 247, 294, 392]][(this.chord = (this.chord ?? -1) + 1) >> 2 & 3].forEach((f, i) => n(f, i * .022, .34, 'triangle', .07)),
       sent: () => n(620, 0, .16, 'sine', .08, 1240),
     })[k]?.();
   },
