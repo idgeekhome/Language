@@ -1,7 +1,4 @@
-// Paste your Firebase web app config here to turn on shared accounts
-// (a unique name and number for everyone, and saves that follow the player to any device).
+// The app's own Firebase project: accounts, saves that follow the player to any device, leaderboards and friends.
 // These values are public by design; firestore.rules is what protects player data.
-// While this is null, accounts are saved on the device only.
-window.JARGON_FIREBASE = null;
-// Example:
-// window.JARGON_FIREBASE = { apiKey: 'AIza...', projectId: 'jargon-12345' };
+// Set this to null to keep accounts on the device only.
+window.JARGON_FIREBASE = { apiKey: 'AIzaSyB0KnuvYH1XSGdXaHfP7iFL0djaDhGjmHY', projectId: 'jargon-34d31' };
