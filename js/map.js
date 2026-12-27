@@ -251,7 +251,7 @@ const put = b => { const v = !Mode.go && (b.x || b.y) ? `${b.x.toFixed(2)}px ${b
   clouds(m) { this.sky = m === 'part' ? 'open' : null; if (!this.sky) { document.body.classList.remove('flying'); if (!this.busy) this.jump(this.cam); } },
   diffButton() { const b = $('#diffBtn'), k = levelNow(); $('.lvic', b).innerHTML = k === 'insane' ? '🔥🔥🔥' : ICON.flame; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
   // The signs have to be out of sight before they change.
-  signs(view) { const go = () => { document.body.dataset.view = view; this.langButton(); }; if (!animOn()) return go(); document.body.classList.add('flying'); clearTimeout(this.sign); this.sign = setTimeout(go, 330); },
+  signs(view) { const go = () => { document.body.dataset.view = view; this.langButton(); Mode.levels(); }; if (!animOn()) return go(); document.body.classList.add('flying'); clearTimeout(this.sign); this.sign = setTimeout(go, 330); },
   async toWorld(quiet, x) {
     if (this.busy) return; if (this.cont) this.hx = x ?? CONTS[this.cont].at[0]; this.mode = 'world'; this.cont = null; // the world opens where the player was
     Device.set({ cont: null }); $('#pins').innerHTML = ''; this.asides(true); this.signs('world'); if (!quiet) { Sound.play('down'); this.arrive(); }
