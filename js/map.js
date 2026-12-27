@@ -113,17 +113,25 @@ const World = {
     if (kind === 2) { const s = seeded('sky' + (this.turn || 0)), f = [2, 3, 5].map(() => s() * 6.283), a = W * (tall ? .45 : .4), b = (low - top) / 2 * .97; return this.edgeOf(cx, cy, w => (Math.abs(Math.cos(w) / a) ** 2.7 + Math.abs(Math.sin(w) / b) ** 2.7) ** (-1 / 2.7) * (1 + .085 * Math.sin(2 * w + f[0]) + .085 * Math.sin(3 * w + f[1]) + .05 * Math.sin(5 * w + f[2]))); }
     const px = tall ? .035 : .07; return this.boxOf({ l: W * px, r: W * (1 - px), t: top, b: low }, 9);
   },
+  // Around the world it lies on the map, a little outside the land, so on a phone the clouds pass by as the map is dragged. `rim` is that edge in map units.
   ring() {
-    const f = this.home(), W = View.w, H = View.h, vw = W / f.z, L = f.x - vw / 2, go = Mode.go, wide = H < W;
-    const e = this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95) }; // where planes come from and go to
-    const world = { l: wide ? Math.max(W * .02, W / 2 + (e.l - f.x) * f.z) : W * .02, r: wide ? Math.min(W * .98, W / 2 + (e.r - f.x) * f.z) : W * .98, t: go ? View.top + (H > 500 ? 72 : 56) : H * .035, b: go ? H - (H > 500 ? 84 : 58) : H * .965 };
-    const g = (W + H) / 34 * .5; this.lay = { world: this.boxOf({ l: world.l - g, r: world.r + g, t: world.t - g * .8, b: world.b + g }, 14), cont: this.around(this.form), open: this.boxOf({ l: -W * .45, r: W * 1.45, t: -H * .45, b: H * 1.45 }, 6) }; this.fits = null;
+    const f = this.base(), W = View.w, H = View.h, vw = W / f.z, L = f.x - vw / 2; this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95) }; // where planes come from and go to
+    const q = this.rim(f), X = v => W / 2 + (v - f.x) * f.z, Y = v => H / 2 + (v - f.y) * f.z, g = (W + H) / 34 * .5, world = this.boxOf({ l: X(q.l) - g, r: X(q.r) + g, t: Y(q.t) - g * .8, b: Y(q.b) + g }, 14);
+    world.fine = clamp(Math.log2(world.r * 34 / .98 / (2 * (W + H))), 0, 2); world.r /= 2 ** world.fine; world.base = f; // a long edge gets more puffs, not bigger ones
+    this.lay = { world, cont: this.around(this.form), open: this.boxOf({ l: -W * .45, r: W * 1.45, t: -H * .45, b: H * 1.45 }, 6) }; this.fits = null;
   },
+  // How far the inside of the clouds is from the edge of the screen when the whole height of the world is in view: left and right, top, bottom.
+  gaps() { const W = View.w, H = View.h, go = Mode.go; return [H < W ? W * .02 : 22, go ? View.top + (H > 500 ? 72 : 56) : H * .035, go ? (H > 500 ? 84 : 58) : H * .035]; },
+  rim(f) {
+    const W = View.w / 2 / f.z, H = View.h / 2 / f.z, [x, t, b] = this.gaps().map(v => v / f.z), wide = View.h < View.w; return { l: wide ? Math.max(f.x - W + x, -150) : 55 - 40 / f.z, r: wide ? Math.min(f.x + W - x, 2050) : 1795 + 40 / f.z, t: f.y - H + t, b: f.y + H - b };
+  },
+  // How far the camera is from the view that an opening was made for.
+  off(c, lay) { const f = lay.base; if (!f) return { k: 1, x: 0, y: 0 }; const k = c.z / f.z; return { k, x: View.w / 2 * (1 - k) + (f.x - c.x) * c.z, y: View.h / 2 * (1 - k) + (f.y - c.y) * c.z }; },
   // The opening on the screen at this moment.
-  // It belongs to the screen, not to the map: however far the player zooms in, there are clouds all around.
   hole() {
-    const { P, n, r: q } = this.now; let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < P.length; i += 4) { const x = P[i], y = P[i + 1]; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
-    return { P, n, l, r, t, b, q };
+    const a = this.now, s = this.flying ? this.go : this.off(this.cam, a), P = this.pts ||= new Float32Array(a.P.length); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+    for (let i = 0; i < P.length; i += 4) { const x = P[i] = a.P[i] * s.k + s.x, y = P[i + 1] = a.P[i + 1] * s.k + s.y; P[i + 2] = a.P[i + 2]; P[i + 3] = a.P[i + 3]; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+    return { P, n: a.n, l, r, t, b, q: a.r * s.k, k: s.k, fine: a.fine || 0 };
   },
   // Whether a point on the screen is inside the opening.
   inside(x, y) { const h = this.hole(), P = h.P; let on = false; for (let i = 0, j = P.length - 4; i < P.length; j = i, i += 4) if (P[i + 1] > y !== P[j + 1] > y && x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) on = !on; return on; },
@@ -135,10 +143,10 @@ const World = {
   },
   // How much of the screen is covered above and below the world by signs and tabs.
   pads() { const H = View.h, go = Mode.go; return go ? [View.top + 62, Mode.low] : H < View.w ? [107, 107] : [View.top + (View.w <= 820 ? 112 : 96), 98]; },
-  // The land ends a little before the clouds do. Where all of it fits on the screen, it stays in the middle.
-  within({ x, y, z }) {
-    const W = View.w / 2 / z, H = View.h / 2 / z, [a, b] = this.pads(), fit = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
-    return { z, x: fit(x, 55 - 60 / z + W, 1795 + 60 / z - W), y: fit(y, 208 - a / z + H, 1172 + b / z - H) };
+  // Up to where the clouds are. Where all of it fits on the screen, it stays in the middle.
+  within({ x, y, z }, f = this.base()) {
+    const W = View.w / 2 / z, H = View.h / 2 / z, q = this.rim(f), [s, t, b] = this.gaps().map(v => v / z), fit = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
+    return { z, x: fit(x, q.l - s + W, q.r + s - W), y: fit(y, q.t - t + H, q.b + b - H) };
   },
   // Zoom while the point under the pointer stays where it is.
   zoom(k, x, y) { this.gliding = null; const c = this.cam, px = (x - View.w / 2) / c.z + c.x, py = (y - View.h / 2) / c.z + c.y, z = this.limit({ ...c, z: c.z * k }).z; this.cam = this.limit({ z, x: px - (x - View.w / 2) / z, y: py - (y - View.h / 2) / z }); this.soon(); },
@@ -165,7 +173,7 @@ const World = {
   // The wooden signs hang loose: when the map is moved they swing along with it, and come to rest again. Each one is a little lighter or heavier.
   sway(ms) {
     const c = this.cam, was = this.swayAt, s = this.swing ||= $$('body > .signbtn').sort((a, b) => (b.id === 'backBtn') - (a.id === 'backBtn')).map((e, i) => ({ e, k: [95, 125, 110, 140][i % 4], amp: [1, .86, 1.12, .95][i % 4], x: 0, y: 0, vx: 0, vy: 0 })); this.swayAt = c;
-    const put = b => { const go = Mode.go; b.e.style.translate = !go && (b.x || b.y) ? `${b.x.toFixed(2)}px ${b.y.toFixed(2)}px` : ''; b.e.style.transform = go && b.e.id !== 'backBtn' && (b.x || b.y) ? `rotate(${(b.x * (b.e.id === 'langBtn' ? .24 : .5)).toFixed(2)}deg) translateY(${(b.y * .4).toFixed(2)}px)` : ''; };
+const put = b => { const v = !Mode.go && (b.x || b.y) ? `${b.x.toFixed(2)}px ${b.y.toFixed(2)}px` : ''; if (b.e.style.translate !== v) b.e.style.translate = v; };
     if (!ms || !was) { for (const b of s) if (b.x || b.y) { b.x = b.y = b.vx = b.vy = 0; put(b); } this.swayAt = ms ? c : null; return; }
     const dt = Math.min(.034, ms / 1000), z = c.z, free = this.flying ? 0 : 1, speed = (a, b) => clamp((a - b) * z / dt * free, -1500, 1500), zoom = clamp(Math.log(z / was.z) / dt * free, -3, 3), px = speed(was.x, c.x) * .016, py = speed(was.y, c.y) * .012 + zoom * 4;
     for (const b of s) {
@@ -175,11 +183,11 @@ const World = {
     }
   },
   // Puts the camera and the clouds down where they belong.
-  jump(c) { cancelAnimationFrame(this.raf); this.flying = false; this.now = this.lay[this.sky || this.mode]; this.cam = { ...c }; this.key = ''; Paint.dirty = true; },
+  jump(c) { cancelAnimationFrame(this.raf); this.flying = false; this.now = this.lay[this.sky || this.mode]; if (this.now === this.lay.cont) this.now.base = this.frame(); this.cam = { ...c }; this.key = ''; Paint.dirty = true; },
   // Flies to another view. The clouds part on the way, and gather again around the new place. The signs are pulled up until it is over.
   fly(to, ms = 1300) {
     cancelAnimationFrame(this.raf); if (!animOn()) { this.jump(to); return Promise.resolve(); }
-    const a = { ...this.cam }, la = Math.log(a.z), lb = Math.log(to.z), A = this.now, B = this.lay[this.sky || this.mode], mix = (x, y, u) => x + (y - x) * u, part = !this.sky; this.busy = this.flying = true; document.body.classList.add('flying');
+    const a = { ...this.cam }, la = Math.log(a.z), lb = Math.log(to.z), A = this.now, B = this.lay[this.sky || this.mode], o = this.off(a, A), mix = (x, y, u) => x + (y - x) * u, part = !this.sky; if (B === this.lay.cont) B.base = this.frame(); const end = this.off(to, B); this.go = o; this.busy = this.flying = true; document.body.classList.add('flying');
     // While zooming, the place that is flown to moves in a straight line across the screen.
     const pan = Math.abs(lb - la) < .05, at = e => { const z = Math.exp(mix(la, lb, e)), u = pan ? e : (1 / z - 1 / a.z) / (1 / to.z - 1 / a.z); return { x: mix(a.x, to.x, u), y: mix(a.y, to.y, u), z }; };
     if (lb > la) Paint.sharpen(to, 20); // drawn before leaving, so the place is sharp on arrival
@@ -189,7 +197,7 @@ const World = {
         // Time goes on by at most 40 ms per picture, so a hiccup slows the flight down for a moment and never makes it jump.
         t0 += last ? Math.min(40, now - last) : 0; last = now; const p = clamp(t0 / ms, 0, 1), e = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2, v = part ? 1 + Math.sin(p * Math.PI) ** 2 * .16 : 1; this.cam = at(e);
         const cx = mix(A.cx, B.cx, e), cy = mix(A.cy, B.cy, e); for (let i = 0; i < N.P.length; i += 4) { N.P[i] = cx + (mix(A.P[i], B.P[i], e) - cx) * v; N.P[i + 1] = cy + (mix(A.P[i + 1], B.P[i + 1], e) - cy) * v; N.P[i + 2] = mix(A.P[i + 2], B.P[i + 2], e); N.P[i + 3] = mix(A.P[i + 3], B.P[i + 3], e); }
-        N.r = mix(A.r, B.r, e); this.now = N; if (p < 1) this.raf = requestAnimationFrame(step); else done();
+        N.r = mix(A.r, B.r, e); N.fine = mix(A.fine || 0, B.fine || 0, e); this.now = N; this.go = { k: mix(o.k, end.k, e), x: mix(o.x, end.x, e), y: mix(o.y, end.y, e) }; if (p < 1) this.raf = requestAnimationFrame(step); else done();
       };
       this.raf = requestAnimationFrame(step);
     });
@@ -212,9 +220,11 @@ const World = {
     this.fits = { key, c }; return { ...c };
   },
   // The whole world. It is always as wide as on a computer: on an upright phone it fills the height, and the player drags it sideways.
-  home() {
+  home() { const f = this.base(); return this.within({ ...f, x: this.hx ?? f.x }, f); },
+  // The same, with the middle of the world in the middle. This is the view the clouds around the world are made for.
+  base() {
     const W = View.w, H = View.h, [a, b] = this.pads(), tall = (H - a - b) / 964, z = H < W ? Math.max(Math.min(W / 1900, tall), H < 500 ? Math.min(W / 1900, H / 1050) : 0) : Math.max(tall, H / 1400, W / 1900);
-    return this.within({ x: this.hx ?? 925, y: 690, z });
+    return { x: 925, y: 690 + (b - a) / 2 / z, z };
   },
   // The chosen language, if it is widely spoken on this continent.
   lang() { const l = S && S.learn && S.learn.lang; return l && this.cont && PINS[l] && PINS[l][this.cont] ? l : null; },

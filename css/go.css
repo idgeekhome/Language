@@ -22,20 +22,21 @@
 
 /* ---------- The map: wooden signs above the tabs. They hang from a rope across the screen, the lower row from the upper one, and swing around their strings ---------- */
 [data-mode=go]{--r2:calc(var(--tabs) + 14px);--r1:calc(var(--r2) + 68px)}
-#gorope{display:none}[data-mode=go]:not([data-view=""]) #gorope{display:block;position:fixed;z-index:19;left:0;right:0;bottom:calc(var(--r1) + 60px);height:24px;pointer-events:none;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .2s}#gorope svg{display:block;width:100%;height:100%;overflow:visible}
-[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn){top:auto;margin:0;height:54px;padding:4px 10px 0;gap:6px;width:calc(50cqw - 16px);font-size:16px;transform:none;translate:0 280px;transform-origin:50% -18px;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .3s;animation:gowob 2.9s ease-in-out infinite alternate!important}
-@keyframes gowob{from{rotate:-1.7deg}to{rotate:1.7deg}}@keyframes gowob2{from{rotate:-.8deg}to{rotate:.8deg}}.still[data-mode=go] :is(.signbtn,#dock button){animation:none!important}
-[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn) .sign,#dock .sign{position:absolute;inset:0;width:100%;height:100%;overflow:visible;clip-path:inset(-20px -12px -12px)}
+#gorope{display:none}[data-mode=go]:not([data-view=""]) #gorope{display:block;position:fixed;z-index:19;left:0;top:0;pointer-events:none;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .2s}#gorope canvas{display:block}
+[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn){top:auto;margin:0;height:54px;padding:4px 10px 0;gap:6px;width:calc(50cqw - 16px);font-size:16px;transform:none;translate:0 280px;transform-origin:50% 0;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .3s;animation:none!important}
+/* the strings are drawn by Mode.hang, so the ones in the picture of a sign are off */
+[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn) .sign g:is(.r1,.r2),#dock .sign g:is(.r1,.r2){display:none}[data-mode=go]>#langBtn .sign :is(.r1,.r2){transform:none!important}
+[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn) .sign,#dock .sign{clip-path:none!important;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 [data-mode=go]>#backBtn{animation:none!important;filter:none}[data-mode=go] #backBtn .sign{display:none}[data-mode=go] .signbtn .cl-text{max-width:none!important;display:-webkit-box!important;font-size:clamp(13px,4.1cqw,16px)}
-[data-mode=go] #diffBtn{left:11px;bottom:var(--r2);animation-duration:2.5s!important}[data-mode=go] #boardBtn{left:auto;right:11px;bottom:var(--r2);animation-delay:-1.3s!important}
-[data-mode=go] #langBtn{left:12px;bottom:var(--r1);width:calc(100cqw - 24px);z-index:21;animation-name:gowob2!important}[data-mode=go] #langBtn .cl-text{font:600 19px/1.15 Fredoka,"Noto Sans",system-ui,sans-serif}
-[data-mode=go][data-view=cont] #langBtn{width:calc(50cqw - 16px);animation-name:gowob!important}[data-mode=go][data-view=cont] #langBtn .cl-text{font-size:17px}
+[data-mode=go] #diffBtn{left:11px;bottom:var(--r2);}[data-mode=go] #boardBtn{left:auto;right:11px;bottom:var(--r2)}
+[data-mode=go] #langBtn{left:12px;bottom:var(--r1);width:calc(100cqw - 24px);z-index:21}[data-mode=go] #langBtn .cl-text{font:600 19px/1.15 Fredoka,"Noto Sans",system-ui,sans-serif}
+[data-mode=go][data-view=cont] #langBtn{width:calc(50cqw - 16px)}[data-mode=go][data-view=cont] #langBtn .cl-text{font-size:17px}
 [data-mode=go][data-view=cont] #diffBtn{left:auto;right:11px;bottom:var(--r1);opacity:1;pointer-events:auto;z-index:21}
 [data-mode=go][data-view=world]>:is(#langBtn,#diffBtn,#boardBtn),[data-mode=go][data-view=cont]>:is(#langBtn,#diffBtn){translate:0 0}
-[data-mode=go].flying>:is(#langBtn,#diffBtn,#boardBtn,#gorope){transform:none!important;translate:0 280px!important}[data-mode=go]:is(.panel-open,.flying) #gorope{opacity:0}
+[data-mode=go].flying>:is(#langBtn,#diffBtn,#boardBtn,#gorope){translate:0 280px!important}[data-mode=go]:is(.panel-open,.flying) #gorope{opacity:0}
 [data-mode=go]:not([data-view=""]) #dock{position:fixed;z-index:20;left:12px;right:12px;bottom:var(--r2);display:flex;gap:8px;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .2s}
 [data-mode=go]:is(.flying,.panel-open,[data-view=world]) #dock{translate:0 280px;opacity:0;pointer-events:none}
-#dock button{position:relative;flex:1 1 0;min-width:0;height:54px;padding-top:3px;color:#3b210c;display:flex;align-items:center;justify-content:center;gap:3px;font:700 24px/1 Fredoka,"Noto Sans",system-ui,sans-serif;transform-origin:50% -18px;animation:gowob 2.6s ease-in-out infinite alternate;filter:drop-shadow(0 4px 5px #0d3a5a45)}#dock button:nth-child(2n){animation-duration:3.1s;animation-delay:-1.4s}#dock button:nth-child(3n){animation-duration:2.3s;animation-delay:-.7s}
+#dock button{position:relative;flex:1 1 0;min-width:0;height:54px;padding-top:3px;color:#3b210c;display:flex;align-items:center;justify-content:center;gap:3px;font:700 24px/1 Fredoka,"Noto Sans",system-ui,sans-serif;transform-origin:50% 0;filter:drop-shadow(0 4px 5px #0d3a5a45)}
 #dock button :is(b,span){position:relative}#dock button span{color:#ffe04a;font-size:23px;-webkit-text-stroke:3.5px #5b3516;paint-order:stroke fill}#dock button:active{filter:brightness(.9)}#dock .gold .sign{filter:hue-rotate(12deg) saturate(1.9) brightness(1.18)}[data-theme=dark] #dock .sign{filter:brightness(.72)}[data-theme=dark] #dock button{color:#fff}
 /* the way back is where the player's face was */
 [data-mode=go] #backBtn{top:calc(6px + var(--safe-t));left:12px;width:44px;height:44px;border-radius:50%;background:var(--sel);border:2px solid var(--selb);color:var(--ink);padding:0}[data-mode=go] #backBtn .ic{width:24px;height:24px}
@@ -97,7 +98,7 @@
 @container (min-width:700px){[data-mode=go] #modal{padding:0 16px}[data-mode=go]:not([data-view=""]) #dock{left:calc(50cqw - 290px);right:calc(50cqw - 290px)}[data-mode=go]>#diffBtn{left:calc(50cqw - 290px);width:284px}[data-mode=go]>#boardBtn{right:calc(50cqw - 290px);width:284px}[data-mode=go]>#langBtn{left:calc(50cqw - 290px);width:580px}[data-mode=go][data-view=cont]>#langBtn{width:284px}[data-mode=go][data-view=cont]>#diffBtn{left:auto;right:calc(50cqw - 290px)}}
 /* phones held sideways: lower bars, and all the buttons of the map in one row */
 @container (max-height:500px) and (orientation:landscape){
-[data-mode=go]>*{--bar:calc(46px + var(--safe-t));--tabs:calc(50px + var(--safe-b));--r2:calc(var(--tabs) + 10px);--r1:var(--r2)}[data-mode=go]:not([data-view=""]) #gorope{bottom:calc(var(--r1) + 52px)}[data-mode=go] .gome,[data-mode=go] #backBtn{width:38px;height:38px}[data-mode=go] #backBtn{top:calc(4px + var(--safe-t))}
+[data-mode=go]>*{--bar:calc(46px + var(--safe-t));--tabs:calc(50px + var(--safe-b));--r2:calc(var(--tabs) + 10px);--r1:var(--r2)}[data-mode=go] .gome,[data-mode=go] #backBtn{width:38px;height:38px}[data-mode=go] #backBtn{top:calc(4px + var(--safe-t))}
 [data-mode=go] #nav button{flex-direction:row;gap:6px}[data-mode=go] #nav button .ic{width:24px;height:24px}[data-mode=go] #nav [data-tab=map] .ic{width:34px;height:34px;margin:0;padding:3px}
 [data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn){height:46px}#dock button{height:46px}
 [data-mode=go][data-view] #langBtn{left:12px;width:calc(44cqw - 20px)}[data-mode=go][data-view] #diffBtn{left:44cqw;right:auto;width:calc(28cqw - 8px)}[data-mode=go] #boardBtn{right:12px;width:calc(28cqw - 12px)}

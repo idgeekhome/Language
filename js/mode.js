@@ -18,11 +18,40 @@ const Mode = {
   // After a change of the arrangement, everything outside the open page is drawn again.
   fit() { if (!$('#gobar')) this.build(); if (S) nav(); badge(); this.bar(); this.levels(); Social.dots(); },
   build() {
-    const bar = document.createElement('header'), dock = document.createElement('div'), rope = document.createElement('div'); rope.id = 'gorope'; rope.innerHTML = '<svg viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true" fill="none"><path d="M-4 3Q200 22 404 3" stroke="#7a5a35" stroke-width="5"/><path d="M-4 3Q200 22 404 3" stroke="#e3c48f" stroke-width="2.800" stroke-dasharray="6 3"/></svg>'; bar.id = 'gobar'; bar.setAttribute('data-ui', ''); dock.id = 'dock'; dock.setAttribute('data-ui', ''); $('#nav').before(bar, rope, dock);
+    const bar = document.createElement('header'), dock = document.createElement('div'), rope = document.createElement('div'); rope.id = 'gorope'; rope.innerHTML = '<canvas></canvas>'; bar.id = 'gobar'; bar.setAttribute('data-ui', ''); dock.id = 'dock'; dock.setAttribute('data-ui', ''); $('#nav').before(bar, rope, dock);
     bar.innerHTML = '<button class="gome"></button><b class="gotitle"></b><button class="mycoins"></button>';
     $('.gome', bar).onclick = () => { if (tabNow === 'profile' || World.busy) return; Sound.play('whoosh'); open('profile'); }; $('.mycoins', bar).onclick = () => { if (tabNow === 'shop' || World.busy) return; Sound.play('whoosh'); open('shop'); };
     // The levels of a continent, for the thumb. They do the same as the pins on the map.
     dock.onclick = e => { const b = e.target.closest('[data-l]'); if (b) $(`#pins [data-pin="${b.dataset.l}"]`)?.click(); };
+  },
+  /* ---------- The signs on the map hang from a rope across the screen, the lower ones from the upper ones ---------- */
+  // Where every sign hangs when nothing moves. Its wood is drawn in its real size, so that nothing is stretched.
+  rig() {
+    const W = View.w, dock = $('#dock'), box = (e, x = 0, y = 0) => ({ e, x: e.offsetLeft + x, y: e.offsetTop + y, w: e.offsetWidth, h: e.offsetHeight }), view = document.body.dataset.view, l = (view === 'cont' ? ['#langBtn', '#diffBtn'] : ['#langBtn', '#diffBtn', '#boardBtn']).map(q => box($(q)));
+    for (const s of l) { const key = s.w + ',' + s.h, old = $('.sign', s.e); if (old.dataset.size !== key) { (this.wood ||= new Map()).has(s.e) || this.wood.set(s.e, old.outerHTML); old.insertAdjacentHTML('beforebegin', woodSign(s.w, s.h - 4)); old.remove(); $('.sign', s.e).dataset.size = key; } }
+    if (view === 'cont') for (const e of dock.children) l.push(box(e, dock.offsetLeft, dock.offsetTop));
+    const top = Math.min(...l.map(s => s.y)), rope = top - 27, sag = x => rope + 36 * x / W * (1 - x / W); // the big rope hangs through a little
+    l.forEach((s, i) => { const up = l.filter(p => p.y + p.h <= s.y + 2); s.i = i; s.a = i * 2.1; s.nails = [.2, .8].map(k => { const x = s.x + s.w * k, on = up.sort((a, b) => Math.abs(a.x + a.w / 2 - x) - Math.abs(b.x + b.w / 2 - x))[0]; return { k, on, x: on ? clamp(x, on.x + 9, on.x + on.w - 9) : x }; }); });
+    l.sort((a, b) => a.y - b.y); const low = Math.max(...l.map(s => s.y)) + 12, c = $('#gorope canvas'), y0 = rope - 8, q = Paint.full || 2, h = low - y0; c.width = Math.round(W * q); c.height = Math.round(h * q); c.style.cssText = `width:${W}px;height:${h}px`; $('#gorope').style.top = y0 + 'px'; return this.hung = { l, sag, y0, q, W, h, c };
+  },
+  // A twisted rope along a line of points: a dark edge, the light rope, and its strands.
+  cord(g, pts, w) {
+    g.lineCap = 'butt'; g.lineJoin = 'round'; for (const [c, t] of [['#5e4120', w + 2.2], ['#d9b478', w]]) { g.strokeStyle = c; g.lineWidth = t; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+    const step = w * 1.15; let left = step / 2; for (const [c, lw, at] of [['#8a6231', 1.3, 0], ['#f6dcaa', 1, .45]]) { left = step / 2 + at * step; g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let i = 1; i < pts.length; i++) { const [x, y] = pts[i - 1], dx = pts[i][0] - x, dy = pts[i][1] - y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, s = w * .46; while (left <= len) { const px = x + ux * left, py = y + uy * left; g.moveTo(px - uy * s - ux * s * .8, py + ux * s - uy * s * .8); g.lineTo(px + uy * s + ux * s * .8, py - ux * s + uy * s * .8); left += step; } left -= len; } g.stroke(); }
+  },
+  // Moves the signs and draws the ropes between them for this moment. Every string goes from its knot to its nail, wherever the sign is. T is null when nothing should move.
+  hang(T, dt) {
+    if (!this.go) { if (this.wood) for (const [e, html] of this.wood) { e.style.transform = ''; $('.sign', e).outerHTML = html; } this.wood = this.hung = null; return; } // Classic has its own signs
+    if (!document.body.dataset.view) return; if (tabNow !== 'map') return;
+    const fresh = !this.hung, H = this.hung || this.rig(); if (T == null && !fresh && !this.moving) return; this.moving = T != null; const g = H.c.getContext('2d'), swing = T == null ? 0 : (World.swing?.find(b => b.e.id === 'langBtn')?.x || 0);
+    this.pull = T == null ? 0 : (this.pull || 0) + (swing * .3 - (this.pull || 0)) * Math.min(1, dt * 7); // soft: a sign follows the map a moment later
+    for (const s of H.l) {
+      const up = s.nails[0].on, own = T == null ? 0 : Math.sin(T * 1.15 + s.a) * 1.5 + this.pull * (up ? .6 : 1), x = s.dx = (up ? up.dx * .8 : 0) + own; s.turn = T == null ? 0 : own * .09 * Math.min(1, 150 / s.w) + Math.sin(T * .9 + s.a * 1.7) * .22 * Math.min(1, 150 / s.w); s.dy = (up ? up.dy : 0) - own * own / 36;
+      s.at = (k, y) => { const a = s.turn * Math.PI / 180, px = (k - .5) * s.w; return [s.x + s.w / 2 + x + px * Math.cos(a) - y * Math.sin(a), s.y + s.dy + px * Math.sin(a) + y * Math.cos(a)]; }; s.e.style.transform = `translate(${x.toFixed(2)}px,${s.dy.toFixed(2)}px) rotate(${s.turn.toFixed(3)}deg)`;
+    }
+    g.setTransform(H.q, 0, 0, H.q, 0, -H.y0 * H.q); g.clearRect(0, H.y0, H.W, H.h);
+    for (const s of H.l) for (const n of s.nails) this.cord(g, [n.on ? n.on.at((n.x - n.on.x) / n.on.w, n.on.h - 9) : [n.x, H.sag(n.x)], s.at(n.k, 10)], 3.4);
+    this.cord(g, H.line ||= Array.from({ length: 41 }, (_, i) => { const x = -8 + (H.W + 16) * i / 40; return [x, H.sag(x)]; }), 5); for (const s of H.l) for (const n of s.nails) if (!n.on) { const y = H.sag(n.x); g.fillStyle = '#5e4120'; g.beginPath(); g.ellipse(n.x, y, 5, 5.4, 0, 0, 7); g.fill(); g.fillStyle = '#d9b478'; g.beginPath(); g.ellipse(n.x, y, 3.8, 4.2, 0, 0, 7); g.fill(); this.cord(g, [[n.x - 3, y + 1.6], [n.x + 3, y - 1.6]], 1.6); }
   },
   // The bar on top: who plays or the way back, where we are, and the coins.
   bar() {
@@ -30,7 +59,7 @@ const Mode = {
     document.body.toggleAttribute('data-deep', !!deep); const me = $('.gome'), look = JSON.stringify(S.av); if (me.dataset.look !== look) { me.dataset.look = look; me.innerHTML = avatar({ ...S.av }, { view: 'head' }); } me.setAttribute('aria-label', t('profile')); $('.gotitle').textContent = title; $('#gobar .mycoins').setAttribute('aria-label', `${t('coins')}: ${S.coins}. ${t('shop')}`);
   },
   levels() {
-    const d = $('#dock'); if (!d) return; const l = this.go && S && World.mode === 'cont' ? World.pins() : [];
+    const d = $('#dock'); if (!d) return; this.hung = null; Paint.dirty = true; const l = this.go && S && World.mode === 'cont' ? World.pins() : [];
     d.innerHTML = l.map(([, , s], i) => `<button data-l="${i}" class="${s ? '' : 'gold'}" aria-label="${s ? s + '★' : esc(t('endless'))}">${woodSign(Math.round((Math.min(View.w, 620) - 24) / l.length - 8), 50)}${s ? `<b>${s}</b><span>★</span>` : '<b>?</b>'}</button>`).join(''); d.dataset.n = l.length;
   },
   // Pages that are not in the bar.
