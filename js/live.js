@@ -3,11 +3,28 @@
 let isAdmin = false;
 const TEXTS = ['ui', 'names', 'titles', 'themes']; // the parts of a language file whose text can be changed
 const holes = s => (s.match(/\{\w\}/g) || []).sort().join(); // the places in a text that get filled in, like {n}
+// Makes a long text a lot shorter (LZW), for the changes to levels: in all languages they soon outgrow what fits into config/live. 15 bits go into every character.
+const Pack = {
+  zip(s) {
+    const b = new TextEncoder().encode(s), out = []; let map = new Map(), next = 256, size = 9, bits = 0, n = 0, w = -1; const put = c => { for (let i = size - 1; i >= 0; i--) { bits = bits << 1 | c >> i & 1; if (++n === 15) { out.push(String.fromCharCode(bits + 40)); bits = n = 0; } } };
+    for (const c of b) { if (w < 0) { w = c; continue; } const k = w * 256 + c, got = map.get(k); if (got !== undefined) { w = got; continue; } put(w); if (next < 65536) { map.set(k, next++); if (next > 1 << size && size < 16) size++; } w = c; } if (w >= 0) put(w);
+    out.push(String.fromCharCode((bits << 15 - n) + 40)); return `${b.length}:` + out.join('');
+  },
+  unzip(s) {
+    const at = s.indexOf(':'), len = +s.slice(0, at), out = new Uint8Array(len), from = [], long = []; let i = at + 1, n = 0, bits = 0, size = 9, next = 256, was = -1, wasAt = 0, o = 0;
+    while (o < len) {
+      let c = 0; for (let q = 0; q < size; q++) { if (!n) { if (i >= s.length) throw new Error('short'); bits = s.charCodeAt(i++) - 40; n = 15; } c = c << 1 | bits >> --n & 1; } const start = o;
+      if (c < 256) out[o++] = c; else { const f = c < next ? from[c] : wasAt, l = c < next ? long[c] : was + 1; if (c > next || f === undefined) throw new Error('broken'); for (let q = 0; q < l; q++) out[o++] = out[f + q]; }
+      if (was >= 0 && next < 65536) { from[next] = wasAt; long[next++] = was + 1; } was = o - start; wasAt = start; if (next + 1 > 1 << size && size < 16) size++;
+    }
+    return new TextDecoder().decode(out);
+  },
+};
 const Live = {
   d: null, ver: '', at: 0, was: {}, me: null,
   // Everything is checked before it is used, so a broken entry can never stop the app.
   clean(x) {
-    const o = v => v && typeof v === 'object' ? Object.entries(v) : [], num = (v, hi) => Number.isInteger(v) && v > 0 && v <= hi, d = { text: {}, off: {}, price: {}, lim: {}, shop: {}, hide: {}, quiz: null }; x ||= {}; d.seg = Levels.clean(x.seg);
+    const o = v => v && typeof v === 'object' ? Object.entries(v) : [], num = (v, hi) => Number.isInteger(v) && v > 0 && v <= hi, d = { text: {}, off: {}, price: {}, lim: {}, shop: {}, hide: {}, quiz: null }; x ||= {}; d.seg = Levels.clean(this.open(x.seg));
     for (const [l, all] of o(x.text)) if (APP_LANGS.includes(l)) for (const [k, s] of o(all)) if (/^\w+\.\w+$/.test(k) && TEXTS.includes(k.split('.')[0]) && typeof s === 'string' && s.trim()) (d.text[l] ||= {})[k] = s.replace(/[<>]/g, '').slice(0, 800);
     const real = id => Object.hasOwn(PASS, id) && !!PASS[id].rewards && id !== 'learner';
     for (const [id] of o(x.off)) if (real(id) || id === 'learner') d.off[id] = 1; for (const [id, n] of o(x.price)) if (real(id) && num(n, 99999)) d.price[id] = n;
@@ -17,8 +34,11 @@ const Live = {
     d.staff = [...new Set((Array.isArray(x.staff) ? x.staff : []).filter(u => typeof u === 'string' && /^\w{4,128}$/.test(u)))].sort().slice(0, 300);
     return { ...x, ...d }; // what a newer version of the app added stays in, so that this one can't drop it
   },
+  // Small changes to levels are kept as they are. The texts of big ones are packed, every language on its own.
+  open(seg) { if (!seg || typeof seg !== 'object' || !seg.text) return seg; const text = {}; for (const [l, x] of Object.entries(seg.text)) try { text[l] = typeof x === 'string' ? JSON.parse(Pack.unzip(x)) : x; } catch { } return { ...seg, text }; },
+  text(d) { const all = JSON.stringify(d); if (all.length < 200000) return all; const text = {}; if (all.length > 1800000) throw new Error('full'); for (const l in d.seg.text) text[l] = Pack.zip(JSON.stringify(d.seg.text[l])); return JSON.stringify({ ...d, seg: { ...d.seg, text } }); },
   // The copy from last time counts until the newest one is here.
-  start() { const c = store.get('jargon:live') || {}; this.me = store.get('jargon:me'); this.use(c.d, c.all && c.ver || ''); },
+  start() { const c = store.get('jargon:live') || {}; this.me = store.get('jargon:me'); this.use(typeof c.d === 'string' ? JSON.parse(c.d) : c.d, c.all && c.ver || ''); },
   use(d, ver) { this.d = this.clean(d); this.ver = ver; Levels.use(this.d.seg); for (const p of [...PASSES, ...LIMITED_PASSES]) { p.cost0 ??= p.cost; p.cost = this.d.price[p.id] || p.cost0; } for (const l in DATA) this.words(l); },
   // Puts the changed texts into a language that was loaded, and the original ones back where a change is gone.
   words(l) {
@@ -30,12 +50,12 @@ const Live = {
     if (!Cloud.on) return false; const r = await fetch(`${Cloud.docs()}/config/live?key=${Cloud.cfg.apiKey}`); if (!r.ok && r.status !== 404) throw new Error('HTTP' + r.status);
     const x = r.ok ? await r.json() : null; this.at = Date.now(); return this.take(x);
   },
-  take(x) { const ver = x ? x.updateTime : ''; if (ver === this.ver) return false; let d = null; try { d = x && JSON.parse(x.fields.data.stringValue); } catch { } this.use(d, ver); store.set('jargon:live', { d: this.d, ver, all: 1 }); return true; },
+  take(x) { const ver = x ? x.updateTime : ''; if (ver === this.ver) return false; let d = null; try { d = x && JSON.parse(x.fields.data.stringValue); } catch { } this.use(d, ver); store.set('jargon:live', { d: this.text(this.d), ver, all: 1 }); return true; },
   // Changes something for everyone. When another admin was faster, theirs is fetched first and this change goes on top.
   async edit(f) {
     for (let i = 0; ; i++) {
       await this.pull(); const d = structuredClone(this.d), old = Date.now() - 1728e5; f(d); for (const k of ['lim', 'shop']) for (const j in d[k]) if (d[k][j].end < old) delete d[k][j];
-      const data = JSON.stringify(this.clean(d)); if (data.length > 295000) throw new Error('full'); // the rules allow 300000
+      const data = this.text(this.clean(d)); if (data.length > 295000) throw new Error('full'); // the rules allow 300000
       const doc = fdoc({ data, by: Cloud.tok.uid, at: Date.now() }), name = `projects/${Cloud.cfg.projectId}/databases/(default)/documents/config/live`;
       try { const r = await Cloud.call('POST', { writes: [{ update: { name, ...doc }, currentDocument: this.ver ? { updateTime: this.ver } : { exists: false } }] }, false, ':commit'); this.take({ ...doc, updateTime: r.writeResults[0].updateTime || r.commitTime }); return; }
       catch (e) { if (i > 3 || !/^HTTP4(00|09|12)$/.test(e.message)) throw e; }
