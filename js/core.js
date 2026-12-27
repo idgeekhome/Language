@@ -118,6 +118,9 @@ const UI_26 = 'botNote c74'.split(' ');
 const UI_27 = 'everyone fOnly myPlace noPlace c75'.split(' ');
 // Added with the new taco and apple.
 const UI_FX = 'cLook cFood'.split(' ');
+// Added with the Level creator.
+const UI_LC = `creator lcPic lcChoose lcBack lcConvo lcMany lcExtra lcLetters lcLines lcOften lcMiss lcNew lcMod lcTry lcLang lcSeg lcAdd lcLive lcVoice lcNeed lcEmpty lcWord lcLine lcPict lcWhat lcFrom lcRom lcGaps lcUse lcText lcTextT
+lcPlace lcThey lcYou lcWrong lcAuto lcMine lcTheirs lcMore lcDel lcDelT lcHold lcLines2 lcWrong2 lcFull lcGood lcOk lcBad lcThen lcAlso`.split(/\s+/);
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -155,6 +158,7 @@ function LQ(code, u) { u = u.split('|'); UI_25.forEach((x, i) => DATA[code].ui[x
 function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LFX(code, u) { u = u.split('|'); UI_FX.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LC(code, u) { u = u.split('|'); UI_LC.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }

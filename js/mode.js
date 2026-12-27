@@ -2,7 +2,7 @@
 // long pages split into sections, and sheets that rise from below. How it looks is in css/go.css. The choice is kept per device, in Settings.
 'use strict';
 // The pages of the app in the order of the bar. `show` can keep a page away from players it is not for.
-const TABS = [{ k: 'quiz' }, { k: 'map' }, { k: 'profile' }, { k: 'rewards' }, { k: 'shop' }, { k: 'settings' }, { k: 'admin', show: () => isAdmin }];
+const TABS = [{ k: 'quiz' }, { k: 'map' }, { k: 'profile' }, { k: 'rewards' }, { k: 'shop' }, { k: 'settings' }, { k: 'admin', show: () => isAdmin }, { k: 'creator', show: () => isAdmin }];
 const Mode = {
   MAIN: ['quiz', 'rewards', 'map', 'shop'], // these stay in the bar, all other pages are behind "More"
   part: {}, // the open section of every page

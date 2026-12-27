@@ -3,7 +3,7 @@ const VERSION = 'jargon-v39';
 const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha it ko tr pl nl el sv uk he th fil yue'.split(' ');
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/go.css', 'css/admin.css',
-  ...['start', 'config', 'block', 'core', 'versions', 'timed', 'faces', 'avatar', 'model', 'rig', 'stage', 'things', 'idles', 'props', 'items', 'bots', 'land', 'art', 'wonders', 'paint', 'map', 'social', 'remind', 'rescue', 'gifts', 'talks', 'lesson', 'hang', 'quiz', 'tutorial', 'mode', 'live', 'admin', 'players', 'app'].map(f => `js/${f}.js`),
+  ...['start', 'config', 'block', 'core', 'versions', 'timed', 'faces', 'avatar', 'model', 'rig', 'stage', 'things', 'idles', 'props', 'items', 'bots', 'land', 'art', 'wonders', 'paint', 'map', 'social', 'remind', 'rescue', 'gifts', 'talks', 'lesson', 'hang', 'quiz', 'levels', 'tutorial', 'mode', 'live', 'admin', 'players', 'creator', 'app'].map(f => `js/${f}.js`),
   ...LANGS.map(l => `lang/${l}.js`),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png',
 ];
