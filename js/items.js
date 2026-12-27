@@ -139,7 +139,8 @@ const idleId = k => `idle:${k}:plain:ffd23f:ff5a1f`, IDLE_NAMES = [...Idles.FIRS
 const idleCost = id => Object.assign({}, ...Object.values(SHOP_IDLES))[cut(id).s];
 for (const l of Object.values(SHOP_IDLES)) for (const k in l) RARE[idleId(k)] = costRarity(l[k]);
 // Says which kind of animation it is, because both kinds are sold side by side.
-const kindTag = id => { const k = { emote: 'kEmote', idle: 'kIdle' }[cut(id).k]; return k ? `<small class="kind">${esc(t(k))}</small>` : ''; };
+const kindName = id => { const k = { emote: 'kEmote', idle: 'kIdle' }[cut(id).k]; return k ? t(k) : ''; };
+const kindTag = id => kindName(id) && `<small class="kind">${esc(kindName(id))}</small>`;
 // How a character moves when this item is shown on it.
 const showCls = (id, av) => cut(id).k === 'emote' ? emoteCls(av) : cut(id).k === 'idle' ? 'em-i_' + cut(id).s : 'idle';
 // The same character with an item put on. An idle animation is added to the ones that are on; when there is no room, the first one makes place.

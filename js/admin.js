@@ -64,7 +64,7 @@ const Admin = {
   /* ---------- Quiz ---------- */
   quizCard: () => `<form class="card-s adform adquiz"><label for="adq">${esc(t('adQuiz'))}</label><div><input id="adq" class="field" dir="ltr" inputmode="text" autocomplete="off" value="${Live.quiz.join(', ')}"><button class="btn go">${esc(t('save'))}</button></div><p class="note">${esc(t('adQuizT'))}</p>${errLine}</form>`,
   quizWire(b) {
-    const f = $('.adquiz', b); if (f) f.onsubmit = e => { e.preventDefault(); const l = $('#adq').value.split(/[\s,;،、]+/).filter(Boolean).map(Number); if (!l.length || l.length > 4 || l.some(n => !Number.isInteger(n) || n < 1 || n > 50)) { $('.err', f).textContent = t('adQuizT'); return Sound.play('wrong'); } $('#adq').blur(); this.put(d => { d.quiz = l; }); };
+    const f = $('.adquiz', b); if (f) f.onsubmit = e => { e.preventDefault(); const l = $('#adq').value.split(/[\s,;،、]+/).filter(Boolean).map(Number); if (!l.length || l.length > QUIZ_MAX || l.some(n => !Number.isInteger(n) || n < 1 || n > QUIZ_TOP)) { $('.err', f).textContent = t('adQuizT'); return Sound.play('wrong'); } $('#adq').blur(); this.put(d => { d.quiz = l; }); };
   },
   quiz(b) { if (!this.on) return; b.insertAdjacentHTML('beforeend', this.quizCard()); this.quizWire(b); },
 
