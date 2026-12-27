@@ -163,7 +163,7 @@ const Paint = {
       else {
         if (run && (it.show ?? true) || run && !World.flying && World.mode === 'world') it.p += it.face * dt / it.secs; if (it.p > 1) it.p = 0; if (it.p < 0) it.p = 1; const e = World.edge, X = v => v === 0 ? e.l - 420 : v === 1 ? e.r + 420 : v, [a, b, c] = it.way, [m, n, u] = it.p < .5 ? [a, b, it.p * 2] : [b, c, it.p * 2 - 1];
         o[0] = X(m[0]) + (X(n[0]) - X(m[0])) * u; o[1] = m[1] + (n[1] - m[1]) * u; o[2] = (m[2] + (n[2] - m[2]) * u) * Math.PI / 180;
-        if (it.hot) { o[0] = it.hang[0] + w * 46; o[1] = it.hang[1] + w * 10; o[2] = it.hang[2] * Math.PI / 180; } if (it.art === 'ufo') { o[1] += Math.sin(T * 2.1) * 9; o[2] = Math.sin(T * 1.3) * .12; }
+        if (it.hot) { o[0] = it.hang[0] + w * 46; o[1] = clamp(it.hang[1], World.sees[0] + 14, World.sees[1] - it.h - 14) + w * 10; o[2] = it.hang[2] * Math.PI / 180; } if (it.art === 'ufo') { o[1] += Math.sin(T * 2.1) * 9; o[2] = Math.sin(T * 1.3) * .12; }
       }
       o[3] = it.art === 'ufo' ? 1 : Math.abs(it.face) < .08 ? .08 * it.dir : it.face;
     }

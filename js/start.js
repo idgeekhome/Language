@@ -4,6 +4,10 @@ const Start = (() => {
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const cur = read('jargon:cur'), who = cur && read('jargon:save:' + cur.toLowerCase()), el = document.querySelector('#intro');
 
+  // Dark mode is a choice, or follows the time of day: light from 6 in the morning, dark from 6 in the evening. `shift`: how many minutes the player's own time is ahead of this device's clock.
+  const clock = s => new Date(Date.now() + (s.ownTime ? s.shift || 0 : 0) * 6e4), night = s => { if (!s || !s.auto) return !!(s && s.dark); const h = clock(s).getHours(); return h < 6 || h >= 18; };
+  document.documentElement.dataset.theme = night(who && who.set) ? 'dark' : 'light';
+
   /* Screen size. Phones and tablets get a wider or narrower page, computers zoom the page. */
   const SIZES = { default: 1, small: .8, medium: .92 }, meta = document.querySelector('meta[name=viewport]'), plain = meta.content, touch = matchMedia('(pointer: coarse)').matches;
   const scale = d => d && d.size === 'custom' ? Math.min(1.6, Math.max(.6, +d.zoom || 1)) : SIZES[d && d.size] || 1;
@@ -75,7 +79,9 @@ const Start = (() => {
     const end = GLIDE / 1000; note(170, end, .16, .22, 'sine', 80); [523, 659, 784, 1047].forEach((f, i) => note(f, end + .1 + i * .05, 1.1, .1)); [1568, 2093, 2637].forEach((f, i) => note(f, end + .42 + i * .09, .4, .035, 'sine'));
   }
   return {
-    fit, SIZES, scale, get shown() { return play(true); },
+    fit, SIZES, scale, clock, night,
+    phone: touch && Math.min(screen.width, screen.height) < 600, // these start with the "On the go" arrangement
+    get shown() { return play(true); },
     get ctx() { return ctx; }, get playing() { return el.isConnected && !el.classList.contains('bye'); },
     // Called once the app behind it is ready: plays the animation and fades into the screen the player was on.
     async done() { await play(true); if (!el.isConnected) return; el.classList.add('bye'); applySettings(); setTimeout(() => el.remove(), 420); },

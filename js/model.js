@@ -22,7 +22,7 @@ const Model = (() => {
 
   /* ---------- The renderer ---------- */
   let gl, cv, L = {}, none, dyn, dynI;
-  const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 u;attribute vec4 c;uniform mat4 M;uniform vec4 V;uniform vec2 E;varying vec3 N;varying vec2 U;varying vec4 C;void main(){vec4 q=M*vec4(p,1.);N=(M*vec4(n,0.)).xyz;U=u;C=c;float w=1.-q.z/E.x;gl_Position=vec4((q.x-V.x)*V.z,-(q.y-V.y)*V.w,-q.z/E.y*w,w);}';
+  const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 u;attribute vec4 c;uniform mat4 M;uniform vec4 V;uniform vec2 E;varying vec3 N;varying vec2 U;varying vec4 C;void main(){vec4 q=M*vec4(p,1.);N=(M*vec4(n,0.)).xyz;U=u;C=c;float w=1.-q.z/E.x;float n=max(.2,1.-E.y/E.x),f=1.+E.y/E.x;gl_Position=vec4((q.x-V.x)*V.z,-(q.y-V.y)*V.w,((f+n)*w-2.*f*n)/(f-n),w);}';
   const FS = 'precision mediump float;varying vec3 N;varying vec2 U;varying vec4 C;uniform sampler2D T;uniform vec4 K;uniform vec4 G;void main(){vec3 n=normalize(N);if(n.z<0.)n=-n;vec4 t=texture2D(T,U)*K.x;vec3 b=C.rgb*G.rgb;float a=G.a;if(K.y>.5){a*=t.a;if(a<.02)discard;b=t.rgb/max(t.a,.01);}else b=b*(1.-t.a)+t.rgb;float d=dot(n,vec3(-.42,-.62,.663));float s=mix(.68,1.09,smoothstep(-.35,.8,d))*mix(.84,1.,smoothstep(0.,.6,n.z));float h=smoothstep(.9,1.,dot(n,vec3(-.24,-.36,.9)))*.07*K.w;gl_FragColor=vec4(mix(b*s+h,b,K.z)*a,a);}';
   function start() {
     if (gl !== undefined) return !!gl; cv = document.createElement('canvas'); cv.width = cv.height = 512; gl = null; try { gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }) || null; } catch { } if (!gl) return false;
@@ -290,10 +290,10 @@ const Model = (() => {
     paintIt(F.noEar ? bareShape() : headShape(), hd, { tint: F.skin, tex: faceTex(st, J) }); list(P.hair, hd); list(P.hat, hd); list(P.bback, ch); list(P.bneck, ch); list(P.collar, ch);
     for (const k of ['L', 'R']) list(P.shoe, mul(W, J.legs[k].foot)); if (J.phone > .02 && st.things.phone) { list(st.things.phone, mul(W, mul(J.phoneAt, mul(size(J.phone), move(0, -100, 0))))); }
     if (J.snack > .02 && st.things.taco) { list(st.things.taco[J.bites], mul(W, mul(J.tacoAt, mul(size(J.snack * 1.05), move(0, -100, 0))))); if (J.bit > 0 && J.bit < .7) crumbs(at(J.head, [0, 114, 46]), J.bit, W); }
-    for (const h of J.held || []) list(h.parts, mul(W, h.at));
+    for (const h of J.held || []) list(h.parts, mul(W, h.at)); for (const h of J.props || []) if (h.a == null) list(h.parts, mul(W, h.at));
     if (J.fire > .02) { const f = (m, x, y, z, r, len) => { const k = J.fire * (.82 + .18 * sin(now / 23 + x)) * (.9 + .1 * sin(now / 9 + x)); paintIt(fire(), mul(m, mul(move(x, y, z), size(r * J.fire, len * k, r * J.fire))), { glow: 1 }); paintIt(fire(), mul(m, mul(move(x, y - 1, z), size(r * .5 * J.fire, len * .6 * k, r * .5 * J.fire))), { glow: 1, tint: [1.4, 1.5, 2] }); }; for (const [x, y, r] of F.jets) f(ch, x, y - 3, -38, r * .95, 36); if (F.boots) for (const k of ['L', 'R']) for (const x of [-7, 11]) f(mul(W, J.legs[k].foot), x, 5, 0, 5.5, 20); }
     if (J.dizzy > .02 && st.things.star) for (let i = 0; i < 4; i++) { const w = now / 1000 * 4.6 + i * PI / 2; paintIt(st.things.star[0].mesh, mul(hd, mul(move(cos(w) * 58, 30, sin(w) * 58), mul(spinY(now / 6 % 360), mul(size(J.dizzy), move(0, -100, 0))))), { tex: st.things.star[0].tex }); }
-    list(P.mask, hd); list(P.nneck, ch); list(P.nback, ch); list(P.hat, hd, { late: 1 });
+    list(P.mask, hd); list(P.nneck, ch); list(P.nback, ch); list(P.hat, hd, { late: 1 }); for (const h of J.props || []) if (h.a != null) list(h.parts, mul(W, h.at), { a: h.a, glow: 1 }); // see-through things last
   }
   // Paints a character into its place on the page.
   function show(st, J) {

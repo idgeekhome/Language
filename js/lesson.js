@@ -1,28 +1,30 @@
 // Levels. Every level is put together fresh: only its star count (how hard it is) is fixed.
 'use strict';
-const PICS = '💧 🍞 🍎 🥛 ☕ 🍵 🥚 🐟 🍚 🧀 🥩 🍌 🐱 🐶 🐦 🐴 🐮 🦁 ☀️ 🌙 ⭐ 🌳 🌸 🔥 👨 👩 👦 👧 👶 🧑‍🤝‍🧑 🏠 🚗 📖 📱 🚪 🔑 1 2 3 4 5 6 7 8 9 10 🟥 🟦 🟩 🟨 ⬛ ⬜ ✋ 👁️ ❤️ 🦶 👂 👃 👄 🦷 👕 👟 👒 👓 ☂️ 👜 🪑 - 🛏️ 🪟 🕐 💰 🚆 🚌 ✈️ ⛵ 🚲 🛣️ 🏫 🏥 🏪 🍽️ 🏨 🏖️ 🌧️ ❄️ 💨 ☁️ ⛰️ 🏞️ 🌅 🌃 🧑‍⚕️ 🧑‍🏫 👮 🧑‍🎓 ⚓ 🌊 🏝️ 🐙 🦀 🐋 🦈 🐢 🧭 🐚 🐬 ⛈️ 🧳 💺 🧑‍✈️ 🚁 🪂 🚀 🌈 🦅 ⚡ 🎈 🪐 🎧'.split(' ');
-// The last 24 words and 8 phrases are rare ones, only used in challenge levels: first those of the sea, then those of the air.
-const RARE_WORDS = { sea: 96, air: 108 }, RARE_PHRASES = { sea: 44, air: 48 };
+const PICS = '💧 🍞 🍎 🥛 ☕ 🍵 🥚 🐟 🍚 🧀 🥩 🍌 🐱 🐶 🐦 🐴 🐮 🦁 ☀️ 🌙 ⭐ 🌳 🌸 🔥 👨 👩 👦 👧 👶 🧑‍🤝‍🧑 🏠 🚗 📖 📱 🚪 🔑 1 2 3 4 5 6 7 8 9 10 🟥 🟦 🟩 🟨 ⬛ ⬜ ✋ 👁️ ❤️ 🦶 👂 👃 👄 🦷 👕 👟 👒 👓 ☂️ 👜 🪑 - 🛏️ 🪟 🕐 💰 🚆 🚌 ✈️ ⛵ 🚲 🛣️ 🏫 🏥 🏪 🍽️ 🏨 🏖️ 🌧️ ❄️ 💨 ☁️ ⛰️ 🏞️ 🌅 🌃 🧑‍⚕️ 🧑‍🏫 👮 🧑‍🎓 ⚓ 🌊 🏝️ 🐙 🦀 🐋 🦈 🐢 🧭 🐚 🐬 ⛈️ 🧳 💺 🧑‍✈️ 🚁 🪂 🚀 🌈 🦅 ⚡ 🎈 🪐 🎧 🛫 🛂 🎫 🛃 🎒 📷 🚕 🗺️ 💻 👛 🚩 ✂️ 🛗 🚿 🛁 🧼 🪥 🚽 💡 🛋️ 📺 🪞 🛎️ 🍳'.split(' ');
+// The last 48 words and 16 of the phrases are rare ones for challenge levels: those of the sea, the air, the airport (port) and the hotel.
+const RARE_WORDS = { sea: 96, air: 108, port: 120, hotel: 132 }, RARE_PHRASES = { sea: 44, air: 48, port: 86, hotel: 90 };
+// What gets the yellow outline on the map for each kind of challenge.
+const CHAL_AT = { sea: ['ship', 'ship2', 'sailboat'], air: ['plane', 'plane2'], port: ['airport'], hotel: ['hotel'] }, chalOf = s => Object.keys(CHAL_AT).find(k => CHAL_AT[k].includes(s));
 const KNOWN = 6; // a word counts as fully learned after this many levels with it, as long as it was not missed lately
 const mastered = (p, w) => (p.w[w] || 0) >= KNOWN && !(p.x && p.x[w]);
 const TOP_WORD = [0, 48, 72, 96, 96, 120, 120]; // how many of the words each star count uses
 // How hard each phrase is, 1 to 5: easy ones first, and the rare ones of the challenges last. Phrases 52 and up belong to the conversations.
-const HARD = [...Array(12).fill(1), ...Array(10).fill(2), ...Array(11).fill(3), ...Array(11).fill(4), ...Array(8).fill(5), ...PHRASE_LEVELS];
+const HARD = [...Array(12).fill(1), ...Array(10).fill(2), ...Array(11).fill(3), ...Array(11).fill(4), ...Array(8).fill(5), ...PHRASE_LEVELS, ...Array(8).fill(5)];
 const phrasesFor = (st, lo = 1) => HARD.map((h, i) => i).filter(i => HARD[i] <= st && HARD[i] >= lo);
-const SECS = { new: 9, pic: 6, choose: 7, back: 7, match: 15, listen: 8, spell: 13, build: 15, blank: 10, talk: 11 };
+const SECS = { new: 9, pic: 6, choose: 7, back: 7, match: 15, listen: 8, spell: 13, build: 15, blank: 10, talk: 11, hang: 24 };
 // Easy levels stay with words and short sentences. Spelling and conversations start at three stars.
 const MIX = {
   1: ['pic', 'choose', 'match', 'back', 'listen'],
   2: ['pic', 'choose', 'build', 'match', 'listen', 'back', 'choose'],
-  3: ['talk', 'build', 'listen', 'blank', 'spell', 'match', 'back', 'build', 'choose'],
-  4: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'back', 'match', 'blank'],
-  5: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'blank', 'spell', 'match'],
-  6: ['talk', 'build', 'spell', 'blank', 'build', 'listen', 'blank', 'spell', 'talk', 'match', 'blank'],
+  3: ['talk', 'build', 'listen', 'blank', 'spell', 'match', 'back', 'build', 'choose', 'hang'],
+  4: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'back', 'match', 'blank', 'hang'],
+  5: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'blank', 'spell', 'match', 'hang'],
+  6: ['talk', 'build', 'spell', 'blank', 'build', 'listen', 'blank', 'spell', 'talk', 'match', 'blank', 'hang'],
 };
 // What changes with the stars: lines in a conversation, replies to pick from, wrong options, extra words in a sentence, extra letters, and time.
 const LEVEL = [0, { many: 3, extra: 1 }, { many: 3, extra: 1 }, { lines: 2, replies: 3, many: 3, extra: 3, letters: 1, time: 1.1 }, { lines: 4, replies: 4, many: 4, extra: 5, letters: 2, time: .85 }, { lines: 4, replies: 5, many: 5, extra: 6, letters: 3, time: .8 }, { lines: 4, replies: 6, many: 5, extra: 7, letters: 4, time: .7 }];
 // Pictures that could mean more than one word. These words are not spelled from a picture.
-const VAGUE = new Set([12 + 12 + 5, 24, 25, 26, 27, 77, 78, 79, 80, 81, 82, 83, 86, 89, 90, 91, 108, 118]);
+const VAGUE = new Set([12 + 12 + 5, 24, 25, 26, 27, 77, 78, 79, 80, 81, 82, 83, 86, 89, 90, 91, 108, 118, 120, 123, 129, 143]);
 // Lines of a conversation that are short and easy enough for a level with this many stars.
 const graphemes = s => { try { return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(x => x.segment); } catch { return Array.from(s); } };
 const bare = s => s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}]/gu, '').replace(/\s+/g, ' ').trim();
@@ -31,22 +33,31 @@ const tx = (s, code, cls = '') => `<span class="${cls}" lang="${code}" dir="${LA
 const picHtml = i => /^\d+$/.test(PICS[i]) ? `<b class="num">${PICS[i]}</b>` : PICS[i];
 
 // What kind of thing each word is, used to describe it in the spelling hint: [first word, kind], up to the next entry.
-const KINDS = [[0, 'kDrink'], [1, 'kFood'], [3, 'kDrink'], [6, 'kFood'], [12, 'kAnimal'], [18, 'kNature'], [24, 'kPerson'], [30, 'kPlace'], [31, 'kVehicle'], [32, 'kThing'], [36, 'kNumber'], [46, 'color'], [52, 'kBody'], [60, 'kWear'], [66, 'kThing'], [72, 'kVehicle'], [77, 'kPlace'], [84, 'kWeather'], [88, 'kNature'], [90, 'kTime'], [92, 'kPerson'], [96, 'kThing'], [97, 'kNature'], [99, 'kAnimal'], [104, 'kThing'], [105, 'kNature'], [106, 'kAnimal'], [107, 'kWeather'], [108, 'kThing'], [110, 'kPerson'], [111, 'kVehicle'], [112, 'kThing'], [113, 'kVehicle'], [114, 'kWeather'], [115, 'kAnimal'], [116, 'kWeather'], [117, 'kThing'], [118, 'kNature'], [119, 'kWear']];
+const KINDS = [[0, 'kDrink'], [1, 'kFood'], [3, 'kDrink'], [6, 'kFood'], [12, 'kAnimal'], [18, 'kNature'], [24, 'kPerson'], [30, 'kPlace'], [31, 'kVehicle'], [32, 'kThing'], [36, 'kNumber'], [46, 'color'], [52, 'kBody'], [60, 'kWear'], [66, 'kThing'], [72, 'kVehicle'], [77, 'kPlace'], [84, 'kWeather'], [88, 'kNature'], [90, 'kTime'], [92, 'kPerson'], [96, 'kThing'], [97, 'kNature'], [99, 'kAnimal'], [104, 'kThing'], [105, 'kNature'], [106, 'kAnimal'], [107, 'kWeather'], [108, 'kThing'], [110, 'kPerson'], [111, 'kVehicle'], [112, 'kThing'], [113, 'kVehicle'], [114, 'kWeather'], [115, 'kAnimal'], [116, 'kWeather'], [117, 'kThing'], [118, 'kNature'], [119, 'kWear'], [120, 'kPlace'], [121, 'kThing'], [123, 'kPlace'], [124, 'kThing'], [126, 'kVehicle'], [127, 'kThing'], [143, 'kFood']];
 const describe = w => t(KINDS.findLast(k => k[0] <= w)[1]);
 
-// Backgrounds of challenge levels: the deck of a boat, or the cabin of a plane.
+// Backgrounds of challenge levels: the deck of a boat, the cabin of a plane, the hall of an airport and the lobby of a hotel. `go` is behind every other level in "On the go".
 const ENV = (() => {
   const puffs = (y, k) => [0, 170, 360, 560, 730].map((x, i) => `<path transform="translate(${x} ${y + i % 2 * 34}) scale(${k})" d="M0 40a18 18 0 0 1 6-35 28 28 0 0 1 52-6 22 22 0 0 1 28 41Z"/>`).join(''), loop = (inner, cls) => `<g class="${cls}">${inner}<g transform="translate(900)">${inner}</g></g>`;
   const wave = (y, c) => loop(`<path d="M0 ${y}${'q37.500 -20 75 0t75 0'.repeat(6)}V700H0Z" fill="${c}"/>`, 'env-w' + (y % 3));
   const sea = `<rect width="900" height="700" fill="#aee6ff"/><circle cx="740" cy="110" r="52" fill="#ffe27a"/><g fill="#fff">${loop(puffs(90, 1.3), 'env-c')}</g>${wave(420, '#4fc3e8')}${wave(451, '#2fa8d6')}${wave(485, '#1c8cc0')}<path d="M0 560H900V700H0Z" fill="#c98a4b"/><path d="M0 594H900M0 630H900M0 668H900" stroke="#a96d35" stroke-width="4"/><path d="M0 500H900" stroke="#fff" stroke-width="12"/>${[60, 220, 380, 540, 700, 860].map(x => `<path d="M${x} 494V562" stroke="#fff" stroke-width="12"/>`).join('')}<g transform="translate(140 530)"><circle r="34" fill="none" stroke="#fff" stroke-width="17"/><circle r="34" fill="none" stroke="#e6394a" stroke-width="17" stroke-dasharray="26.700"/></g>`;
   const pane = x => `<rect x="${x}" y="70" width="110" height="156" rx="50" fill="none" stroke="#c3cedd" stroke-width="14"/><rect x="${x}" y="70" width="110" height="156" rx="50" fill="none" stroke="#fff" stroke-width="6"/>`, holes = [35, 215, 395, 575, 755].map(x => `M${x} 120a50 50 0 0 1 100 0v56a50 50 0 0 1-100 0Z`).join('');
   const air = `<rect width="900" height="700" fill="#7fd0ff"/><g fill="#fff">${loop(puffs(130, 1.1), 'env-c')}</g><path fill-rule="evenodd" d="M0 0H900V700H0Z${holes}" fill="#eef3fa"/>${[30, 210, 390, 570, 750].map(pane).join('')}<path d="M0 0H900V34H0Z" fill="#d3dcea"/><path d="M0 34H900" stroke="#b7c3d6" stroke-width="5"/><path d="M0 300H900" stroke="#ff8a3c" stroke-width="10"/>${[-20, 130, 280, 430, 580, 730, 880].map(x => `<path d="M${x} 700V560q0-40 40-40h30q40 0 40 40V700Z" fill="#3f6fc0"/><path d="M${x + 14} 560q0-26 26-26h30q26 0 26 26v26H${x + 14}Z" fill="#fff"/>`).join('')}`;
-  const svg = x => `<svg class="env" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${x}</svg>`; return { sea: svg(sea), air: svg(air) };
+  const svg = x => `<svg class="env" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${x}</svg>`; 
+  const flying = `<g class="env-p"><g transform="translate(0 150) scale(.9)">${ART.plane[2]}</g></g>`;
+  const port = `<rect width="900" height="700" fill="#8ed8ff"/><g fill="#fff">${loop(puffs(190, 1), 'env-c')}</g><g stroke="#2b2733" stroke-width="2.5">${flying}</g><path d="M0 420H900V470H0Z" fill="#8fd66e"/><path d="M0 440H900V470H0Z" fill="#7d8798"/><path d="M0 455H900" stroke="#fff" stroke-width="5" stroke-dasharray="40 30"/><path d="M0 0H900V40H0ZM0 466H900V492H0Z" fill="#dfe6f0"/><g stroke="#dfe6f0" stroke-width="13">${[30, 240, 450, 660, 870].map(x => `<path d="M${x} 30V480"/>`).join('')}</g><g transform="translate(330 0)"><path d="M40 0V46M200 0V46" stroke="#5b6478" stroke-width="6"/><rect y="44" width="240" height="104" rx="10" fill="#22304a"/>${[0, 1, 2].map(i => `<rect x="14" y="${58 + i * 28}" width="${[92, 74, 104][i]}" height="13" rx="4" fill="#ffd23f"/><rect x="146" y="${58 + i * 28}" width="46" height="13" rx="4" fill="#8fe0ff"/><circle cx="214" cy="${64.5 + i * 28}" r="6" fill="${['#5fe08a', '#ff7a6b', '#5fe08a'][i]}"/>`).join('')}</g><path d="M0 490H900V700H0Z" fill="#cfd8e6"/><path d="M0 560H900M0 630H900M120 490 40 700M300 490 260 700M450 490V700M600 490 640 700M780 490 860 700" stroke="#b9c5d8" stroke-width="4"/>${[190, 640].map(x => `<g transform="translate(${x} 440)"><path d="M0 66H120M12 66V92M108 66V92" stroke="#5b6478" stroke-width="7"/>${[0, 42, 84].map(q => `<rect x="${q}" y="14" width="36" height="46" rx="9" fill="#3f6fc0"/><rect x="${q}" y="50" width="36" height="17" rx="7" fill="#5488dd"/>`).join('')}</g>`).join('')}`;
+  const lamp = x => `<path d="M${x} 0V74" stroke="#a8762a" stroke-width="5"/><path d="M${x - 44} 116Q${x} 40 ${x + 44} 116Z" fill="#ffe58a"/><ellipse cx="${x}" cy="116" rx="44" ry="8" fill="#fff6cf"/>`;
+  const hotel = `<rect width="900" height="700" fill="#ffe3c2"/><path d="${[...Array(15).keys()].map(i => `M${i * 64} 0V470`).join('')}" stroke="#ffd4a3" stroke-width="26"/><path d="M0 456H900V492H0Z" fill="#a9632f"/>${lamp(130)}${lamp(770)}<g transform="translate(305 60)"><rect width="290" height="172" rx="10" fill="#8a4f26"/><rect x="10" y="10" width="270" height="152" rx="6" fill="#b87340"/>${[0, 1, 2].map(j => [0, 1, 2, 3, 4].map(i => `<rect x="${20 + i * 52}" y="${20 + j * 47}" width="42" height="38" rx="4" fill="#7a431f"/>${(i + j) % 4 ? `<g transform="translate(${41 + i * 52} ${32 + j * 47})" fill="none" stroke="#ffd23f" stroke-width="4"><circle r="5"/><path d="M0 5V20M0 14H6"/></g>` : ''}`).join('')).join('')}</g><g transform="translate(225 330)"><rect x="8" y="30" width="434" height="150" fill="#c9824a"/><path d="M26 48H138V164H26ZM170 48H282V164H170ZM314 48H426V164H314Z" fill="#b06c38"/><rect y="8" width="450" height="26" rx="8" fill="#7a431f"/><path d="M60 8a24 22 0 0 1 48 0Z" fill="#ffd23f"/><circle cx="84" cy="-16" r="5" fill="#ffd23f"/><path d="M344 8V-20H392V8Z" fill="#fff"/><path d="M352 -10H384M352 -2H374" stroke="#9aa6bd" stroke-width="4"/></g>${[90, 810].map(x => `<g transform="translate(${x} 500)"><path d="M-26 0H26L18 52H-18Z" fill="#e0743a"/><path d="M0 0Q-60 -30 -50 -92Q-14 -66 0 0Q-16 -80 6 -128Q30 -80 0 0Q14 -66 54 -88Q60 -30 0 0Z" fill="#2fae55"/></g>`).join('')}<path d="M0 492H900V700H0Z" fill="#c23a4b"/><path d="M0 492H900V506H0Z" fill="#9c2c3b"/><path d="M0 560H900M0 640H900" stroke="#ffd23f" stroke-width="6" stroke-dasharray="26 22" opacity=".7"/>`;
+  const tree = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-7 0V-40H7V0Z" fill="#8a5a34"/><circle cy="-66" r="34" fill="#46b85c"/><circle cx="-22" cy="-46" r="22" fill="#46b85c"/><circle cx="22" cy="-46" r="22" fill="#3aa64f"/></g>`;
+  const go = `<rect width="900" height="700" fill="#aee4ff"/><circle cx="640" cy="120" r="46" fill="#ffe58a"/><g fill="#fff">${loop(puffs(110, 1.1), 'env-c')}</g><path d="M0 470Q150 380 330 450T640 430 900 460V700H0Z" fill="#a5e08d"/><path d="M0 530Q220 450 470 520T900 500V700H0Z" fill="#86d06c"/>${tree(250, 500, 1)}${tree(330, 512, .7)}${tree(660, 498, .9)}<path d="M0 590Q300 540 560 580T900 570V700H0Z" fill="#6cc054"/>`;
+  return { sea: svg(sea), air: svg(air), port: svg(port), hotel: svg(hotel), go: svg(go) };
 })();
-// Who runs a challenge: the captain of the boat, or the pilot.
+// Who runs a challenge: the captain of the boat, the pilot, someone at the check-in desk, or the porter of the hotel.
 const CREW = {
   sea: () => ({ ...stranger(), hat: 'hat:police:plain:ffffff:f0b400', glasses: '', shirt: 'shirt:jacket:plain:22407a:ffffff', pants: 'pants:long:plain:ffffff:22407a', shoes: 'shoes:boot:plain:2b3147:ffffff' }),
   air: () => ({ ...stranger(), hat: 'hat:police:plain:22304a:f7c21f', glasses: 'glasses:shades:plain:15171f:7d8596', shirt: 'shirt:suit:plain:22304a:e02d3c', pants: 'pants:long:plain:22304a:ffffff', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
+  port: () => ({ ...stranger(), hat: 'hat:cap:plain:1c6fc0:ffd23f', glasses: '', shirt: 'shirt:suit:plain:1c6fc0:ffd23f', pants: 'pants:long:plain:22304a:ffffff', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
+  hotel: () => ({ ...stranger(), hat: 'hat:police:plain:c22f3a:f7c21f', glasses: '', shirt: 'shirt:jacket:plain:c22f3a:f7c21f', pants: 'pants:long:plain:2b3147:f7c21f', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
 };
 const Lesson = {
   on: false,
@@ -57,13 +68,13 @@ const Lesson = {
     this.prog = progOf(lang); // prog.x holds words that were missed lately
     this.segs = quiz ? this.planQuiz() : endless ? [this.endlessSeg()] : this.plan(); this.total = this.segs.filter(s => s.k !== 'new').length; this.limit = 0; this.goals = endless || quiz ? [] : this.makeGoals();
     this.who = chal ? CREW[chal]() : stranger(); this.used = 0; this.last = performance.now(); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 250);
-    const el = $('#lesson'); el.hidden = false; el.dataset.env = chal; el.innerHTML = `${chal ? ENV[chal] : ''}<header class="lhead ${endless ? 'endless' : ''}"><button class="signbtn round" id="lquit" aria-label="${esc(t('quit'))}">${woodSign(66, 52)}${ICON.back}</button><div class="bar" role="progressbar"><i></i></div>${endless ? `<div class="endhud"><span class="ehs"></span><span class="ehn"></span><span class="ehc">${ICON.coin}<b></b></span></div>` : ''}<div class="goals" aria-label="${esc(t('bonus'))}">${this.goals.map(g => `<span class="goal" data-g="${g.k}" title="${esc(g.text)}">${ICON[g.k]}<em>${esc(g.text)}</em></span>`).join('')}</div></header><main id="lbody"></main><footer id="lfoot"></footer>`;
+    const el = $('#lesson'); el.hidden = false; el.dataset.env = chal || (Mode.go ? 'go' : ''); el.style.removeProperty('--st'); el.innerHTML = `${ENV[el.dataset.env] || ''}<header class="lhead ${endless ? 'endless' : ''}"><button class="signbtn round" id="lquit" aria-label="${esc(t('quit'))}">${woodSign(66, 52)}${ICON.back}</button><div class="bar" role="progressbar"><i></i></div>${endless ? `<div class="endhud"><span class="ehs"></span><span class="ehn"></span><span class="ehc">${ICON.coin}<b></b></span></div>` : ''}<div class="goals" aria-label="${esc(t('bonus'))}">${this.goals.map(g => `<span class="goal" data-g="${g.k}" title="${esc(g.text)}">${ICON[g.k]}<em>${esc(g.text)}</em></span>`).join('')}</div></header><main id="lbody"></main><footer id="lfoot"></footer>`;
     applyDir(); this.goalsDraw(); this.show();
   },
   // Endless mode: one question at a time, a star harder after every four, with less and less time.
   endlessSeg() {
     const n = this.score, st = this.stars = Math.min(6, 1 + Math.floor(n / 4)), canHear = Voice.can(this.lang), seen = this.prog.w, last = this.seg ? this.seg.k : '';
-    let ks = MIX[st].filter(k => k !== last && (canHear || k !== 'listen' && !(this.own && k === 'blank'))).map(k => this.own && (k === 'choose' || k === 'back') ? 'pic' : k);
+    let ks = MIX[st].filter(k => k !== 'hang' && k !== last && (canHear || k !== 'listen' && !(this.own && k === 'blank'))).map(k => this.own && (k === 'choose' || k === 'back') ? 'pic' : k);
     const top = [...Array(TOP_WORD[st]).keys()].filter(i => this.own ? PICS[i] !== '-' : this.T.w[i] !== this.N.w[i]), known = top.filter(i => seen[i]), words = shuffle(st < 4 && known.length > 12 ? known : top); this.words = words.slice(0, 14); this.phrases = shuffle(phrasesFor(st, st > 2 ? Math.min(st - 1, 4) : 1));
     const k = pick(ks), w = this.words[0], long = m => this.phrases.find(x => this.tokens(x).length >= m) ?? this.phrases[0];
     const s = k === 'talk' ? this.line(st) : k === 'match' ? { k, ws: words.slice(0, 4 + (st > 2)) } : k === 'build' ? { k, p: long(2) } : k === 'blank' ? { k, p: long(3) } : k === 'pic' ? { k, w: words.find(x => PICS[x] !== '-') } : k === 'spell' ? { k, w: words.find(x => this.spells(x)) ?? w } : { k, w };
@@ -108,6 +119,7 @@ const Lesson = {
       if (k === 'match') { const s = new Set(); while (s.size < Math.min(4 + (st > 2), this.words.length)) s.add(W()); return { k, ws: [...s] }; }
       if (k === 'build' || k === 'blank') { let x = P(), g = 0; while (this.tokens(x).length < (k === 'build' ? 2 : 3) && g++ < 50) x = P(); return { k: this.tokens(x).length < 2 ? this.own ? 'pic' : 'choose' : k, ...(this.tokens(x).length < 2 ? { w: W() } : { p: x }) }; }
       if (k === 'pic') { let x = W(), g = 0; while (PICS[x] === '-' && g++ < 20) x = W(); return PICS[x] === '-' ? { k: 'choose', w: x } : { k, w: x }; }
+      if (k === 'hang') { const x = shuffle(this.words.filter(i => this.hangs(i)))[0] ?? shuffle(pool.filter(i => this.hangs(i)))[0]; return x === undefined ? { k: this.own ? 'pic' : 'back', w: W() } : { k, w: x }; }
       if (k === 'spell') { let x = W(), g = 0; while (!this.spells(x) && g++ < 30) x = W(); return this.spells(x) ? { k, w: x } : { k: this.own ? 'pic' : 'back', w: x }; }
       if ((k === 'choose' || k === 'listen' || k === 'back') && st > 1 && Math.random() < .2 * st) return { k, p: P() };
       return { k, w: W() };
@@ -130,13 +142,13 @@ const Lesson = {
   goalState(k) { return k === 'gPerfect' ? (this.wrong ? -1 : 0) : k === 'gHint' ? (this.hinted ? -1 : 0) : k === 'gCombo' ? (this.best >= this.goals.find(g => g.k === k).n ? 1 : 0) : this.used > this.limit ? -1 : 0; },
   goalsDraw() { for (const g of this.goals) { const e = $(`[data-g=${g.k}]`), s = this.goalState(g.k); if (!e) return; e.classList.toggle('lost', s < 0); e.classList.toggle('won', s > 0); if (g.k === 'gTime') { const l = Math.max(0, Math.ceil(this.limit - this.used)); $('em', e).textContent = Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'); e.classList.toggle('low', l < 15 && l > 0); } else if (g.k === 'gCombo' && s < 1) $('em', e).textContent = `${this.combo}/${g.n}`; } },
   tick() { const now = performance.now(), d = (now - this.last) / 1000; this.last = now; if (!this.on || this.waiting || document.hidden || $('#modal.open')) return; if (this.endless) { const s = this.seg, a = Math.ceil(this.left); if (!s.time) return; this.left -= Math.min(d, 1); if (this.left < 4 && Math.ceil(this.left) !== a && this.left > 0) Sound.play('tick'); const e = $('.bar i', $('#lesson')); if (e) { e.style.width = 100 * Math.max(0, this.left / s.time) + '%'; e.parentNode.classList.toggle('low', this.left < 4); } if (this.left <= 0) this.timeUp(); this.used += Math.min(d, 1); return; }
-    const was = Math.ceil(this.limit - this.used); this.used += Math.min(d, 1); const is = Math.ceil(this.limit - this.used); if (this.limit && is < 10 && is >= 0 && is !== was) Sound.play('tick'); this.goalsDraw(); },
+    const was = Math.ceil(this.limit - this.used); this.used += Math.min(d, 1); const is = Math.ceil(this.limit - this.used); if (this.limit && is < 10 && is >= 0 && is !== was) Sound.play('tick'); this.goalsDraw(); if (this.seg?.k === 'hang') this.hangTick(Math.min(d, 1)); },
 
   // --- drawing one segment ---
   say(text) { return Voice.say(text, this.lang, 0, this.T.voice); },
   sayBtn: () => `<button class="say" data-say aria-label="${esc(t('listen'))}">${ICON.sound}</button>`,
   bubble(html, who = 'you', o = {}) { return `<div class="scene one ${who}">${avatar(who === 'you' ? S.av : this.who, { cls: 'idle', rig: Model.start() })}<div class="bub">${o.say ? this.sayBtn() : ''}<div>${html}</div></div></div>`; },
-  opts(list, code, right, cls = '') { return `<div class="opts ${cls}">${list.map((o, i) => `<button class="opt" data-v="${o.v}">${o.pic ? `<span class="pic">${o.pic}</span>` : ''}${tx(o.s, code)}${o.r ? `<small>${esc(o.r)}</small>` : ''}${o.n ? `<small class="means" lang="${S.lang}" dir="auto">${esc(o.n)}</small>` : ''}</button>`).join('')}</div>`; },
+  opts(list, code, right, cls = '') { if (Mode.go && !cls && list.length > 3 && list.every(o => !o.n && o.s.length < 13)) cls = 'two'; return `<div class="opts ${cls}">${list.map((o, i) => `<button class="opt" data-v="${o.v}">${o.pic ? `<span class="pic">${o.pic}</span>` : ''}${tx(o.s, code)}${o.r ? `<small>${esc(o.r)}</small>` : ''}${o.n ? `<small class="means" lang="${S.lang}" dir="auto">${esc(o.n)}</small>` : ''}</button>`).join('')}</div>`; },
   // The sentence to put together is heard, and the hint shows its meaning. Without a voice the meaning has to be there from the start.
   sentence(text, nat) {
     const hear = Voice.can(this.lang) && (!this.quiz || this.own); if (hear) this.auto = this.speak; if (!hear && !this.own) return this.bubble(tx(text, nat, 'big'), 'them');
@@ -152,13 +164,13 @@ const Lesson = {
     this.picked = null; this.waiting = false; this.speak = null; this.answer = null; let title = '', h = '', stage = null;
     const isP = s.p != null, key = isP ? 'p' : 'w', idx = isP ? s.p : s.w, tw = isP ? showP(L, idx) : T.w[idx], nw = isP ? showP(nat, idx) : N.w[idx];
     if (s.k === 'new') { title = t('newWords'); h = `<div class="cards">${s.ws.map((w, i) => `<button class="card" data-word="${w}" style="--i:${i}"><span class="pic">${PICS[w] === '-' ? '💬' : picHtml(w)}</span>${tx(T.w[w], L, 'big')}${rom('w', w) ? `<small>${esc(rom('w', w))}</small>` : ''}${this.own ? '' : tx(N.w[w], nat, 'mean')}</button>`).join('')}</div>`; }
-    if (s.k === 'pic') { /* the choices are words only: a picture would give the answer away */ title = t('pickPic', { x: this.own ? PICS[idx] : nw }); const o = this.others('w', idx, this.many, T.w, this.near(idx).filter(x => PICS[x] !== '-')); this.answer = String(idx); this.speak = tw; h = this.opts(o.map(x => ({ v: x, s: T.w[x], r: this.own ? '' : rom('w', x) })), L, idx, 'pics'); }
+    if (s.k === 'pic') { /* the choices are words only: a picture would give the answer away */ title = t('pickPic', { x: this.own ? PICS[idx] : nw }); const o = this.others('w', idx, this.many, T.w, this.near(idx).filter(x => PICS[x] !== '-')); this.answer = String(idx); this.speak = tw; h = this.opts(o.map(x => ({ v: x, s: T.w[x], r: this.own ? '' : rom('w', x) })), L, idx, 'pics'); if (Mode.go) { title = t('choose'); h = this.bubble(this.own ? `<span class="pic">${picHtml(idx)}</span>` : tx(nw, nat, 'big'), 'you') + h; } }
     if (s.k === 'choose' || s.k === 'back') {
       title = t('choose'); const toNat = s.k === 'choose', arr = toNat ? N : T, pool = isP ? phrasesFor(stars) : this.near(idx), o = this.others(key, idx, isP ? 2 : this.many, arr[key], pool); this.answer = String(idx); this.speak = tw;
       h = this.bubble(toNat ? tx(tw, L, 'big') + (rom(key, idx) ? `<small>${esc(rom(key, idx))}</small>` : '') : tx(nw, nat, 'big'), Math.random() < .5 ? 'you' : 'them', { say: toNat && Voice.can(L) }) + this.opts(o.map(x => ({ v: x, s: isP ? showP(toNat ? nat : L, x) : arr.w[x], r: toNat ? '' : rom(key, x) })), toNat ? nat : L, idx);
       if (toNat) this.auto = tw;
     }
-    if (s.k === 'listen') { title = t('listen'); const o = this.others(key, idx, this.many, T[key], isP ? phrasesFor(stars) : this.near(idx)); this.answer = String(idx); this.auto = this.speak = tw; h = `<div class="hear"><button class="say huge" data-say aria-label="${esc(t('listen'))}">${ICON.sound}</button></div>` + this.opts(o.map(x => ({ v: x, s: isP ? showP(L, x) : T.w[x], r: '' })), L, idx); }
+    if (s.k === 'listen') { title = t('listen'); const o = this.others(key, idx, this.many, T[key], isP ? phrasesFor(stars) : this.near(idx)); this.answer = String(idx); this.auto = this.speak = tw; const ear = `<div class="hear"><button class="say huge" data-say aria-label="${esc(t('listen'))}">${ICON.sound}</button></div>`; h = (Mode.go ? this.bubble(ear, 'them') : ear) + this.opts(o.map(x => ({ v: x, s: isP ? showP(L, x) : T.w[x], r: '' })), L, idx); }
     if (s.k === 'match') {
       title = t('match'); const ws = s.ws.filter((w, i) => s.ws.findIndex(x => bare(T.w[x]) === bare(T.w[w]) || bare(N.w[x]) === bare(N.w[w])) === i); this.pairsLeft = ws.length; this.slips = 0;
       const col = (a, code, side) => `<div>${a.map(w => `<button class="opt" data-side="${side}" data-w="${w}">${side === 'n' && this.own ? `<span class="pic">${picHtml(w)}</span>` : tx(code === L ? T.w[w] : N.w[w], code)}${side === 't' && rom('w', w) ? `<small>${esc(rom('w', w))}</small>` : ''}</button>`).join('')}</div>`; h = `<div class="match">${col(shuffle(ws), nat, 'n')}${col(shuffle(ws), L, 't')}</div>`;
@@ -171,6 +183,7 @@ const Lesson = {
       this.answer = g.join(''); this.want = g; this.speak = tw;
       h = this.bubble(`${PICS[idx] !== '-' ? `<span class="pic">${picHtml(idx)}</span>` : ''}<span class="means">${this.own ? '' : tx(nw, nat, 'big')}<small dir="auto">${esc(describe(idx))}</small></span>${rom('w', idx) && stars < 3 && !this.own ? `<small>${esc(rom('w', idx))}</small>` : ''}`, 'you') + this.tray(g.concat(extra), L, 'letters', g.length);
     }
+    if (s.k === 'hang') { title = t('hang'); h = this.hangHtml(s); }
     if (s.k === 'build') { title = t('build'); const tk = this.tokens(idx), bad = shuffle(this.phrases.filter(x => x !== idx).flatMap(x => this.tokens(x)).filter(x => /[\p{L}]/u.test(x) && !tk.some(y => bare(x) === bare(y)))).slice(0, this.chal ? 3 : LEVEL[stars].extra); this.answer = tk.join('\u0001'); this.want = tk; this.speak = tw; h = this.sentence(nw, nat) + this.tray(tk.concat(this.own ? [] : [...new Set(bad)]), L, 'words'); }
     if (s.k === 'blank') {
       title = t('blank'); const tk = this.tokens(idx), can = tk.map((x, i) => i).filter(i => /\p{L}/u.test(tk[i])), hole = pick(can), strip = x => x.replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, ''), good = strip(tk[hole]), seen = new Set([bare(good)]), o = [good];
@@ -188,11 +201,16 @@ const Lesson = {
       if (guest && meet) { S.st.meet[guest] = 1; setTimeout(() => { Sound.play('win'); confetti(); checkAch(); save(); }, 500); }
     }
     const done = this.segs.slice(0, this.i).length; if (this.endless) this.hud(); else $('.bar i', $('#lesson')).style.width = 100 * done / this.segs.length + '%';
-    B.innerHTML = `<section class="seg s-${s.k} ${this.quiz ? 'hinted' : ''}"><h2 data-ui>${esc(title)}</h2>${h}</section>`; if (stage) Stage.open($('.scene.two', B), ...stage); B.scrollTop = 0; this.foot(); applyDir();
+    B.innerHTML = `<section class="seg s-${s.k} ${this.quiz ? 'hinted' : ''}"><h2 data-ui>${esc(title)}</h2>${h}</section>`; this.layout(); if (stage) Stage.open($('.scene.two', B), ...stage); B.scrollTop = 0; this.foot(); applyDir();
     if (this.auto) { const a = this.auto; this.auto = null; setTimeout(() => this.seg === s && this.talk(s.k === 'talk' ? '.them' : '.scene', a), 420); }
   },
+  // "On the go": the answers lie on a sheet at the bottom, and the picture behind the question ends where the sheet begins.
+  layout() {
+    const el = $('#lesson'), b = $('#lbody'); if (!Mode.go || !b) return; const sheet = $('.seg>:is(.opts,.tiles,.match)', b), f = $('#lfoot'), top = View.rect(el).top, y = sheet && !sheet.matches('.match') ? View.rect(sheet).top - top + b.scrollTop + 30 : View.rect(f).top - top; el.style.setProperty('--st', Math.round(y) + 'px'); if (!f.matches('.ok,.bad')) el.style.setProperty('--foot', f.offsetHeight + 'px');
+    if (this.watched !== b) { this.watched = b; this.room?.disconnect(); this.room = new ResizeObserver(() => this.waiting || this.layout()); this.room.observe(b); }
+  },
   tray(tiles, code, cls, n = 0) { const d = LANGS[code].rtl ? 'rtl' : 'ltr'; return `<div class="slots ${cls}" dir="${d}" lang="${code}">${'<u class="blank"></u>'.repeat(n)}</div><div class="tiles ${cls}" dir="${d}" lang="${code}">${shuffle(tiles).map((x, i) => `<button class="tile" data-i="${i}" data-x="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; },
-  foot() { const s = this.seg, needs = s.k !== 'new' && s.k !== 'match'; $('#lfoot').className = ''; $('#lfoot').innerHTML = `<div class="inner">${s.k !== 'new' && !this.endless && !this.quiz ? `<button class="btn ghost" id="lhint" ${this.hints > 0 ? '' : 'disabled'}>${ICON.gHint}<span>${esc(t('hint'))}</span>${this.hints < 99 ? `<b class="hleft">${this.hints}</b>` : ''}</button>` : '<span></span>'}${this.endless && s.k !== 'new' ? '' : `<button class="btn go" id="lcheck" ${needs || s.k === 'match' ? 'disabled' : ''}>${esc(needs && !this.quiz ? t('check') : t('cont'))}</button>`}</div>${this.count()}`; },
+  foot() { const s = this.seg, needs = s.k !== 'new' && s.k !== 'match' && s.k !== 'hang'; $('#lfoot').className = ''; $('#lfoot').innerHTML = `<div class="inner">${s.k !== 'new' && !this.endless && !this.quiz ? `<button class="btn ghost" id="lhint" ${this.hints > 0 ? '' : 'disabled'}>${ICON.gHint}<span>${esc(t('hint'))}</span>${this.hints < 99 ? `<b class="hleft">${this.hints}</b>` : ''}</button>` : '<span></span>'}${s.k === 'hang' ? `<p class="htell" dir="auto">${esc(t('hangT'))}</p>` : this.endless && s.k !== 'new' ? '' : `<button class="btn go" id="lcheck" ${s.k !== 'new' ? 'disabled' : ''}>${esc(needs && !this.quiz ? t('check') : t('cont'))}</button>`}</div>${this.count()}`; this.layout(); },
   // How far along the level is. A question that was missed comes back at the end, so the total can grow.
   count(extra = 0) { if (this.endless) return ''; const q = this.segs.filter(x => x.k !== 'new').length, n = this.segs.slice(0, this.i).filter(x => x.k !== 'new').length + extra; return `<p class="qcount" data-ui>${esc(t('qDone', { n: Math.min(n, q), m: q }))}</p>`; },
   hud() { $('.ehs').textContent = '★'.repeat(this.stars); $('.ehn').textContent = this.score; $('.ehc b').textContent = Math.floor(this.pay); },
@@ -214,7 +232,7 @@ const Lesson = {
     if (b.dataset.say != null) return this.talk(s.k === 'talk' ? '.them' : '.scene', s.k === 'talk' ? showP(this.lang, s.x[0]) : this.speak);
     if (b.dataset.word) { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); if (!this.say(this.T.w[b.dataset.word])) Sound.play('talk', 2); return; }
     if (this.waiting) return; if (b.id === 'lhint') return this.hint();
-    if (b.dataset.side) return this.pair(b);
+    if (b.dataset.side) return this.pair(b); if (b.dataset.h) return this.hangTap(b);
     if (b.classList.contains('opt')) { $$('.opt').forEach(o => o.classList.toggle('on', o === b)); this.picked = b.dataset.v; if (s.k === 'blank') $('.gap u').textContent = b.dataset.v; Sound.play('tile'); if (s.k === 'pic' || s.k === 'back') this.say($('span[lang]', b).textContent); return this.ready(); }
     if (b.classList.contains('tile')) { const slots = $('.slots'), tray = $('.tiles'); if (b.parentNode === slots) { b.classList.remove('in'); const g = $(`.ghost[data-g="${b.dataset.i}"]`); g ? g.replaceWith(b) : tray.append(b); Sound.play('off'); } else { const g = document.createElement('span'); g.className = 'ghost'; g.dataset.g = b.dataset.i; g.textContent = b.dataset.x; b.replaceWith(g); slots.insertBefore(b, $('.blank', slots)); b.classList.add('in'); Sound.play('tile', $$('.tile', slots).length); } const k = $$('.tile', slots).length; $$('.blank', slots).forEach((x, i) => x.hidden = i < k); this.ready(); }
   },
@@ -248,7 +266,8 @@ const Lesson = {
       if (note) { const e = document.createElement('div'); e.className = 'hintbox'; e.innerHTML = ICON.gHint + `<div>${note}</div>`; const B = $('#lbody'), y = B.scrollTop, h = B.scrollHeight; $('.seg h2').after(e); if (y > 0) B.scrollTop = y + B.scrollHeight - h; } // the hint stays in sight at the top, and the question where it is
     }
     if (say) this.say(say);
-    if (s.k === 'match') {
+    if (s.k === 'hang') { done = this.hangHint(first); if (this.waiting) return; }
+    else if (s.k === 'match') {
       // Joins one pair, starting with a word that was missed lately.
       const open = $$('.match [data-side=t]:not(.gone,.shine)'), b = open.sort((a, c) => (this.prog.x[c.dataset.w] || 0) - (this.prog.x[a.dataset.w] || 0))[0]; if (!b) return; const a = $(`.match [data-side=n][data-w="${b.dataset.w}"]`);
       $('.match .on')?.classList.remove('on'); this.say(this.T.w[b.dataset.w]); [a, b].forEach(x => x.classList.add('shine')); setTimeout(() => { if (this.seg !== s) return; [a, b].forEach(x => { x.classList.remove('shine'); x.classList.add('gone'); }); Sound.play('pop'); if (!--this.pairsLeft) this.result(this.slips < 2, null); }, animOn() ? 700 : 0);
@@ -283,7 +302,7 @@ const Lesson = {
     if (this.endless && ok) { this.score++; this.pay += .35 * this.stars * (.4 + .6 * clamp(this.left / s.time, 0, 1)); this.hud(); } // a quick answer pays more
     if (ok) for (const w of s.ws || (s.w != null ? [s.w] : [])) this.learned.add(w); if (ok && s.p != null) (this.prog.f ||= {})[s.p] = 1; // sentences the quiz may ask about
     if (s.k === 'talk' && !s.review) this.talked = (this.talked || 0) + 1;
-    this.goalsDraw(); setTimeout(() => Sound.play(ok ? 'right' : 'wrong'), s.k === 'talk' ? 250 : 0); $$('.scene.one .av').forEach(a => this.react(a, ok));
+    this.goalsDraw(); setTimeout(() => Sound.play(ok ? 'right' : 'wrong'), s.k === 'talk' ? 250 : 0); $$('.scene.one:not(.hang) .av').forEach(a => this.react(a, ok));
     const f = $('#lfoot'); f.className = ok ? 'ok' : 'bad'; f.innerHTML = `<div class="inner"><div class="fb"><b dir="auto">${ok ? ICON.tick : ICON.cross}${esc(ok ? t('correct') : head || (this.endless && !ans ? t('over') : t('wrong')))}</b>${!ok && ans ? `<span dir="auto">${esc(ans)}</span>` : ''}${ok && this.combo > 2 && !s.review ? `<em class="comb">${esc(t('oCombo', { n: this.combo }))}</em>` : ''}</div><button class="btn ${ok ? 'green' : 'red'}" id="lcheck"><i class="fill"></i><span>${esc(t('cont'))}</span><b class="cd">3</b></button></div>${this.count(1)}`; applyDir(); $('#lcheck').focus({ preventScroll: true }); this.autoNext();
   },
   // Goes on by itself after three seconds, unless the button is clicked first. It holds while a question like "quit?" is open.
@@ -324,8 +343,9 @@ ${this.passBar(before)}</main><footer id="lfoot"><div class="inner"><button clas
     both(o => { o.star[st - 1]++; bump(o, 'obj', won.length); if (!this.wrong) { bump(o, 'perfect'); if (st > 3) bump(o, 'perf4'); } if (won.some(g => g.k === 'gTime')) bump(o, 'time'); if (all) bump(o, 'allobj'); o.combo = Math.max(o.combo, this.best); });
     x.talk += this.talked || 0; this.talked = 0; for (const w of this.learned) this.prog.w[w] = (this.prog.w[w] || 0) + 1;
     const next = this.chal ? '' : D === DIFF.easy && st === 4 ? 'hard' : D === DIFF.hard && st === 5 ? 'insane' : ''; if (next && !levelOpen(next, this.lang)) { (this.prog.un ||= {})[next] = 1; const where = langName(this.lang); setTimeout(() => S && toast(ICON.flame, t('unlocked', { x: t(DIFF[next].nm) }) + ' · ' + where, 3500), 1500); }
-    this.streaks(); // a boat or plane only turns up after a level with three stars or more
-    if (st > 2 && !this.chal && !S.chal && Math.random() < .5) { S.chal = { s: pick(['ship', 'ship2', 'sailboat', 'plane', 'plane2']), end: Date.now() + 300000, lang: this.lang, cont: this.cont }; setTimeout(() => toast(ICON[S && S.chal && S.chal.s.startsWith('plane') ? 'plane' : 'boat'], t('chalOn'), 7000), 2200); } save(); badge();
+    this.streaks(); if (this.chal) { x.chal = (x.chal || 0) + 1; (x.chals ||= {})[this.chal] = 1; } const hour = Start.clock(S.set).getHours(); if (hour < 5) x.night = 1; else if (hour < 8) x.early = 1;
+    // a boat, plane, airport or hotel only turns up after a level with three stars or more
+    if (st > 2 && !this.chal && !S.chal && Math.random() < .5) { S.chal = { s: pick(CHAL_AT[pick(Object.keys(CHAL_AT))]), end: Date.now() + 300000, lang: this.lang, cont: this.cont }; setTimeout(() => S?.chal && toast(artSvg(S.chal.s, 'class="ic"'), t('chalOn'), 7000), 2200); } save(); badge();
     const line = (l, n, c = '') => n ? `<div class="${c}"><span>${l}</span><b dir="ltr">${n > 0 ? '+' : '−'}${Math.abs(n)}</b></div>` : '';
     $('#lesson').innerHTML = `${this.chal ? ENV[this.chal] : ''}<main class="results"><h1 data-ui>${esc(t(this.chal ? 'chalTitle' : 'complete'))}</h1><div class="rstars">${'<i>★</i>'.repeat(st)}</div><div class="scene two win"><div class="side you">${avatar(S.av, { cls: emoteCls(S.av) })}</div><div class="side them">${avatar(this.who, { cls: emoteCls(this.who) })}</div></div>
 <div class="rxp"><b data-count="${xp}">0</b> XP</div><div class="rlines" data-ui>${line(esc(t('xRight')), base)}${line(esc(t('xHard')) + ` <i>${'★'.repeat(st)}</i>`, hard, 'hard')}${line(esc(t('xTime')), time)}${line(esc(t('xWrong')), -off, 'off')}${this.chal ? `<div class="hard"><span>${esc(t('xDouble'))}</span><b>×2</b></div>` : ''}${paid && D.xp > 1 ? `<div class="hard"><span>${esc(t(D.nm))}</span><b>×${D.xp}</b></div>` : ''}</div>${paid ? '' : `<p class="nopay">${ICON.warn}<span>${esc(t('noReward'))}</span></p>`}<div class="stats three" data-ui><div><b class="g">${this.right}</b>${esc(t('right'))}</div><div><b class="r">${this.wrong}</b>${esc(t('wrongN'))}</div><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>${esc(t('time'))}</div></div>
@@ -347,7 +367,7 @@ async function startChallenge(it) {
   const c = S.chal; if (World.busy || !c || c.end <= Date.now()) return; Sound.play('whoosh'); try { await Promise.all([loadLang(c.lang), loadLang(S.lang)]); } catch { return toast(ICON.cross, t('netErr')); } if (S.chal !== c) return;
   $('#nav').classList.remove('up'); World.clouds('part'); it.held = true; S.chal = null; save();
   const { x, y, w, h, pos } = it, f = World.fly({ x: x + w / 2 + pos[0], y: y + h / 2 + pos[1], z: Math.min(World.cam.z * 9, View.w / w * 1.1) }, 1500); $('#hot').hidden = true; await wait(950);
-  await toWhite(async () => { await f; it.held = false; World.challenge(); await Lesson.start({ lang: c.lang, stars: 4, cont: c.cont, chal: c.s.startsWith('plane') ? 'air' : 'sea' }); });
+  await toWhite(async () => { await f; it.held = false; World.challenge(); await Lesson.start({ lang: c.lang, stars: 4, cont: c.cont, chal: chalOf(c.s) }); });
 }
 async function toWhite(mid) { const w = $('#white'); w.classList.add('on'); await wait(480); await mid(); await wait(120); w.classList.remove('on'); }
 document.addEventListener('click', e => { if (Lesson.on && e.target.closest('#lesson')) Lesson.click(e); });

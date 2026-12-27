@@ -259,6 +259,10 @@ const Rig = (() => {
   const typing = t => t > 2.5 && t < 9.2 && !(t > 5.4 && t < 6.5);
   // Small things to do in between: petting, and what a character does when nothing has happened for a while. [seconds, pose]
   const EXTRA = {
+    // Draws on the board that stands to the right.
+    draw: [1.7, t => {
+      const o = EM.idle(t), w = key(t, [[0, 0], [.3, 1], [1.35, 1], [1.7, 0]]); o.yaw = 46 * w; o.turn = 12 * w; o.nod = -5 * w; o.lean = 4 * w; o.R = mix(o.R, [40 + 9 * sin(t * 11), -44 + 20 * sin(t * 6.5), 60], w); o.eR = [1, .4, -.2]; o.reach = 1 + .25 * w; return o;
+    }],
     pet: [2.1, t => {
       const o = rest(), w = key(t, [[0, 0], [.4, 1], [1.7, 1], [2.1, 0]]), rub = sin(max(0, t - .4) * 9.5) * key(t, [[.4, 0], [.6, 1], [1.5, 1], [1.7, 0]]); o.home = w; o.goal = w; o.rub = rub * 9; o.low = w; o.yaw = 0; o.nod = 6 * w; o.reach = 1 + .3 * w; o.eR = [1, -.2, .3]; o.eL = [-1, -.2, .3]; o.turn = 0; o.wob = rub * 2; return o;
     }],
@@ -308,7 +312,7 @@ const Rig = (() => {
     // A taco from the pocket: a good look at it, four bites with plenty of chewing, and a rub over the belly.
     taco: [10.2, t => {
       const o = rest(), dig = key(t, [[.1, 0], [.6, 1], [1.1, 1], [1.7, 0]]), up = key(t, [[1.2, 0], [1.9, 1], [7.1, 1], [7.7, 0]]), eat = BITES.reduce((v, b) => max(v, key(t, [[b - .5, 0], [b - .06, 1], [b + .1, 1], [b + .55, 0]])), 0), last = BITES.findLast(b => b <= t), chew = last && t < last + 1.15 ? sin(min(1, (t - last) / 1.15) * PI) : 0, yum = key(t, [[7.7, 0], [8.2, 1], [9.4, 1], [9.9, 0]]), see = key(t, [[1.7, 0], [2, 1], [2.3, 1], [2.6, 0]]);
-      o.snack = t > .85 && t < BITES[3] + .02 ? 1 : 0; o.hy = 1 + eat * 1.5 + abs(sin(t * 7)) * chew * 1.2; o.open = max(key(eat, [[.45, 0], [.85, 1]]) * (BITES.some(b => t > b - .5 && t < b) ? 1 : 0), chew * (.16 + .16 * sin(t * 15))); o.nod = eat * 9 + see * 12 - yum * 6 + chew * sin(t * 15) * 1.5; o.pitch = eat * 6 - yum * 4; o.tilt = -see * 7 + sin(t * 5) * yum * 6 + dig * 5; o.turn = dig * 16 + see * 12; o.tw = -dig * 13 - eat * 6; o.hx = -dig * 5 + sin(t * 5) * yum * 4; o.lean = dig * 3; o.shut = max(yum, chew * .8);
+      o.eaten = t; o.snack = t > .85 && t < BITES[3] + .02 ? 1 : 0; o.hy = 1 + eat * 1.5 + abs(sin(t * 7)) * chew * 1.2; o.open = max(key(eat, [[.45, 0], [.85, 1]]) * (BITES.some(b => t > b - .5 && t < b) ? 1 : 0), chew * (.16 + .16 * sin(t * 15))); o.nod = eat * 9 + see * 12 - yum * 6 + chew * sin(t * 15) * 1.5; o.pitch = eat * 6 - yum * 4; o.tilt = -see * 7 + sin(t * 5) * yum * 6 + dig * 5; o.turn = dig * 16 + see * 12; o.tw = -dig * 13 - eat * 6; o.hx = -dig * 5 + sin(t * 5) * yum * 4; o.lean = dig * 3; o.shut = max(yum, chew * .8);
       const w = [sin(t * 9) * 11 * yum, cos(t * 9) * 8 * yum]; o.R = key(t, [[0, [49, 50, 0]], [.25, [55, 48, -10]], [.65, [24, 57, -27]], [1.05, [24, 57, -27]], [1.4, [54, 48, -8]], [2, [27, 6, 47]], [7.1, [27, 6, 47]], [7.8, [2, 36, 31]], [9.4, [2, 36, 31]], [10, [49, 50, 0]]]); o.R = mix(o.R, [14, -13, 54], eat); o.R = [o.R[0] + w[0], o.R[1] + w[1], o.R[2]]; o.L = mix([-49, 50, 0], [-32, 45, 18], up * .7); o.eR = [1, .45, -.2 - dig * .6]; o.eL = [-1, .2, -.4]; o.reach = 1 + .13 * eat; return o;
     }],
     // A tap while the rockets are on: they cough, then burn at full power. Up in a spiral with one fist first, over the top, and a wobbly way back down.
@@ -325,11 +329,11 @@ const Rig = (() => {
       const o = rest(), P = .62, go = key(t, [[0, 1], [1.05, 1], [1.4, 0]]), foot = q => { const v = loop(t / P + q, 1); return v < .5 ? { z: mix(17, -17, v * 2), h: 0 } : { z: mix(-17, 17, ease(v * 2 - 1)), h: sin((v - .5) * TAU) * 13 }; }, l = foot(0), r = foot(.5), s = sin(t / P * TAU);
       o.side3 = go; o.pitch = 5 * go; o.hy = 1 + (2 - abs(s) * 3) * go; o.lf = mix([-18, 0, 0], [-10, l.h, l.z], go); o.rf = mix([18, 0, 0], [10, r.h, r.z], go); o.la = -l.h * go; o.ra = r.h * go; o.tw = s * 9 * go; o.L = mix([-49, 50, 0], [-44, 46, -s * 26], go); o.R = mix([49, 50, 0], [44, 46, s * 26], go); return o;
     }],
-  }, BORED = ['yawn', 'itchHead', 'itchArm', 'phone'];
+  };
   // Sounds that go with them: [seconds, sound]. Every time the thumb comes down on the phone there is a click.
   const CUES = { itchHead: [1.05, 1.4, 1.75, 2.6, 2.95, 3.3].map(t => [t, 'itch']), itchArm: [1.1, 1.45, 1.8, 2.5, 2.85, 3.15].map(t => [t, 'itch']), stumble: [[0, 'stumble']], trip: [[0, 'stumble'], [.4, 'pop']], petBack: [[0, 'pat']], dizzy: [[.9, 'dizzy']], phone: [[.7, 'pocket'], [9.25, 'sent'], [10.45, 'pocket']], taco: [[.7, 'pocket'], ...BITES.flatMap(b => [[b - .03, 'crunch'], [b + .4, 'chew'], [b + .75, 'chew']]), [8.2, 'yum']], rocket: [[0, 'sputter'], [.5, 'rocket'], [2.3, 'pop']] }; for (let t = PI / 2 / 17; t < 9.3; t += TAU / 17) if (typing(t)) CUES.phone.push([t, 'key']);
   // Between two poses: 0 is the first, 1 the second.
-  const blend = (a, b, u) => { const o = { ...b }; for (const k in a) o[k] = k in b ? mix(a[k], b[k], u) : a[k]; return o; };
+  const blend = (a, b, u) => { const o = { ...b }; for (const k in a) if (k !== 'props') o[k] = k in b ? mix(a[k], b[k], u) : a[k]; if (b.props && u < .99) o.props = b.props.map(([n, h, p, r, z, c]) => [n, h, p, r, Array.isArray(z) ? z.map(v => v * u) : z * u, c]); return o; };
   const POSTER = { idle: 0, cheer: .55, wave: .15, clap: .16, twist: .21, disco: .2, moonwalk: .6, stomp: 1, robot: .3, flip: 1, headspin: 1.6, spin: 2.7, dab: .8, floss: .3, worm: .9, bow: 1.2, salute: 1, jacks: .48, drums: 2, guitar: 3.4, hula: .8, chicken: .3, running: .3, swim: .5, flex: .6, kicks: .28, cartwheel: .95, handstand: 2, float: 2, ballet: 3.8, surf: .65, rain: 1.5, fly: 2.2, lasso: 1, magic: 3.8, row: .3, roar: 2.4, thunder: 1.2, skip: .28, karate: 2.6, lift: 3.6, shuffle: .25, zombie: .45 }; // the moment shown when motion is off
 
   /* ---------- Drawing ---------- */
@@ -492,9 +496,14 @@ const Rig = (() => {
     const y0 = cos(p.tw * DEG), y1 = sin(p.tw * DEG), a0 = a2 * DEG, chest = v => { const x = v[0] * y0 + v[2] * y1, z = v[2] * y0 - v[0] * y1; return [x * cos(a0) - v[1] * sin(a0), x * sin(a0) + v[1] * cos(a0), z]; }, pat = () => back(W, [st.pet[0] - 100 + (p.rub || 0), st.pet[1] + p.dab, 16]);
     for (const [n, m] of [['L', -1], ['R', 1]]) { const a = add(add(K, rs, m * 28), d2, 2); let g = p.abs ? p[n] : p.goal && n === st.near ? mix(add(K, chest(p[n])), pat(), p.goal) : add(K, chest(p[n])); const gap = 34 - hypot(...add(g, a, -1)); if (!p.abs && !p.fold && gap > 0) g = add(add(g, rs, m * gap), fs, gap * .5); const [j, e] = limb(a, g, UP * p.reach, LOW * p.reach, chest(p['e' + n]), 1), li = { a, j, e }; if (!p.abs) clear(J, li); const T = unit(add(li.j, a, -1)); let s = add(rs, T, -dot(rs, T)); if (hypot(...s) < .45) s = add(d2.map(v => v * -m), T, m * dot(d2, T)); J.arms[n] = { ...li, s: unit(s), f: !!p['f' + n] }; }
     if (p.phone > .02) { const h = add(K, chest(add(p.L, [11, -13, 6]))); J.phoneAt = mat(rs, unit(add(d2, fs, .25)), unit(add(fs, d2, -.25)), h); }
-    if (p.snack > .02) { const q = st.doing?.k === 'taco' ? (performance.now() - st.doing.at) / 1000 : 0, h = add(K, chest(add(p.R, [-9, -8, 7]))), a = -.62, X = unit(add(rs.map(v => v * cos(a)), fs, sin(a))), Z = unit(cross(X, d2)); J.tacoAt = mat(X, d2, Z, h); J.bites = BITES.filter(b => b <= q).length; J.bit = q - (BITES[J.bites - 1] ?? 99); }
+    if (p.snack > .02) { const q = p.eaten || 0, h = add(K, chest(add(p.R, [-9, -8, 7]))), a = -.62, X = unit(add(rs.map(v => v * cos(a)), fs, sin(a))), Z = unit(cross(X, d2)); J.tacoAt = mat(X, d2, Z, h); J.bites = BITES.filter(b => b <= q).length; J.bit = q - (BITES[J.bites - 1] ?? 99); }
     // What is held stays upright and turns only a little with the body, so that it can always be read.
     for (const n of ['L', 'R']) { const h = st.held?.[n]; if (h) (J.held ||= []).push({ parts: h, at: Model.inside(W, mul(mul(Model.move(...at(W, J.arms[n].e)), Model.spinY(sin(turned * DEG) * 24)), Model.move(0, -100, 8))) }); }
+    // The things of an idle or a victory animation, see js/idles.js.
+    if (p.props && st.fig) for (const [n, place, q, r, z = 1, a] of p.props) {
+      const parts = prop(n); if (!parts) continue; const A = J.arms, [x, y, d] = place === 'B' ? [0, floorY, 0] : place === 'M' ? add(A.L.e, add(A.R.e, A.L.e, -1), .5) : place === 'H' ? D : A[place].e, sz = Array.isArray(z) ? z : [z, z, z];
+      (J.props ||= []).push({ parts, a, at: mul(Model.move(x + q[0], y - q[1], d + q[2]), mul(mul(Model.spinZ(r[2]), mul(Model.spinX(r[0]), Model.spinY(r[1]))), mul(Model.size(...sz), Model.move(0, -100, 0)))) });
+    }
     J.shut = p.shut; J.open = p.open; J.dizzy = p.dizzy; J.phone = p.phone; J.snack = p.snack; J.fire = (st.fire || 0) * p.burn; const c = at(W, [H[0], HIP, H[2]]); J.shadow = [c[0], 52 * p.sh * max(.55, 1 + min(0, p.y) / 140)]; return J;
   }
   // Closed eyes and a wide open mouth, for a yawn.
@@ -509,7 +518,7 @@ const Rig = (() => {
   const live = document.getElementsByClassName('rig'), known = new WeakMap(); let going = 0, frame = 0;
   const state = el => { let st = known.get(el); if (!st) { st = { b: {}, turn: 0, t0: performance.now(), el, em: el.dataset.em, style: +el.dataset.hair, hood: !!el.dataset.hood, small: !!el.closest('.emoteart'), hover: !!el.dataset.hover }; const f = figs.get(el.dataset.fig); if (f) { figs.delete(el.dataset.fig); st.fig = f.F; st.look3 = f.a; st.things = things; if (f.o.hold && (f.o.hold.L || f.o.hold.R)) { st.hold = f.o.hold; grip(st, st.hold); } const c = el.firstChild; st.cx = c.getContext('2d'); if (st.small) el.classList.add('snug'); } for (const e of el.querySelectorAll('[data-j]')) st.b[e.dataset.j] = e; known.set(el, st); } return st; };
   function put(el, now, first) { const st = state(el); if (!first && st.small && frame % 2) return; const on = animOn(), t = on ? (now - st.t0) / 1000 : POSTER[st.em] || 0, id = on ? 0 : 'x' + st.turn; if (!first && id && st.id === id && (!st.fig || st.still === st.fig.ready)) return; st.id = id; st.still = st.fig?.ready; let p = EM[st.em](t); const d = st.doing;
-    if (d) { const q = (now - d.at) / 1000, [len, pose] = EXTRA[d.k]; if (on && !d.off) for (const [at, s] of CUES[d.k] || []) if (at > (d.said ?? -1) && at <= q) Sound.play(s); d.said = q; if (!on || q >= len || d.off && now - d.off > 400) { st.doing = null; d.then?.(); } else p = blend(p, pose(q), (st.from || d.k === 'walk' ? 1 : min(1, q / .3)) * (d.off ? ease(1 - max(0, now - d.off) / 400) : 1)); }
+    if (d) { const q = (now - d.at) / 1000, [len, pose] = EXTRA[d.k]; if (on && !d.off) for (const [at, s] of CUES[d.k] || []) if (at > (d.said ?? -1) && at <= q && !(d.idle && always())) Sound.play(s); d.said = q; if (!on || q >= len || d.off && now - d.off > 400) { st.doing = null; d.then?.(); } else p = blend(p, pose(q), (st.from || d.k === 'walk' ? 1 : min(1, q / .3)) * (d.off ? ease(1 - max(0, now - d.off) / 400) : 1)); }
     st.away = st.doing?.k === 'walk' ? 1 - min(1, (now - st.doing.at) / 1250) : 0; if (p.side3) p.yaw -= (st.side || 0) * 48 * p.side3;
     // Something that starts in the middle of something else takes over from the exact pose the character is in.
     if (st.from) { const u = (now - st.from.at) / 420; if (u < 1 && on) p = blend(st.from.p, p, ease(u)); else st.from = null; }
@@ -517,10 +526,20 @@ const Rig = (() => {
   }
   // Hands that hold something stay in front of the body; a free one speaks along.
   function hands(st, p, t, now) {
-    const say = st.el.classList.contains('talking') ? 1 : 0; st.gab = max(0, min(1, (st.gab || 0) + (say ? .08 : -.05))); const a = ease(st.gab), h = st.hold || {}, up = st.doing?.k === 'walk' ? .8 : 1; for (const [n, m] of [['L', -1], ['R', 1]]) { if (h[n]) { p[n] = mix(p[n], Things.low(h[n]) ? [m * 57, 47 + beat(t + m, 2.8) * .7, 12] : [m * 54, 9 + beat(t + m, 2.8) * 1.5, 40], up); p['e' + n] = [m, .7, -.2]; } else if (a && m === (st.side ? -st.side : 1)) { p[n] = mix(p[n], [m * (50 + 7 * sin(t * 6)), -2 + 12 * sin(t * 4.3), 36], a); p['e' + n] = [m, .8, -.2]; } } p.nod += sin(t * 7) * 3 * a; p.tilt += sin(t * 3.1) * 4 * a;
+    const say = st.el.classList.contains('talking') ? 1 : 0; st.gab = max(0, min(1, (st.gab || 0) + (say ? .08 : -.05))); const a = ease(st.gab), h = st.hold || {}, up = st.doing?.k === 'walk' ? .8 : 1; for (const [n, m] of [['L', -1], ['R', 1]]) { if (h[n]) { p[n] = mix(p[n], Things.low(h[n]) ? [m * 57, 47 + beat(t + m, 2.8) * .7, 12] : add(st.spot?.[n] || [m * 54, 9, 40], [0, beat(t + m, 2.8) * 1.5, 0]), up); if (st.spot?.[n]) p.reach = max(p.reach, 1.1); p['e' + n] = [m, .7, -.2]; } else if (a && m === (st.side ? -st.side : 1)) { p[n] = mix(p[n], [m * (50 + 7 * sin(t * 6)), -2 + 12 * sin(t * 4.3), 36], a); p['e' + n] = [m, .8, -.2]; } } p.nod += sin(t * 7) * 3 * a; p.tilt += sin(t * 3.1) * 4 * a;
   }
   // Things to hold, as solids. Round things turn into round shapes, boxes get their depth.
-  const grip = (st, h) => { st.held = {}; for (const n of ['L', 'R']) if (h[n]) Things.get(h[n], n).then(a => { if (a && st.hold === h) st.held[n] = a; }); };
+  const grip = (st, h) => { st.held = {}; for (const n of ['L', 'R']) if (h[n]) Things.get(h[n], n).then(a => { if (a && st.hold === h) { st.held[n] = a; if (!Things.low(h[n])) (st.spot ||= {})[n] = spotFor(a, n === 'L' ? -1 : 1, st.turn); } }); };
+  // Where a hand holds a thing: as near as possible to the usual place, but so that the thing doesn't cut into the head (with hair and glasses) or the body.
+  const spotFor = (a, m, turn) => {
+    const key = m + ',' + Math.round(turn), had = (a.spots ||= {})[key]; if (had) return had; const w = sin(turn * DEG) * 24 * DEG - turn * DEG, C = cos(w), S = sin(w), pts = (a.pts || []).map(([x, y, z]) => { const Z = z + 8 * cos(turn * DEG); return [x * C + Z * S, y - 100, Z * C - x * S]; }); let best = null, low = 1e9;
+    for (let x = 42; x <= 74; x += 4) for (let y = 1; y <= 57; y += 4) for (let z = 16; z <= 64; z += 4) {
+      const reach = hypot(x - 28, y, z); if (reach > 64 || reach < 36) continue; const off = hypot(x - 54, (y - 9) * .8, (z - 40) * .7); if (off >= low) continue; let deep = 0;
+      for (const p of pts) { if (deep * 40 + off >= low) break; const X = p[0] + m * x, Y = p[1] + y, Z = p[2] + z, h = (abs(X / 63) ** 2.35 + abs((Y + 61) / 54) ** 2.35 + abs(Z / 60) ** 2.35) ** (1 / 2.35); if (h < 1) deep = max(deep, (1 - h) * 58); if (Y > -6 && Y < 90) { const b = hypot(X / 40, Z / 27); if (b < 1) deep = max(deep, (1 - b) * 27); } }
+      const cost = deep * 40 + off; if (cost < low) { low = cost; best = [m * x, y, z]; best.deep = deep; }
+    }
+    return a.spots[key] = best;
+  };
   // Starts one of the small animations of EXTRA. side: which way it goes.
   function act(el, k) { if (!animOn()) return; const st = state(el); begin(st, k); }
   // How a character takes a right or a wrong answer.
@@ -533,7 +552,9 @@ const Rig = (() => {
     p.roll += beat(t, 5.2) * 1.8 * free; p.lf = add(p.lf, [2, 2 + beat(t, 2.1), -3], free); p.rf = add(p.rf, [-1, 7 + beat(t + .5, 2.1), -7], free); p.la -= 9 * free; p.ra += 13 * free; p.L = add(p.L, [-5, -3 + beat(t, 2.6) * 2, 0], free * (p.phone || p.snack ? 0 : 1)); p.R = add(p.R, [5, -3 + beat(t, 2.6) * 2, 0], free * (p.phone || p.snack ? 0 : 1));
   }
   // Draws a character in a pose, in 3D where that is possible.
-  const things = {};
+  const things = {}, built = new Map();
+  // A thing from js/things.js by name, as soon as it is ready.
+  function prop(n) { if (!built.has(n)) { built.set(n, null); Things.get(n, 'R').then(a => built.set(n, a)); } return built.get(n); }
   function pose(st, p) { if (!st.fig) return apply(st, p); if (!things.asked) { things.asked = true; Model.starArt().then(a => things.star = a); Model.phoneArt().then(a => things.phone = a); Model.tacoArt().then(a => things.taco = a); } st.J = joints(st, p); if (!st.stage) Model.show(st, st.J); }
   function begin(st, k) { const now = performance.now(); st.from = (st.doing || st.from) && st.last ? { p: st.last, at: now } : null; st.doing = { k, at: now }; }
   // Bends down as far as the pet needs: only a little for a big one, and not at all for a bird on the shoulder.
@@ -547,20 +568,22 @@ const Rig = (() => {
   // Someone tapped the character: it stumbles back, or forwards when it is seen from behind. In the air its rockets go wild instead.
   function stumble(el) { if (!animOn()) return; const st = state(el); const now = performance.now(), k = st.hover && st.air > .5 ? 'rocket' : cos(st.turn * DEG) < 0 ? 'trip' : 'stumble'; if (st.doing?.k === 'rocket' && now - st.doing.at < 2300) return; if (/^(stumble|trip)$/.test(st.doing?.k) && now - st.doing.at < 700) return; st.tapped = now; begin(st, k); }
   // After a minute without a tap, a key or scrolling (moving the mouse does not count), characters start to yawn, look around, type on a phone, eat a taco or pet their animal, until something happens.
+  // Which of them are used is up to the player (js/idles.js), and so is whether they wait for that minute or are always on.
+  const always = () => !!(S && S.set.idle), list = (st, el) => Idles.of(st.look3 || S?.av, !!el.querySelector('.mypet')).filter(k => st.fig || k === 'pet' || Idles.flat(k));
   const QUIET = 60000; let last = performance.now(), swaps = [];
   function wake() {
-    const now = performance.now(), was = now - last; last = now; if (was < 1000 && !swaps.length) return; for (const el of live) { const d = known.get(el)?.doing; if (d && (BORED.includes(d.k) || d.k === 'taco') && !d.off) d.off = now; }
-    if (swaps.length) { const back = swaps; swaps = []; setTimeout(() => { for (const [rig, still] of back) if (rig.isConnected) rig.replaceWith(still); }, animOn() ? 420 : 0); }
+    const now = performance.now(), was = now - last; last = now; if (was < 1000 && !swaps.length) return; for (const el of live) { const d = known.get(el)?.doing; if (d && d.idle && !d.off && !always()) d.off = now; }
+    if (swaps.length && !always()) { const back = swaps; swaps = []; setTimeout(() => { for (const [rig, still] of back) if (rig.isConnected) rig.replaceWith(still); }, animOn() ? 420 : 0); }
   }
   for (const n of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input']) addEventListener(n, wake, { passive: true, capture: true }); document.addEventListener('visibilitychange', wake);
   function bored(now = performance.now()) {
-    if (now - last < QUIET || document.hidden || !animOn() || !S) return;
+    if (now - last < (always() ? 900 : QUIET) || document.hidden || !animOn() || !S) return;
     // In a level the player is a still character: a jointed one takes its place for as long as nothing happens. Not while it holds something.
     for (const e of document.querySelectorAll('.scene.one.you .av:not(.rig), .scene .side.you .av:not(.rig)')) { if (e.querySelector('.holds') || !e.classList.contains('idle')) continue; const box = document.createElement('div'); box.innerHTML = avatar(S.av, { cls: 'idle', rig: 1 }); const r = box.firstChild; e.replaceWith(r); swaps.push([r, e]); }
-    for (const el of live) { const st = state(el); if (st.em !== 'idle' || st.small || st.hold || st.doing || now < (st.next || 0)) continue; const k = [...BORED, ...(st.fig ? ['taco'] : []), ...(el.querySelector('.mypet') ? ['pet'] : [])].filter(x => x !== st.did); st.did = k[Math.floor(Math.random() * k.length)]; if (st.did === 'pet') petPal(el.querySelector('.mypet')); else begin(st, st.did); st.next = now + EXTRA[st.did][0] * 1000 + 1200; }
+    for (const el of live) { const st = state(el); if (st.em !== 'idle' || st.small || st.hold || st.doing || now < (st.next || 0)) continue; const k = list(st, el).filter(x => x !== st.did); if (!k.length) { if (st.did && list(st, el).length) st.did = null; continue; } st.did = k[Math.floor(Math.random() * k.length)]; if (st.did === 'pet') petPal(el.querySelector('.mypet')); else { begin(st, st.did); st.doing.idle = 1; } st.next = now + EXTRA[st.did][0] * 1000 + (always() ? 1800 + Math.random() * 2600 : 1200); }
   }
   setInterval(bored, 700);
-  Model.redo.add(() => { things.asked = false; for (const el of live) { const st = known.get(el); if (st?.fig) { st.fig = Model.dress(st.look3); if (st.hold) grip(st, st.hold); } } }); // the graphics card came back
+  Model.redo.add(() => { things.asked = false; built.clear(); for (const el of live) { const st = known.get(el); if (st?.fig) { st.fig = Model.dress(st.look3); if (st.hold) grip(st, st.hold); } } }); // the graphics card came back
   function run(now) { going = 0; frame++; if (!live.length) return; for (const el of [...live]) { const r = el.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) put(el, now); } going = requestAnimationFrame(run); }
   // A character is posed the moment it lands on the page, before it is ever seen.
   new MutationObserver(() => { for (const el of live) if (!known.has(el)) put(el, performance.now(), true); if (live.length && !going) going = requestAnimationFrame(run); }).observe(document.documentElement, { childList: true, subtree: true });
@@ -572,5 +595,5 @@ const Rig = (() => {
     const st = state(el); st.turn = was.turn; st.air = was.air; st.fire = was.fire; if (!st.cx || !was.cx || !was.shown) return;
     const c = st.cx.canvas, o = was.cx.canvas; c.width = o.width; c.height = o.height; st.cx.drawImage(o, 0, 0);
   }
-  return { draw, follow, clear, EM, EXTRA, POSTER, state, apply: pose, joints, hatBack, shirtBack, turn, put, pat, stumble, act, react, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
+  return { tools: { rest, key, mix, ease, loop, both }, CUES, draw, follow, clear, EM, EXTRA, POSTER, state, spotFor, apply: pose, joints, hatBack, shirtBack, turn, put, pat, stumble, act, react, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
 })();

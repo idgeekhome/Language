@@ -12,6 +12,7 @@ const SPRITES = {
   ship: [542, 984, 724, 1098, 'sail'], ship2: [1128, 1034, 1296, 1112, 'sail'], atoll: [1198, 912, 1318, 968, 'still'], seastack: [1690, 396, 1742, 442, 'still'], volcisle: [1722, 452, 1802, 518, 'still'], buoy: [1510, 1070, 1554, 1117, 'float'],
   plane: [1424, 156, 1602, 252, 'fly'], plane2: [664, 1108, 836, 1164, 'fly2'],
 };
+Object.assign(SPRITES, { airport: [586, 540, 694, 616, 'still'], hotel: [1216, 722, 1284, 818, 'still'] }); // both on an islet of their own, see ISLETS
 const LOOKS = { iceberg2: 'iceberg', iceberg3: 'iceberg' }; // drawn like another one
 // More islands, ice and boats in the open water above and below the map on tall screens.
 const MORE = [['volcisle', 260, -190], ['isle', 1320, -120], ['seastack', 660, -80], ['iceberg2', 980, -60], ['isle', 1480, 1290], ['buoy', 380, 1290], ['atoll', 860, 1390], ['sailboat', 1220, 1480], ['volcisle', 360, 1530]];
@@ -67,7 +68,7 @@ const GOLD_PINS = {
 };
 
 // How hard the levels on the map are, and what they pay. Harder ones only pay when every bonus goal is met.
-const DIFF = { easy: { nm: 'dEasy', stars: [1, 2, 3, 4], xp: 1, coin: 3, hints: Infinity }, hard: { nm: 'dHard', stars: [3, 4, 5], xp: 1.5, coin: 8, all: 1, hints: 10 }, insane: { nm: 'dInsane', stars: [4, 5, 6], xp: 2.5, coin: 20, all: 1, hints: 3 } };
+const DIFF = { easy: { nm: 'dEasy', stars: [1, 2, 3, 4], xp: 1, coin: 3, hints: Infinity }, hard: { nm: 'dHard', stars: [3, 4, 5], xp: 1.5, coin: 8, all: 1, hints: 10, clock: .7 }, insane: { nm: 'dInsane', stars: [4, 5, 6], xp: 2.5, coin: 20, all: 1, hints: 3, clock: .5 } };
 const endlessOpen = l => !!(S && S.prog[l] && S.prog[l].s && S.prog[l].s.star.slice(3).some(n => n > 0));
 
 /* ---------- Clouds ---------- */
@@ -118,10 +119,11 @@ const World = {
     const f = this.base(), W = View.w, H = View.h, vw = W / f.z, L = f.x - vw / 2; this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95) }; // where planes come from and go to
     const q = this.rim(f), X = v => W / 2 + (v - f.x) * f.z, Y = v => H / 2 + (v - f.y) * f.z, g = (W + H) / 34 * .5, world = this.boxOf({ l: X(q.l) - g, r: X(q.r) + g, t: Y(q.t) - g * .8, b: Y(q.b) + g }, 14);
     world.fine = clamp(Math.log2(world.r * 34 / .98 / (2 * (W + H))), 0, 2); world.r /= 2 ** world.fine; world.base = f; // a long edge gets more puffs, not bigger ones
+    this.sees = [q.t + world.r * 1.6 / f.z, q.b - world.r * 1.6 / f.z]; // the part of the map that no cloud covers, top and bottom
     this.lay = { world, cont: this.around(this.form), open: this.boxOf({ l: -W * .45, r: W * 1.45, t: -H * .45, b: H * 1.45 }, 6) }; this.fits = null;
   },
   // How far the inside of the clouds is from the edge of the screen when the whole height of the world is in view: left and right, top, bottom.
-  gaps() { const W = View.w, H = View.h, go = Mode.go; return [H < W ? W * .02 : 22, go ? View.top + (H > 500 ? 72 : 56) : H * .035, go ? (H > 500 ? 84 : 58) : H * .035]; },
+  gaps() { const W = View.w, H = View.h, go = Mode.go; return [H < W ? W * .02 : 22, go ? View.top + (H > 500 ? 40 : 34) : H * .035, go ? (H > 500 ? 186 : 92) : H * .035]; },
   rim(f) {
     const W = View.w / 2 / f.z, H = View.h / 2 / f.z, [x, t, b] = this.gaps().map(v => v / f.z), wide = View.h < View.w; return { l: wide ? Math.max(f.x - W + x, -150) : 55 - 40 / f.z, r: wide ? Math.min(f.x + W - x, 2050) : 1795 + 40 / f.z, t: f.y - H + t, b: f.y + H - b };
   },
@@ -139,20 +141,23 @@ const World = {
   limit(c) {
     const f = this.frame(), W = View.w, H = View.h;
     if (this.mode === 'cont') { const z = clamp(c.z, f.z * .8, f.z * 2.5), rx = W * .24 / f.z, ry = H * .24 / f.z; return { z, x: clamp(c.x, f.x - rx, f.x + rx), y: clamp(c.y, f.y - ry, f.y + ry) }; }
-    return this.within({ ...c, z: clamp(c.z, f.z, f.z * 7) });
+    return this.within({ ...c, z: clamp(c.z, f.z, f.z * 7) }, undefined, View.w <= 820 || Start.phone ? 66 : 0); // on a phone it can be pulled a little into the clouds
   },
   // How much of the screen is covered above and below the world by signs and tabs.
-  pads() { const H = View.h, go = Mode.go; return go ? [View.top + 62, Mode.low] : H < View.w ? [107, 107] : [View.top + (View.w <= 820 ? 112 : 96), 98]; },
+  pads() { const H = View.h, go = Mode.go; return go ? [View.top + (H > 500 ? 78 : 62), Mode.low] : H < View.w ? [107, 107] : [View.top + (View.w <= 820 ? 112 : 96), 98]; },
   // Up to where the clouds are. Where all of it fits on the screen, it stays in the middle.
-  within({ x, y, z }, f = this.base()) {
-    const W = View.w / 2 / z, H = View.h / 2 / z, q = this.rim(f), [s, t, b] = this.gaps().map(v => v / z), fit = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
+  within({ x, y, z }, f = this.base(), give = 0) {
+    const W = View.w / 2 / z, H = View.h / 2 / z, q = this.rim(f), [s, t, b] = this.gaps().map(v => v / z), e = give / z, fit = (v, lo, hi) => lo > hi ? clamp(v, (lo + hi) / 2 - e, (lo + hi) / 2 + e) : clamp(v, lo - e, hi + e);
     return { z, x: fit(x, q.l - s + W, q.r + s - W), y: fit(y, q.t - t + H, q.b + b - H) };
   },
   // Zoom while the point under the pointer stays where it is.
   zoom(k, x, y) { this.gliding = null; const c = this.cam, px = (x - View.w / 2) / c.z + c.x, py = (y - View.h / 2) / c.z + c.y, z = this.limit({ ...c, z: c.z * k }).z; this.cam = this.limit({ z, x: px - (x - View.w / 2) / z, y: py - (y - View.h / 2) / z }); this.soon(); },
   // With the setting for it on, tapping open water on the world map moves the camera there, unless the spot lies in the clouds. Grabbing the map or zooming stops it.
   glide(x, y) {
-    if (this.mode !== 'world' || !this.inside(x, y)) return; const a = { ...this.cam }, to = this.limit({ z: a.z, x: a.x + (x - View.w / 2) / a.z, y: a.y + (y - View.h / 2) / a.z }), far = Math.hypot(to.x - a.x, to.y - a.y) * a.z; if (far < 2) return;
+    if (this.mode !== 'world' || !this.inside(x, y)) return; const a = this.cam; this.travel(this.limit({ z: a.z, x: a.x + (x - View.w / 2) / a.z, y: a.y + (y - View.h / 2) / a.z }));
+  },
+  travel(to) {
+    const a = { ...this.cam }, far = Math.hypot(to.x - a.x, to.y - a.y) * a.z; if (far < 2) return;
     if (!animOn()) { this.cam = to; return this.soon(); } const ms = clamp(far * 1.5, 380, 850); let t = 0, last = 0;
     const go = now => { if (this.gliding !== go || this.busy || this.mode !== 'world') return; t += last ? Math.min(40, now - last) : 0; last = now; const p = Math.min(1, t / ms), u = 1 - (1 - p) ** 3; this.cam = { z: a.z, x: a.x + (to.x - a.x) * u, y: a.y + (to.y - a.y) * u }; this.soon(); if (p < 1) requestAnimationFrame(go); else this.gliding = null; }; this.gliding = go; requestAnimationFrame(go);
   },
@@ -168,7 +173,16 @@ const World = {
   follow(ox, oy) {
     const z = this.cam.z, key = ox + ',' + oy + ',' + z, at = (e, x, y) => { e.style.transform = `translate(${(ox + x * z).toFixed(1)}px,${(oy + y * z).toFixed(1)}px)`; };
     if (key !== this.key) { this.key = key; $('#land').style.transform = `translate3d(${ox}px,${oy}px,0) scale(${z})`; if (this.mode === 'world') for (const e of this.tags ||= $$('#labels .clabel')) at(e, ...CONTS[e.dataset.cont].at); for (const e of $('#pins').children) at(e, +e.dataset.x, +e.dataset.y); }
-    const h = this.hot; if (h) { const i = h.it, b = $('#hot'); at(b, i.x + i.pos[0] - i.w * .1, i.y + i.pos[1] - i.h * .1); b.style.width = i.w * 1.2 * z + 'px'; b.style.height = i.h * 1.2 * z + 'px'; const v = i.show ? '' : 'hidden'; if (b.style.visibility !== v) b.style.visibility = v; }
+    const h = this.hot; if (h) { const i = h.it, b = $('#hot'); at(b, i.x + i.pos[0] - i.w * .1, i.y + i.pos[1] - i.h * .1); b.style.width = i.w * 1.2 * z + 'px'; b.style.height = i.h * 1.2 * z + 'px'; const v = i.show ? '' : 'hidden'; if (b.style.visibility !== v) b.style.visibility = v; this.point(i, ox + (i.x + i.w / 2 + i.pos[0]) * z, oy + (i.y + i.h / 2 + i.pos[1]) * z, i.w * .6 * z, b); }
+  },
+  // Where the bonus level is when it can't be seen from here: a round marker at the edge of the screen with an arrow. A tap on it goes there.
+  point(i, x, y, half, b) {
+    const W = View.w, H = View.h, [up, low] = this.pads(), p = $('#hotdot'), l = 44, r = W - 44, t = up + 34, d = H - low - 58, seen = i.show && x > 12 && x < W - 12 && y > up - 12 && y < H - low; b.classList.toggle('flip', x + half + 74 > W);
+    const off = seen || this.flying || !document.body.dataset.view; if (p.hidden !== off) { p.hidden = off; b.classList.toggle('away', !off); } if (off) return; const X = clamp(x, l, r), Y = clamp(y, t, d); p.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; p.firstChild.style.rotate = Math.atan2(y - Y, x - X).toFixed(3) + 'rad'; p.firstChild.hidden = Math.hypot(x - X, y - Y) < 20;
+  },
+  async seek() {
+    const i = this.hot?.it; if (!i || this.busy) return; const x = i.x + i.w / 2 + i.pos[0], y = i.y + i.h / 2 + i.pos[1]; Sound.play('whoosh'); if (this.mode === 'cont') await this.toWorld(true, x);
+    const c = this.cam; this.travel(this.limit({ z: c.z, x, y }));
   },
   // The wooden signs hang loose: when the map is moved they swing along with it, and come to rest again. Each one is a little lighter or heavier.
   sway(ms) {
@@ -238,8 +252,8 @@ const put = b => { const v = !Mode.go && (b.x || b.y) ? `${b.x.toFixed(2)}px ${b
   diffButton() { const b = $('#diffBtn'), k = levelNow(); $('.lvic', b).innerHTML = k === 'insane' ? '🔥🔥🔥' : ICON.flame; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
   // The signs have to be out of sight before they change.
   signs(view) { const go = () => { document.body.dataset.view = view; this.langButton(); }; if (!animOn()) return go(); document.body.classList.add('flying'); clearTimeout(this.sign); this.sign = setTimeout(go, 330); },
-  async toWorld(quiet) {
-    if (this.busy) return; if (this.cont) this.hx = CONTS[this.cont].at[0]; this.mode = 'world'; this.cont = null; // the world opens where the player was
+  async toWorld(quiet, x) {
+    if (this.busy) return; if (this.cont) this.hx = x ?? CONTS[this.cont].at[0]; this.mode = 'world'; this.cont = null; // the world opens where the player was
     Device.set({ cont: null }); $('#pins').innerHTML = ''; this.asides(true); this.signs('world'); if (!quiet) { Sound.play('down'); this.arrive(); }
     this.sky = null; await this.fly(this.frame());
   },
@@ -293,7 +307,7 @@ const put = b => { const v = !Mode.go && (b.x || b.y) ? `${b.x.toFixed(2)}px ${b
     m.addEventListener('click', e => {
       if (d && d.moved || this.busy || !S || !document.body.dataset.view) return; const x = View.x(e), y = View.y(e);
       const pin = e.target.closest('.pin'), lab = e.target.closest('.clabel'), hot = e.target.closest('#hot');
-      if (hot) return this.hot && startChallenge(this.hot.it);
+      if (hot) return this.hot && startChallenge(this.hot.it); if (e.target.closest('#hotdot')) return this.seek();
       if (pin) { const p = this.pins()[pin.dataset.pin]; return p && startPin(p); }
       const ride = !lab && Paint.find(x, y, rides); if (ride) return ride.hot ? startChallenge(ride) : this.turnRound(ride);
       if (this.mode === 'world') { const w = !lab && Paint.find(x, y, sights, .1); if (w) return this.pet(w); const k = lab ? lab.dataset.cont : this.hit(x, y); if (k) return pickLanguage(k); }
@@ -302,11 +316,11 @@ const put = b => { const v = !Mode.go && (b.x || b.y) ? `${b.x.toFixed(2)}px ${b
   },
   // Shows the boat or plane that has a challenge right now, with a clock that counts down. It fades when time is up.
   challenge() {
-    if (Lesson.on) return; const c = S && S.chal, left = c ? c.end - Date.now() : 0, b = $('#hot'), calm = () => { if (this.hot) { this.hot.it.hot = false; this.hot = null; } b.hidden = true; b.classList.remove('fade'); Paint.dirty = true; };
+    if (Lesson.on) return; const c = S && S.chal, left = c ? c.end - Date.now() : 0, b = $('#hot'), calm = () => { if (this.hot) { this.hot.it.hot = false; this.hot = null; } b.hidden = $('#hotdot').hidden = true; b.classList.remove('fade'); Paint.dirty = true; };
     if (c && left <= 0) { S.chal = null; save(); if (this.hot) { b.classList.add('fade'); setTimeout(calm, animOn() ? 900 : 0); } if (tabNow === 'map') toast(ICON.gTime, t('chalGone')); return; }
     if (this.hot && !b.classList.contains('fade') && (!c || this.hot.s !== c.s)) calm(); if (!c) return;
-    if (!this.hot) { const it = Paint.items.filter(i => i.n === c.s && !i.plant).at(-1); if (it.art === 'ufo') this.leave(); it.hot = true; this.hot = { s: c.s, it }; it.pos ||= [0, 0, 0, 1, 1]; b.hidden = false; b.innerHTML = `<span class="clock">${ICON.gTime}<b></b></span>`; b.setAttribute('aria-label', t('chalOn')); Paint.dirty = true; }
-    const s = Math.ceil(left / 1000), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), n = $('.clock b', b); if (n.textContent !== x) n.textContent = x; $('.clock', b).classList.toggle('low', s < 60);
+    if (!this.hot) { const it = Paint.items.filter(i => i.n === c.s && !i.plant).at(-1); if (it.art === 'ufo') this.leave(); it.hot = true; this.hot = { s: c.s, it }; it.pos ||= [0, 0, 0, 1, 1]; b.hidden = false; b.innerHTML = `<span class="clock">${ICON.gTime}<b></b></span>`; $('#hotdot').innerHTML = `<i><svg viewBox="0 0 20 20"><path d="M3 2 18 10 3 18 6 10Z"/></svg></i><span>${artSvg(it.n)}</span><b></b>`; for (const e of [b, $('#hotdot')]) e.setAttribute('aria-label', t('chalOn')); Paint.dirty = true; }
+    const s = Math.ceil(left / 1000), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), n = $('.clock b', b); if (n.textContent !== x) n.textContent = $('#hotdot b').textContent = x; for (const e of [$('.clock', b), $('#hotdot')]) e.classList.toggle('low', s < 60);
   },
   // A boat or plane without a bonus level turns round and goes the other way.
   turnRound(it) { if (it.art === 'ufo') return this.friend(it); it.dir = -it.dir; it.poke = performance.now(); Sound.play('turn'); },

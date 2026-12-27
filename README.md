@@ -15,6 +15,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/model.js` | the 3D model of the character and its clothes, painted with WebGL and built from the drawings in `js/avatar.js` |
 | `js/stage.js` | the 3D places where conversations happen |
 | `js/things.js` | the 3D objects people hold in conversations |
+| `js/idles.js` | idle animations with things in the hands, and the props of the harder victory animations |
 | `js/faces.js` | cosmetic faces, which pass or shop they come from |
 | `js/versions.js` | the three versions of every language: what each one says differently |
 | `js/social.js` | friends, requests, messages and emojis, blocking |
@@ -29,10 +30,11 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/wonders.js` | what landmarks do when they are tapped, and their moving parts (clock hands, sails, beam) |
 | `js/paint.js` | paints the map: land as finished pictures, what stands still as another one, what moves and the clouds on canvases above them |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
-| `js/lesson.js` | generated levels, endless mode, boat and plane challenges, bonus objectives, results |
+| `js/lesson.js` | generated levels, endless mode, boat, plane, airport and hotel challenges, bonus objectives, results |
 | `js/quiz.js` | the Quiz tab: questions about learned words and sentences, no hints, results at the end |
+| `js/hang.js` | hangman, a question in levels with three stars or more |
 | `js/app.js` | sign-up, character editor, profile, passes, shop, guest mode, leaderboards, settings |
-| `lang/` | 120 words, 86 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` |
+| `lang/` | 144 words, 94 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` |
 
 When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Settings are in `CHANGES` at the top of `js/app.js`.
 

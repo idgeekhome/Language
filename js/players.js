@@ -3,7 +3,7 @@
 // The shared account. It has no email or password: admins open its save with their own account, and firestore.rules names the same id.
 const MAIN = { uid: 'main1783user', name: 'Main', tag: '1783' };
 const LOCKS = { name: 'username', char: 'edChar', shop: 'shop', passes: 'passes' };
-const COS_KINDS = [['hat', 'hat'], ['glasses', 'faceAcc'], ['look', 'face'], ['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes'], ['extra', 'pets'], ['back', 'backs'], ['neck', 'necks'], ['emote', 'emotes'], ['title', 'titles'], ['scene', 'scene']];
+const COS_KINDS = [['hat', 'hat'], ['glasses', 'faceAcc'], ['look', 'face'], ['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes'], ['extra', 'pets'], ['back', 'backs'], ['neck', 'necks'], ['emote', 'emotes'], ['idle', 'idles'], ['title', 'titles'], ['scene', 'scene']];
 /* One change to a save. The same function runs where the admin is and on the player's own devices, so what was earned in the meantime stays:
    coins and XP are added or taken away, never overwritten. */
 function applyEdit(p, o) {
@@ -12,6 +12,7 @@ function applyEdit(p, o) {
   else if (o.k === 'av') p.av = { ...p.av, ...o.av };
   else if (o.k === 'xp' || o.k === 'coins') p[o.k] = Math.max(0, Math.min(1e9, (p[o.k] || 0) + n));
   else if (o.k === 'give') { if (itemOk(o.id)) p.owned[o.id] ||= at; }
+  else if (o.k === 'take' && cut(o.id).k === 'idle') { delete p.owned[o.id]; if (p.av.idles) p.av.idles = p.av.idles.filter(k => k !== cut(o.id).s); }
   else if (o.k === 'take') { const s = slotOf(o.id); delete p.owned[o.id]; if (p.av[s] === o.id) p.av[s] = STARTER[s]?.[0] || ''; }
   else if (o.k === 'pass' && PASS[o.id]?.rewards) {
     if (o.n == null) { if (o.id !== 'learner') { delete p.passes[o.id]; if (p.pass === o.id) p.pass = 'learner'; } }
@@ -109,7 +110,7 @@ const Players = {
     }); if (y) this.run(() => this.rename(uid, p, want));
   },
   async addItem() {
-    const { p } = this.cur, kinds = ['hat', 'glasses', 'look', 'shirt', 'pants', 'shoes', 'extra', 'emote', 'title', 'scene'], label = k => t(k === 'extra' ? 'extra' : COS_KINDS.find(x => x[0] === k)[1]), skip = new Set(Object.keys(p.owned)); let kind = kinds.includes(this.kind) ? this.kind : 'hat', gold = false, turn = 0, id = '';
+    const { p } = this.cur, kinds = ['hat', 'glasses', 'look', 'shirt', 'pants', 'shoes', 'extra', 'emote', 'idle', 'title', 'scene'], label = k => t(k === 'extra' ? 'extra' : COS_KINDS.find(x => x[0] === k)[1]), skip = new Set(Object.keys(p.owned)); let kind = kinds.includes(this.kind) ? this.kind : 'hat', gold = false, turn = 0, id = '';
     const y = await ask(`<div class="adbox"><h2>${esc(t('edAdd'))}</h2><div class="try"></div><p class="iline"></p><select class="field" aria-label="${esc(t('edAdd'))}">${kinds.map(k => `<option value="${k}" ${k === kind ? 'selected' : ''}>${esc(label(k))}</option>`).join('')}${GOLD.shapes.map(([k]) => `<option value="gold:${k}">${esc(t('gold'))} · ${esc(label(k))}</option>`).join('')}</select><div class="goods"></div><button type="button" class="btn small wide" data-more>${esc(t('adMore'))}</button></div>`, [[t('cancel'), 'ghost', 0], [t('edAdd'), 'go', 1]], m => {
       $('.box', m).classList.add('big'); const ok = $$('[data-b]', m).pop(), show = () => this.as(p, () => { ok.disabled = !id; $('.try', m).innerHTML = id ? tryOn(id) : sceneBg(p.av) + model(p.av); $('.iline', m).innerHTML = id ? `<b dir="auto">${esc(itemName(id))}</b>` : ''; $$('.good', m).forEach(x => x.classList.toggle('on', x.dataset.id === id)); });
       const fill = () => { const g = $('.goods', m); g.style.minHeight = g.offsetHeight + 'px'; g.innerHTML = Admin.goods(gold, kind, turn, skip).map(x => `<button type="button" class="good r-basic" data-id="${x}" title="${esc(itemName(x))}">${itemArt(x)}</button>`).join(''); show(); };

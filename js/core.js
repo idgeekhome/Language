@@ -100,6 +100,12 @@ edPlayers edOwn edLock edChar edShut edNews edCos edAdd edPass edTake edSteps ma
 chatT msgSay msgSend msgNote msgNew msgNone adChats adNoMsg cMsg`.split(/\s+/);
 // Added with the UI mode.
 const UI_20 = 'tabUi c58 c59 c60 c61'.split(' ');
+// Added with hangman, the automatic dark mode, and the airport and the hotel.
+const UI_21 = `dkAuto dkT dkPhone dkOwn hang hangT a_chal a_chalall a_hang a_hangok a_quiz a_quizok a_endless a_night a_early
+nStar5 nStar6 nChal nChalall nHang nHangok nQuiz nQuizok nEndless nNight nEarly c62 c63 c64 c65 c66 h4`.split(/\s+/);
+// Added with the idle animations.
+const UI_22 = `idles idPick idFull idAlways idAlwaysT id_yawn id_itchHead id_itchArm id_phone id_taco id_pet id_soda id_apple id_burrito id_selfie id_chair
+id_coffee id_popcorn id_yoyo id_book id_basketball id_umbrella id_spyglass id_bubbles id_juggle id_dumbbell c67 c68 c69`.split(/\s+/);
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -124,6 +130,12 @@ function LG(code, u) {
   u = u.trim().split(/[\n|]/); const D = DATA[code], put = (keys, o) => keys.forEach(k => o[k] = u.shift()); put(UI_17, D.ui); put(TITLES_17, D.titles); put(NAMES_17, D.names);
 }
 function LK(code, u) { u = u.split('|'); UI_20.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+// This one also brings words and phrases for the airport and the hotel, also for versions with a full list of their own (alt).
+function LM(code, o) {
+  const D = DATA[code], more = (to, from) => { for (const k of ['w', 'r', 'p', 'pr']) if (to[k] && from[k]) to[k] = to[k].concat(from[k].split('|')); };
+  if (o.u) { const u = o.u.split('|'); UI_21.forEach((x, i) => D.ui[x] = u[i]); } more(D, o); for (const v in o.alt) more(D.alt[v], o.alt[v]);
+}
+function LN(code, u) { u = u.split('|'); UI_22.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
@@ -171,6 +183,7 @@ function upgrade(p) {
   if (p && !p.v17) v17(p);
   if (p && !p.v18) v18(p);
   if (p && p.v >= 4 && !p.v20) v20(p);
+  if (p && !p.v25) v25(p);
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -185,6 +198,8 @@ function v17(p) {
   if (!p.av.look && p.av.face > 6 && !p.av.glasses) p.av.glasses = 'glasses:beard:plain:53301c:ffffff';
 }
 // Harder and Insane are opened in every language separately. They stay open in the languages they were opened in.
+// Four passes got an idle animation: whoever already claimed that step gets it, too.
+function v25(p) { p.v25 = 1; for (const id in PASS_IDLES) PASS[id].rewards.forEach((r, i) => { if (r.item?.startsWith('idle') && p.passes?.[id]?.got[i]) p.owned[r.item] ||= Date.now(); }); }
 function v20(p) {
   p.v20 = 1; const had = p.un || {}, star = l => p.prog[l].s?.star || [], all = Object.keys(p.prog); let any = false;
   for (const l of all) { const u = {}; if (star(l)[3] || star(l)[4]) u.hard = 1; if (star(l)[4]) u.insane = 1; if (u.hard) { p.prog[l].un = u; any = true; } }
@@ -377,7 +392,7 @@ const publicSelf = p => {
   return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, endless: Object.values(langs).reduce((n, x) => Math.max(n, x.endless), 0), xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).filter(i => !sent.has(i)).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 800), got, count: Object.keys(p.owned).length };
 };
 // Whether something is the id of an item that exists, of kind k if that is given.
-const itemOk = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z0-9-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tbn]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]);
+const itemOk = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z0-9-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!v.startsWith('idle:') || IDLE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tbn]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]);
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
 function cleanPublic(x, uid = x && x.uid) {
   if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => itemOk(v, k) ? v : '';
@@ -413,13 +428,13 @@ const Sound = {
       tap: () => n(520, 0, .07, 'triangle', .12, 700), pop: () => n(300, 0, .12, 'sine', .2, 760), tile: () => n(640 + v * 30, 0, .06, 'triangle', .1),
       off: () => n(500, 0, .09, 'triangle', .1, 320), whoosh: () => this.noise(0, .7, 300, 1800, .16), down: () => this.noise(0, .6, 1600, 260, .14),
       pin: () => { n(900, 0, .16, 'sine', .14, 260); n(180, .14, .12, 'sine', .25, 90); },
-      right: () => { n(660, 0, .12, 'triangle', .16); n(990, .1, .22, 'triangle', .16); }, wrong: () => { n(240, 0, .16, 'square', .06, 180); n(170, .14, .24, 'square', .06, 120); },
+      chalk: () => { for (let i = 0; i < 4; i++) this.noise(.12 + i * .27, .2, 2600 + i % 2 * 900, 3800, .1, 4); }, right: () => { n(660, 0, .12, 'triangle', .16); n(990, .1, .22, 'triangle', .16); }, wrong: () => { n(240, 0, .16, 'square', .06, 180); n(170, .14, .24, 'square', .06, 120); },
       coin: () => { n(988, 0, .08, 'square', .06); n(1319, .07, .3, 'square', .06); }, claim: () => [523, 659, 784, 1047].forEach((f, i) => n(f, i * .07, .18, 'triangle', .14)),
       win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => n(f, i * .12, .26, 'triangle', .16)), star: () => n(1200, 0, .3, 'sine', .1, 1900),
       talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
       alarm: () => { n(330, 0, .2, 'square', .06, 220); n(330, .22, .3, 'square', .06, 180); }, tick: () => n(1000, 0, .04, 'square', .04),
       turn: () => { this.noise(0, .32, 500, 1500, .1); n(420, 0, .16, 'triangle', .1, 640); }, ufo: () => { for (let i = 0; i < 5; i++) n(500 + i * 90, i * .11, .16, 'sine', .11, 900 + i * 90); n(1500, .6, .5, 'sine', .07, 700); },
-      stumble: () => { n(300, 0, .16, 'triangle', .14, 150); this.noise(.12, .12, 500, 200, .12, .8); this.noise(.34, .1, 420, 180, .09, .8); }, crunch: () => { for (let i = 0; i < 5; i++) this.noise(i * .035, .05, 1500 + rnd(1800), 700, .11, 1.1); }, itch: () => { for (let i = 0; i < 3; i++) this.noise(i * .1, .06, 2600, 1500, .035, 1.2); }, chew: () => this.noise(0, .09, 700, 420, .04, .9), yum: () => { n(330, 0, .18, 'sine', .07, 440); n(440, .16, .3, 'sine', .07, 360); }, sputter: () => { for (const at of [0, .11, .19, .33]) this.noise(at, .06, 220, 120, .2, .7); }, rocket: () => { this.noise(0, 1.7, 260, 1500, .17, .5); n(90, 0, 1.4, 'triangle', .1, 330); }, pocket: () => this.noise(0, .22, 900, 2200, .05, .7), key: () => { n(1500 + rnd(500), 0, .025, 'square', .022); this.noise(0, .03, 2600, 1800, .05, 2); }, dizzy: () => { for (let i = 0; i < 9; i++) n(520 + i % 2 * 130 - i * 14, i * .17, .2, 'sine', .08, 640 - i % 2 * 160 - i * 14); }, pat: () => { for (let i = 0; i < 4; i++) this.noise(.45 + i * .3, .07, 300, 160, .13, .8); },
+      stumble: () => { n(300, 0, .16, 'triangle', .14, 150); this.noise(.12, .12, 500, 200, .12, .8); this.noise(.34, .1, 420, 180, .09, .8); }, crunch: () => { for (let i = 0; i < 5; i++) this.noise(i * .035, .05, 1500 + rnd(1800), 700, .11, 1.1); }, itch: () => { for (let i = 0; i < 3; i++) this.noise(i * .1, .06, 2600, 1500, .035, 1.2); }, chew: () => this.noise(0, .09, 700, 420, .04, .9), fizz: () => { this.noise(0, .04, 3200, 1800, .16, 1); this.noise(.05, .5, 5200, 7000, .035, .7); }, gulp: () => n(210, 0, .13, 'sine', .11, 130), burp: () => { n(96, 0, .3, 'sawtooth', .05, 72); n(140, .02, .26, 'square', .02, 90); }, snap: () => { this.noise(0, .03, 4200, 2600, .13, 1); this.noise(.07, .05, 3000, 1500, .1, 1); }, clack: () => { this.noise(0, .03, 2400, 1200, .13, 1.4); this.noise(.09, .04, 1700, 800, .1, 1.4); }, bounce: () => { n(150, 0, .13, 'sine', .22, 74); this.noise(0, .04, 500, 200, .1, .8); }, bubble: () => { n(520, 0, .09, 'sine', .05, 900); n(640, .12, .08, 'sine', .04, 1050); }, yum: () => { n(330, 0, .18, 'sine', .07, 440); n(440, .16, .3, 'sine', .07, 360); }, sputter: () => { for (const at of [0, .11, .19, .33]) this.noise(at, .06, 220, 120, .2, .7); }, rocket: () => { this.noise(0, 1.7, 260, 1500, .17, .5); n(90, 0, 1.4, 'triangle', .1, 330); }, pocket: () => this.noise(0, .22, 900, 2200, .05, .7), key: () => { n(1500 + rnd(500), 0, .025, 'square', .022); this.noise(0, .03, 2600, 1800, .05, 2); }, dizzy: () => { for (let i = 0; i < 9; i++) n(520 + i % 2 * 130 - i * 14, i * .17, .2, 'sine', .08, 640 - i % 2 * 160 - i * 14); }, pat: () => { for (let i = 0; i < 4; i++) this.noise(.45 + i * .3, .07, 300, 160, .13, .8); },
       erupt: () => { this.noise(0, 1.7, 90, 260, .5, .6); this.noise(.25, 1.1, 500, 1300, .16, .7); }, bell: () => [0, .75, 1.5].forEach(d => { n(311, d, 1.1, 'sine', .16); n(622, d, .8, 'sine', .06); n(933, d, .5, 'sine', .03); }), snow: () => this.noise(0, 1.5, 700, 180, .2, .6), fair: () => [784, 988, 1175, 1568, 1319].forEach((f, i) => n(f, i * .11, .34, 'sine', .09)),
       boom: () => [0, .45, .9].forEach(d => { n(260, d, .3, 'sine', .07, 1300); this.noise(d + .3, .5, 1500, 300, .16, .6); }), gust: () => this.noise(0, 1.4, 300, 900, .15, 1.4), stone: () => { this.noise(0, .5, 160, 90, .4, .7); this.noise(.2, .8, 380, 140, .2, .8); }, spray: () => this.noise(0, 1.5, 1500, 700, .17, .7),
       sent: () => n(620, 0, .16, 'sine', .08, 1240),
