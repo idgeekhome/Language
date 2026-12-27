@@ -10,21 +10,20 @@ const TOP_WORD = [0, 48, 72, 96, 96, 120, 120]; // how many of the words each st
 const HARD = [...Array(12).fill(1), ...Array(10).fill(2), ...Array(11).fill(3), ...Array(11).fill(4), ...Array(8).fill(5), ...PHRASE_LEVELS];
 const phrasesFor = (st, lo = 1) => HARD.map((h, i) => i).filter(i => HARD[i] <= st && HARD[i] >= lo);
 const SECS = { new: 9, pic: 6, choose: 7, back: 7, match: 15, listen: 8, spell: 13, build: 15, blank: 10, talk: 11 };
-// Easy levels stay with words and short sentences, and one-star levels have no spelling. Their replies are short, with two to pick from.
+// Easy levels stay with words and short sentences. Spelling and conversations start at three stars.
 const MIX = {
-  1: ['pic', 'choose', 'match', 'back', 'listen', 'talk'],
-  2: ['pic', 'choose', 'build', 'match', 'listen', 'talk', 'spell', 'back', 'choose'],
+  1: ['pic', 'choose', 'match', 'back', 'listen'],
+  2: ['pic', 'choose', 'build', 'match', 'listen', 'back', 'choose'],
   3: ['talk', 'build', 'listen', 'blank', 'spell', 'match', 'back', 'build', 'choose'],
   4: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'back', 'match', 'blank'],
   5: ['talk', 'build', 'blank', 'spell', 'listen', 'build', 'blank', 'spell', 'match'],
   6: ['talk', 'build', 'spell', 'blank', 'build', 'listen', 'blank', 'spell', 'talk', 'match', 'blank'],
 };
 // What changes with the stars: lines in a conversation, replies to pick from, wrong options, extra words in a sentence, extra letters, and time.
-const LEVEL = [0, { lines: 1, replies: 2, many: 3, extra: 1, letters: 0 }, { lines: 1, replies: 2, many: 3, extra: 1, letters: 0 }, { lines: 2, replies: 3, many: 3, extra: 3, letters: 1, time: 1.1 }, { lines: 4, replies: 4, many: 4, extra: 5, letters: 2, time: .85 }, { lines: 4, replies: 5, many: 5, extra: 6, letters: 3, time: .8 }, { lines: 4, replies: 6, many: 5, extra: 7, letters: 4, time: .7 }];
+const LEVEL = [0, { many: 3, extra: 1 }, { many: 3, extra: 1 }, { lines: 2, replies: 3, many: 3, extra: 3, letters: 1, time: 1.1 }, { lines: 4, replies: 4, many: 4, extra: 5, letters: 2, time: .85 }, { lines: 4, replies: 5, many: 5, extra: 6, letters: 3, time: .8 }, { lines: 4, replies: 6, many: 5, extra: 7, letters: 4, time: .7 }];
 // Pictures that could mean more than one word. These words are not spelled from a picture.
 const VAGUE = new Set([12 + 12 + 5, 24, 25, 26, 27, 77, 78, 79, 80, 81, 82, 83, 86, 89, 90, 91, 108, 118]);
 // Lines of a conversation that are short and easy enough for a level with this many stars.
-const easyLines = st => CHATS.filter(c => !c.hard).flatMap(c => c.say.filter(x => HARD[x[0]] <= st && HARD[x[1]] <= st).map(x => ({ x, at: x[4] || c.at })));
 const graphemes = s => { try { return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(x => x.segment); } catch { return Array.from(s); } };
 const bare = s => s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}]/gu, '').replace(/\s+/g, ' ').trim();
 const showP = (code, i) => { const s = (code === Lesson.lang && Lesson.T || DATA[code]).p[i]; return LANGS[code].join === '' ? s.replace(/ /g, '') : s; };
@@ -51,12 +50,12 @@ const CREW = {
 };
 const Lesson = {
   on: false,
-  async start({ lang, stars, cont, chal = '', endless = false }) {
+  async start({ lang, stars, cont, chal = '', endless = false, quiz = 0 }) {
     await Promise.all([loadLang(lang), loadLang(S.lang)]);
-    Object.assign(this, { lang, stars: endless ? 1 : stars, cont, chal, endless, diff: DIFF[chal || endless ? 'easy' : S.set.level], score: 0, pay: 0, on: true, i: 0, right: 0, wrong: 0, combo: 0, best: 0, hinted: false, met: [], waiting: false, learned: new Set() });
-    this.T = regional(lang, cont); this.own = lang === S.lang; this.N = this.own ? this.T : DATA[S.lang]; // own: practising the language they already speak, so pictures and sound stand in for translations
+    Object.assign(this, { lang, stars: endless ? 1 : stars, cont, chal, endless, quiz, diff: DIFF[chal || endless || quiz ? 'easy' : S.set.level], score: 0, pay: 0, on: true, i: 0, right: 0, wrong: 0, combo: 0, best: 0, hinted: false, hints: quiz ? 0 : DIFF[chal || endless ? 'easy' : S.set.level].hints, met: [], waiting: false, learned: new Set() });
+    this.ver = verOf(lang, cont); this.T = versionText(lang, this.ver?.id); this.own = lang === S.lang; this.N = this.own ? this.T : DATA[S.lang]; // own: practising the language they already speak, so pictures and sound stand in for translations
     this.prog = progOf(lang); // prog.x holds words that were missed lately
-    this.segs = endless ? [this.endlessSeg()] : this.plan(); this.total = this.segs.filter(s => s.k !== 'new').length; this.goals = endless ? [] : this.makeGoals();
+    this.segs = quiz ? this.planQuiz() : endless ? [this.endlessSeg()] : this.plan(); this.total = this.segs.filter(s => s.k !== 'new').length; this.limit = 0; this.goals = endless || quiz ? [] : this.makeGoals();
     this.who = chal ? CREW[chal]() : stranger(); this.used = 0; this.last = performance.now(); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 250);
     const el = $('#lesson'); el.hidden = false; el.dataset.env = chal; el.innerHTML = `${chal ? ENV[chal] : ''}<header class="lhead ${endless ? 'endless' : ''}"><button class="signbtn round" id="lquit" aria-label="${esc(t('quit'))}">${woodSign(66, 52)}${ICON.back}</button><div class="bar" role="progressbar"><i></i></div>${endless ? `<div class="endhud"><span class="ehs"></span><span class="ehn"></span><span class="ehc">${ICON.coin}<b></b></span></div>` : ''}<div class="goals" aria-label="${esc(t('bonus'))}">${this.goals.map(g => `<span class="goal" data-g="${g.k}" title="${esc(g.text)}">${ICON[g.k]}<em>${esc(g.text)}</em></span>`).join('')}</div></header><main id="lbody"></main><footer id="lfoot"></footer>`;
     applyDir(); this.goalsDraw(); this.show();
@@ -71,7 +70,7 @@ const Lesson = {
     s.time = Math.max(4, SECS[s.k] * 1.7 * .965 ** n); this.left = s.time; return s;
   },
   // One line of a conversation on its own.
-  line(st) { const e = st < 3 ? easyLines(st) : CHATS.filter(c => st > 3 || !c.hard).flatMap(c => c.say.map(x => ({ x, at: x[4] || c.at }))); return { k: 'talk', ...pick(e), chat: {} }; },
+  line(st) { const e = CHATS.filter(c => st > 3 || !c.hard).flatMap(c => c.say.map(x => ({ x, at: x[4] || c.at }))); return { k: 'talk', ...pick(e), chat: {} }; },
   spells(w) { return PICS[w] !== '-' && !VAGUE.has(w) && graphemes(this.T.w[w]).length <= 11; },
   // A challenge is short, but uses rare words and the longest sentences, with less time.
   planChallenge() {
@@ -96,7 +95,7 @@ const Lesson = {
     const want = [0, 6, 9, 14, 18, 22, 26][st], nNew = Math.min(fresh.length, Math.ceil(want * (known.length > want ? .4 : .75)));
     this.words = fresh.slice(0, nNew).concat(known.slice(0, want - nNew)); if (this.words.length < 5) this.words = pool.slice(0, 6);
     this.phrases = shuffle(phrasesFor(st, st > 2 ? Math.min(st - 1, 4) : 1)).slice(0, 4 + st * 3);
-    const chats = shuffle(CHATS.filter(c => !!c.hard === (st > 3))).concat(st > 3 ? shuffle(CHATS.filter(c => !c.hard)) : []), lines = LEVEL[st].lines, singles = st < 3 ? shuffle(easyLines(st)) : [];
+    const chats = shuffle(CHATS.filter(c => !!c.hard === (st > 3))).concat(st > 3 ? shuffle(CHATS.filter(c => !c.hard)) : []), lines = LEVEL[st].lines;
     let bag = [], out = [], prev = ''; const canHear = Voice.can(this.lang);
     let size = 0; while (size < n) {
       if (!bag.length) bag = shuffle(MIX[st]).filter(k => canHear || k !== 'listen' && !(this.own && k === 'blank')).map(k => this.own && (k === 'choose' || k === 'back') ? 'pic' : k);
@@ -105,7 +104,6 @@ const Lesson = {
     }
     let w = 0, p = 0, q = 0; const W = () => this.words[w++ % this.words.length], P = () => this.phrases[p++ % this.phrases.length];
     const segs = out.flatMap(k => {
-      if (k === 'talk' && st < 3) return { k, ...singles[q++ % singles.length], chat: {} };
       if (k === 'talk') { const c = chats[q++ % chats.length], from = rnd(Math.max(0, c.say.length - lines) + 1), chat = {}; return c.say.slice(from, from + lines).map(x => ({ k, x, at: x[4] || c.at, chat })); }
       if (k === 'match') { const s = new Set(); while (s.size < Math.min(4 + (st > 2), this.words.length)) s.add(W()); return { k, ws: [...s] }; }
       if (k === 'build' || k === 'blank') { let x = P(), g = 0; while (this.tokens(x).length < (k === 'build' ? 2 : 3) && g++ < 50) x = P(); return { k: this.tokens(x).length < 2 ? this.own ? 'pic' : 'choose' : k, ...(this.tokens(x).length < 2 ? { w: W() } : { p: x }) }; }
@@ -127,7 +125,7 @@ const Lesson = {
   makeGoals() {
     const n = this.total, st = this.stars, combo = Math.min([0, 4, 7, 11, 16, 20, 25][st], n - 1), g = [{ k: 'gPerfect', text: t('oPerfect') }, { k: 'gCombo', n: combo, text: t('oCombo', { n: combo }) }];
     this.limit = st > 2 ? Math.round(this.segs.reduce((s, x) => s + SECS[x.k], 0) * (this.chal ? .8 : LEVEL[st].time) / 5) * 5 : 0;
-    if (this.limit) g.unshift({ k: 'gTime', text: t('oTime', { n: this.limit }) }); g.push({ k: 'gHint', text: t('oHint') }); return g;
+    if (this.limit) g.unshift({ k: 'gTime', text: t('oTime', { n: this.limit }) }); if (!this.diff.all) g.push({ k: 'gHint', text: t('oHint') }); return g; // Harder and Insane count their hints instead
   },
   goalState(k) { return k === 'gPerfect' ? (this.wrong ? -1 : 0) : k === 'gHint' ? (this.hinted ? -1 : 0) : k === 'gCombo' ? (this.best >= this.goals.find(g => g.k === k).n ? 1 : 0) : this.used > this.limit ? -1 : 0; },
   goalsDraw() { for (const g of this.goals) { const e = $(`[data-g=${g.k}]`), s = this.goalState(g.k); if (!e) return; e.classList.toggle('lost', s < 0); e.classList.toggle('won', s > 0); if (g.k === 'gTime') { const l = Math.max(0, Math.ceil(this.limit - this.used)); $('em', e).textContent = Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'); e.classList.toggle('low', l < 15 && l > 0); } else if (g.k === 'gCombo' && s < 1) $('em', e).textContent = `${this.combo}/${g.n}`; } },
@@ -137,21 +135,21 @@ const Lesson = {
   // --- drawing one segment ---
   say(text) { return Voice.say(text, this.lang, 0, this.T.voice); },
   sayBtn: () => `<button class="say" data-say aria-label="${esc(t('listen'))}">${ICON.sound}</button>`,
-  bubble(html, who = 'you', o = {}) { return `<div class="scene one ${who}">${avatar(who === 'you' ? S.av : this.who, { cls: 'idle' })}<div class="bub">${o.say ? this.sayBtn() : ''}<div>${html}</div></div></div>`; },
+  bubble(html, who = 'you', o = {}) { return `<div class="scene one ${who}">${avatar(who === 'you' ? S.av : this.who, { cls: 'idle', rig: Model.start() })}<div class="bub">${o.say ? this.sayBtn() : ''}<div>${html}</div></div></div>`; },
   opts(list, code, right, cls = '') { return `<div class="opts ${cls}">${list.map((o, i) => `<button class="opt" data-v="${o.v}">${o.pic ? `<span class="pic">${o.pic}</span>` : ''}${tx(o.s, code)}${o.r ? `<small>${esc(o.r)}</small>` : ''}${o.n ? `<small class="means" lang="${S.lang}" dir="auto">${esc(o.n)}</small>` : ''}</button>`).join('')}</div>`; },
   // The sentence to put together is heard, and the hint shows its meaning. Without a voice the meaning has to be there from the start.
   sentence(text, nat) {
-    const hear = Voice.can(this.lang); if (hear) this.auto = this.speak; if (!hear && !this.own) return this.bubble(tx(text, nat, 'big'), 'them');
+    const hear = Voice.can(this.lang) && (!this.quiz || this.own); if (hear) this.auto = this.speak; if (!hear && !this.own) return this.bubble(tx(text, nat, 'big'), 'them');
     return this.bubble(`<span class="pic">💬</span>${this.own ? '' : `<span class="means">${tx(text, nat, 'big')}</span>`}`, 'them', { say: hear });
   },
   others(key, i, n, arr, pool) { const out = [i], seen = new Set([bare(arr[i])]), alt = key === 'w' ? this.N.w : null; for (const x of shuffle(pool)) { if (out.length > n) break; if (x === i || seen.has(bare(arr[x])) || alt && bare(alt[x]) === bare(alt[i]) || bare(this.T[key][x]) === bare(this.T[key][i])) continue; seen.add(bare(arr[x])); out.push(x); } return shuffle(out); },
   // Wrong options next to the right one: more of them in a challenge.
   get many() { return this.chal ? 5 : LEVEL[this.stars].many; },
-  near(i) { const g = Math.floor(i / 12) * 12; return [...Array(12).keys()].map(x => x + g).concat(this.words, [...Array(TOP_WORD[this.stars]).keys()]); },
+  near(i) { if (this.quiz && this.known.length > 7) return this.known; const g = Math.floor(i / 12) * 12; return [...Array(12).keys()].map(x => x + g).concat(this.words, [...Array(TOP_WORD[this.stars]).keys()]); },
   show() {
-    const s = this.seg = this.segs[this.i]; if (!s) return this.finish();
+    const s = this.seg = this.segs[this.i]; if (!s) return this.quiz ? this.quizDone() : this.finish();
     const { T, N, lang: L, stars } = this, nat = S.lang, B = $('#lbody'), rom = (k, i) => T[k === 'w' ? 'r' : 'pr'] ? T[k === 'w' ? 'r' : 'pr'][i] : '';
-    this.picked = null; this.waiting = false; this.speak = null; this.answer = null; let title = '', h = '';
+    this.picked = null; this.waiting = false; this.speak = null; this.answer = null; let title = '', h = '', stage = null;
     const isP = s.p != null, key = isP ? 'p' : 'w', idx = isP ? s.p : s.w, tw = isP ? showP(L, idx) : T.w[idx], nw = isP ? showP(nat, idx) : N.w[idx];
     if (s.k === 'new') { title = t('newWords'); h = `<div class="cards">${s.ws.map((w, i) => `<button class="card" data-word="${w}" style="--i:${i}"><span class="pic">${PICS[w] === '-' ? '💬' : picHtml(w)}</span>${tx(T.w[w], L, 'big')}${rom('w', w) ? `<small>${esc(rom('w', w))}</small>` : ''}${this.own ? '' : tx(N.w[w], nat, 'mean')}</button>`).join('')}</div>`; }
     if (s.k === 'pic') { /* the choices are words only: a picture would give the answer away */ title = t('pickPic', { x: this.own ? PICS[idx] : nw }); const o = this.others('w', idx, this.many, T.w, this.near(idx).filter(x => PICS[x] !== '-')); this.answer = String(idx); this.speak = tw; h = this.opts(o.map(x => ({ v: x, s: T.w[x], r: this.own ? '' : rom('w', x) })), L, idx, 'pics'); }
@@ -183,28 +181,33 @@ const Lesson = {
     if (s.k === 'talk') {
       title = t('reply'); const chat = s.chat; if (!chat.who) { if (Math.random() < .005) { chat.guest = pick(Object.keys(GUESTS)); chat.who = GUESTS[chat.guest]; this.met.push(chat.guest); } else chat.who = stranger(); chat.fresh = true; }
       const guest = chat.guest, meet = chat.fresh; chat.fresh = false; this.who = chat.who;
-      const [a, b, mine, theirs, , other] = s.x, fits = ALSO[a] || [], o = [b, ...shuffle(REPLIES.filter(x => x !== b && x !== a && !fits.includes(x) && (stars > 2 || HARD[x] <= stars))).slice(0, LEVEL[stars].replies - 1)], ear = stars > 4 && Voice.can(L); // the hardest levels only let you hear the question
+      const [a, b, mine, theirs, , other] = s.x, fits = ALSO[a] || [], o = [b, ...shuffle(REPLIES.filter(x => x !== b && x !== a && !fits.includes(x))).slice(0, LEVEL[stars].replies - 1)], ear = stars > 4 && Voice.can(L); // the hardest levels only let you hear the question
       this.answer = String(b); this.speak = showP(L, b); this.auto = showP(L, a); const m = i => rom('p', i);
-      h = `<div class="scene two ${guest ? 'guest' : ''} ${meet ? '' : 'stay'}"><svg class="place" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PLACES[s.at]}</svg><div class="side you">${avatar(S.av, { cls: 'idle', right: PROPS[mine], left: PROPS[other] })}<div class="bub mine" hidden></div></div><div class="side them">${avatar(this.who, { cls: 'idle', left: PROPS[theirs] })}${guest ? `<b class="gname">${guest}</b>` : ''}<div class="bub">${Voice.can(L) ? this.sayBtn() : ''}<div>${ear ? '<span class="pic ear">💬</span><span class="means">' : ''}${tx(showP(L, a), L, 'big')}${m(a) ? `<small>${esc(m(a))}</small>` : ''}${ear ? '</span>' : ''}${this.own ? '' : `<small class="means">${tx(showP(nat, a), nat)}</small>`}</div></div></div></div>` + this.opts(shuffle(o).map(x => ({ v: x, s: showP(L, x), r: m(x), n: this.own ? '' : showP(nat, x) })), L, b);
+      const solid = Model.start(), hold = (L, R) => solid ? { rig: 1, hold: { L, R } } : { left: PROPS[L], right: PROPS[R] }; stage = [s.at, meet]; // in 3D, or as drawings where that is not possible
+      h = `<div class="scene two ${guest ? 'guest' : ''} ${meet ? '' : 'stay'} ${solid ? 'deep' : ''}">${solid ? '' : `<svg class="place" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PLACES[s.at]}</svg>`}<div class="side you">${avatar(S.av, { cls: 'idle', ...hold(other, mine) })}<div class="bub mine" hidden></div></div><div class="side them">${avatar(this.who, { cls: 'idle', ...hold(theirs) })}${guest ? `<b class="gname">${guest}</b>` : ''}<div class="bub">${Voice.can(L) ? this.sayBtn() : ''}<div>${ear ? '<span class="pic ear">💬</span><span class="means">' : ''}${tx(showP(L, a), L, 'big')}${m(a) ? `<small>${esc(m(a))}</small>` : ''}${ear ? '</span>' : ''}${this.own ? '' : `<small class="means">${tx(showP(nat, a), nat)}</small>`}</div></div></div></div>` + this.opts(shuffle(o).map(x => ({ v: x, s: showP(L, x), r: m(x), n: this.own ? '' : showP(nat, x) })), L, b);
       if (guest && meet) { S.st.meet[guest] = 1; setTimeout(() => { Sound.play('win'); confetti(); checkAch(); save(); }, 500); }
     }
     const done = this.segs.slice(0, this.i).length; if (this.endless) this.hud(); else $('.bar i', $('#lesson')).style.width = 100 * done / this.segs.length + '%';
-    B.innerHTML = `<section class="seg s-${s.k}"><h2 data-ui>${esc(title)}</h2>${h}</section>`; B.scrollTop = 0; this.foot(); applyDir();
+    B.innerHTML = `<section class="seg s-${s.k} ${this.quiz ? 'hinted' : ''}"><h2 data-ui>${esc(title)}</h2>${h}</section>`; if (stage) Stage.open($('.scene.two', B), ...stage); B.scrollTop = 0; this.foot(); applyDir();
     if (this.auto) { const a = this.auto; this.auto = null; setTimeout(() => this.seg === s && this.talk(s.k === 'talk' ? '.them' : '.scene', a), 420); }
   },
   tray(tiles, code, cls, n = 0) { const d = LANGS[code].rtl ? 'rtl' : 'ltr'; return `<div class="slots ${cls}" dir="${d}" lang="${code}">${'<u class="blank"></u>'.repeat(n)}</div><div class="tiles ${cls}" dir="${d}" lang="${code}">${shuffle(tiles).map((x, i) => `<button class="tile" data-i="${i}" data-x="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; },
-  foot() { const s = this.seg, needs = s.k !== 'new' && s.k !== 'match'; $('#lfoot').className = ''; $('#lfoot').innerHTML = `<div class="inner">${needs && !this.endless ? `<button class="btn ghost" id="lhint">${ICON.gHint}<span>${esc(t('hint'))}</span></button>` : '<span></span>'}<button class="btn go" id="lcheck" ${needs || s.k === 'match' ? 'disabled' : ''}>${esc(needs ? t('check') : t('cont'))}</button></div>${this.count()}`; },
+  foot() { const s = this.seg, needs = s.k !== 'new' && s.k !== 'match'; $('#lfoot').className = ''; $('#lfoot').innerHTML = `<div class="inner">${s.k !== 'new' && !this.endless && !this.quiz ? `<button class="btn ghost" id="lhint" ${this.hints > 0 ? '' : 'disabled'}>${ICON.gHint}<span>${esc(t('hint'))}</span>${this.hints < 99 ? `<b class="hleft">${this.hints}</b>` : ''}</button>` : '<span></span>'}${this.endless && s.k !== 'new' ? '' : `<button class="btn go" id="lcheck" ${needs || s.k === 'match' ? 'disabled' : ''}>${esc(needs && !this.quiz ? t('check') : t('cont'))}</button>`}</div>${this.count()}`; },
   // How far along the level is. A question that was missed comes back at the end, so the total can grow.
   count(extra = 0) { if (this.endless) return ''; const q = this.segs.filter(x => x.k !== 'new').length, n = this.segs.slice(0, this.i).filter(x => x.k !== 'new').length + extra; return `<p class="qcount" data-ui>${esc(t('qDone', { n: Math.min(n, q), m: q }))}</p>`; },
   hud() { $('.ehs').textContent = '★'.repeat(this.stars); $('.ehn').textContent = this.score; $('.ehc b').textContent = Math.floor(this.pay); },
   timeUp() { this.left = 0; if (this.waiting) return; $$('.opt').forEach(o => { if (o.dataset.v === this.answer) o.classList.add('yes'); }); const s = this.seg; this.result(false, s.k === 'match' ? null : s.k === 'talk' ? showP(this.lang, s.x[1]) : s.k === 'choose' ? this.N.w[s.w] : this.speak, t('timeUp')); },
   // Moves the speaker's mouth while the voice (or the little talking sounds) plays.
   talk(sel, text) {
-    const av = $(`${sel} .av`, $('#lbody')), n = clamp(Math.round(text.length / 2.5), 3, 16); if (av) { av.classList.add('talking'); setTimeout(() => av.classList.remove('talking'), n * 110); }
+    const page = $('#lbody'); if (!page) return; const av = $(`${sel} .av`, page), n = clamp(Math.round(text.length / 2.5), 3, 16); if (av) { av.classList.add('talking'); setTimeout(() => av.classList.remove('talking'), n * 110); }
     if (!this.say(text)) for (let i = 0; i < n; i++) setTimeout(() => Sound.play('talk', i % 4), i * 105);
   },
+  react(a, ok) { if (a) a.classList.contains('rig') ? Rig.react(a, ok) : a.classList.add(ok ? 'cheer' : 'shake'); },
   value() { const s = this.seg; if (s.k === 'spell') return $$('.slots .tile').map(e => e.dataset.x).join(''); if (s.k === 'build') return $$('.slots .tile').map(e => e.dataset.x).join('\u0001'); return this.picked; },
-  ready() { const v = this.value(); $('#lcheck').disabled = !v || !v.trim(); },
+  ready() { if (this.endless) return this.soon(); const v = this.value(); $('#lcheck').disabled = !v || !v.trim(); },
+  // The endless mode has no check button: an answer counts as soon as it is picked, or when its last tile is in place.
+  whole() { return $('.slots') ? $$('.slots .tile').length === this.want.length : this.picked != null; },
+  soon() { const s = this.seg; clearTimeout(this.due); if (this.whole()) this.due = setTimeout(() => { if (this.on && this.seg === s && !this.waiting && this.whole()) this.check(); }, 220); },
   click(e) {
     const b = e.target.closest('button'); if (!b || !this.on) return; const s = this.seg;
     if (b.id === 'lquit') return this.quit(); if (b.id === 'lcheck') return this.waiting || s.k === 'new' ? this.next() : this.check();
@@ -216,23 +219,58 @@ const Lesson = {
     if (b.classList.contains('tile')) { const slots = $('.slots'), tray = $('.tiles'); if (b.parentNode === slots) { b.classList.remove('in'); const g = $(`.ghost[data-g="${b.dataset.i}"]`); g ? g.replaceWith(b) : tray.append(b); Sound.play('off'); } else { const g = document.createElement('span'); g.className = 'ghost'; g.dataset.g = b.dataset.i; g.textContent = b.dataset.x; b.replaceWith(g); slots.insertBefore(b, $('.blank', slots)); b.classList.add('in'); Sound.play('tile', $$('.tile', slots).length); } const k = $$('.tile', slots).length; $$('.blank', slots).forEach((x, i) => x.hidden = i < k); this.ready(); }
   },
   pair(b) {
-    if (b.classList.contains('gone')) return; const a = $('.match .on'); if (a === b) return b.classList.remove('on');
+    if (b.matches('.gone,.shine')) return; const a = $('.match .on'); if (a === b) return b.classList.remove('on');
     if (!a || a.dataset.side === b.dataset.side) { a?.classList.remove('on'); b.classList.add('on'); if (b.dataset.side === 't') this.say(this.T.w[b.dataset.w]); return Sound.play('tile'); }
     a.classList.remove('on');
     if (a.dataset.w === b.dataset.w) { [a, b].forEach(x => x.classList.add('gone')); Sound.play('pop'); if (!--this.pairsLeft) this.result(this.slips < 2, null); }
     else { this.slips++; if (this.endless) { this.missed(+a.dataset.w); return this.result(false, null); } this.missed(+a.dataset.w); this.missed(+b.dataset.w); Sound.play('wrong'); [a, b].forEach(x => { x.classList.add('no'); setTimeout(() => x.classList.remove('no'), 450); }); }
   },
+  // What a sentence is made of: the words in it that the app can translate, such as "gato = cat".
+  gloss(i) {
+    if (this.own) return ''; const seen = new Set();
+    return this.tokens(i).map(x => { const w = this.T.w.findIndex(y => bare(y) === bare(x)); if (w < 0 || seen.has(w) || bare(this.N.w[w]) === bare(x)) return ''; seen.add(w); return `<span class="gl">${PICS[w] === '-' ? '' : `<i>${picHtml(w)}</i>`}${tx(this.T.w[w], this.lang)} = ${tx(this.N.w[w], S.lang)}</span>`; }).join('');
+  },
+  // A word explained: its picture, what kind of thing it is, and what it means unless that would be the answer.
+  about(w, tell) { return `${PICS[w] === '-' ? '' : `<span class="pic">${picHtml(w)}</span>`}${tell && !this.own ? tx(this.N.w[w], S.lang, 'big') : ''}<small dir="auto">${esc(describe(w))}</small>`; },
+  // Every hint explains the question and takes a real step towards the answer. The first one leaves two answers, or places the first part; the next one goes further.
+  // A question whose answer was shown comes back at the end of the level.
   hint() {
-    this.hinted = true; Sound.play('star'); this.goalsDraw(); const s = this.seg, btn = $('#lhint'); btn.disabled = true;
-    $('.seg').classList.add('hinted'); if ($('.seg .means')) return; // the meaning is the hint
-    if (s.k === 'spell' || s.k === 'build') { $$('.slots .tile').forEach(x => x.click()); for (const w of this.want.slice(0, Math.max(1, Math.floor(this.want.length / 2)))) $$('.tiles .tile').find(x => x.dataset.x === w)?.click(); return; }
-    const bad = $$('.opt').filter(o => o.dataset.v !== this.answer); shuffle(bad).slice(0, Math.max(1, bad.length - 1)).forEach(o => { o.disabled = true; if (o.classList.contains('on')) { o.classList.remove('on'); this.picked = null; this.ready(); } });
+    const s = this.seg, btn = $('#lhint'); if (this.waiting || !(this.hints > 0)) return;
+    this.hinted = true; this.hints--; Sound.play('star'); this.goalsDraw(); s.helped = (s.helped || 0) + 1; const first = s.helped === 1, tiles = s.k === 'spell' || s.k === 'build';
+    $('.seg').classList.add('hinted'); let done = false, say = '', note = '';
+    if (first) {
+      if (s.k === 'choose') note = s.p != null ? this.gloss(s.p) : this.about(s.w, false);
+      if (s.k === 'listen') note = s.p != null ? (this.own ? '' : tx(showP(S.lang, s.p), S.lang, 'big')) : this.about(s.w, true);
+      if (s.k === 'pic' || s.k === 'back') { note = s.p != null ? this.gloss(s.p) : `<small dir="auto">${esc(describe(s.w))}</small>`; say = this.speak; }
+      if (s.k === 'build' || s.k === 'blank') { note = this.gloss(s.p); say = this.speak; }
+      if (s.k === 'spell') say = this.speak;
+      if (s.k === 'talk') note = this.gloss(s.x[0]);
+      if (note) { const e = document.createElement('div'); e.className = 'hintbox'; e.innerHTML = ICON.gHint + `<div>${note}</div>`; $('.seg h2').after(e); }
+    }
+    if (say) this.say(say);
+    if (s.k === 'match') {
+      // Joins one pair, starting with a word that was missed lately.
+      const open = $$('.match [data-side=t]:not(.gone,.shine)'), b = open.sort((a, c) => (this.prog.x[c.dataset.w] || 0) - (this.prog.x[a.dataset.w] || 0))[0]; if (!b) return; const a = $(`.match [data-side=n][data-w="${b.dataset.w}"]`);
+      $('.match .on')?.classList.remove('on'); this.say(this.T.w[b.dataset.w]); [a, b].forEach(x => x.classList.add('shine')); setTimeout(() => { if (this.seg !== s) return; [a, b].forEach(x => { x.classList.remove('shine'); x.classList.add('gone'); }); Sound.play('pop'); if (!--this.pairsLeft) this.result(this.slips < 2, null); }, animOn() ? 700 : 0);
+      done = this.pairsLeft <= 1;
+    } else if (tiles) {
+      // Everything that is in the right place stays, the rest goes back, and the next part is put in.
+      const put = $$('.slots .tile').map(x => x.dataset.x); let ok = 0; while (ok < put.length && put[ok] === this.want[ok]) ok++; $$('.slots .tile').slice(ok).reverse().forEach(x => x.click());
+      const n = this.want.length, to = Math.min(n, ok + Math.max(1, Math.round(n / (first ? 2.5 : 3)))); for (const w of this.want.slice(ok, to)) $$('.tiles .tile').find(x => x.dataset.x === w)?.click();
+      const need = this.want.slice(to); for (const x of $$('.tiles .tile')) { const k = need.indexOf(x.dataset.x); if (k < 0) x.disabled = true; else need.splice(k, 1); } done = to >= n; // tiles that do not belong are out
+      if (done) s.shown = 1;
+    } else {
+      const all = $$('.opt'), bad = shuffle(all.filter(o => o.dataset.v !== this.answer && !o.disabled)), out = first && bad.length > 1 ? bad.slice(1) : bad;
+      out.forEach(o => { o.disabled = true; if (o.classList.contains('on')) { o.classList.remove('on'); this.picked = null; if (s.k === 'blank') $('.gap u').textContent = ''; this.ready(); } });
+      if (out.length === bad.length) { all.find(o => o.dataset.v === this.answer).classList.add('shine'); s.shown = 1; done = true; if (!say) this.say(this.speak); }
+    }
+    const left = $('.hleft', btn); if (left) left.textContent = this.hints; btn.disabled = done || !(this.hints > 0); $('.seg .hintbox')?.scrollIntoView({ block: 'nearest', behavior: animOn() ? 'smooth' : 'auto' });
   },
   check() {
-    const s = this.seg, v = this.value(); if (!v) return; let ok;
+    const s = this.seg, v = this.value(); if (!v) return; if (this.quiz) return this.quizAnswer(v); let ok;
     ok = v === this.answer;
     $$('.opt').forEach(o => { if (o.dataset.v === this.answer) o.classList.add('yes'); else if (o.classList.contains('on')) o.classList.add('no'); });
-    if (s.k === 'talk') { const m = $('.mine'); m.hidden = false; m.innerHTML = `<div>${tx(showP(this.lang, +v), this.lang)}${this.own ? '' : `<small class="means">${tx(showP(S.lang, +v), S.lang)}</small>`}</div>`; $('.scene.two').classList.add('said'); this.talk('.you', showP(this.lang, +v)); setTimeout(() => $('.them .av')?.classList.add(ok ? 'cheer' : 'shake'), 500); }
+    if (s.k === 'talk') { const m = $('.mine'); m.hidden = false; m.innerHTML = `<div>${tx(showP(this.lang, +v), this.lang)}${this.own ? '' : `<small class="means">${tx(showP(S.lang, +v), S.lang)}</small>`}</div>`; $('.scene.two').classList.add('said'); this.talk('.you', showP(this.lang, +v)); setTimeout(() => this.react($('.them .av'), ok), 500); }
     else this.say(this.speak);
     this.result(ok, s.k === 'talk' ? showP(this.lang, s.x[1]) : s.k === 'choose' ? (s.p != null ? showP(S.lang, s.p) : this.N.w[s.w]) : this.speak);
   },
@@ -240,11 +278,12 @@ const Lesson = {
   result(ok, ans, head) {
     this.waiting = true; const s = this.seg, ws = s.ws || (s.w != null ? [s.w] : s.p != null ? this.tokens(s.p).map(x => this.T.w.findIndex(w => bare(w) === bare(x))).filter(i => i >= 0) : []), x = this.prog.x;
     if (ok) { for (const w of ws) if (x[w] && !(s.k === 'match' && this.slips)) { if (--x[w] <= 0) delete x[w]; } } else if (s.k !== 'match') ws.forEach(w => this.missed(w));
-    if (!s.review) { if (ok) { this.right++; this.combo++; this.best = Math.max(this.best, this.combo); } else { this.wrong++; this.combo = 0; if (!this.endless) this.segs.push({ ...s, review: 1 }); } }
+    if (s.shown && ok && !s.review && !this.endless) this.segs.push({ ...s, review: 1, shown: 0, helped: 0 });
+    if (!s.review) { if (ok) { this.right++; this.combo++; this.best = Math.max(this.best, this.combo); } else { this.wrong++; this.combo = 0; if (!this.endless) this.segs.push({ ...s, review: 1, shown: 0, helped: 0 }); } }
     if (this.endless && ok) { this.score++; this.pay += .35 * this.stars * (.4 + .6 * clamp(this.left / s.time, 0, 1)); this.hud(); } // a quick answer pays more
-    if (ok) for (const w of s.ws || (s.w != null ? [s.w] : [])) this.learned.add(w);
+    if (ok) for (const w of s.ws || (s.w != null ? [s.w] : [])) this.learned.add(w); if (ok && s.p != null) (this.prog.f ||= {})[s.p] = 1; // sentences the quiz may ask about
     if (s.k === 'talk' && !s.review) this.talked = (this.talked || 0) + 1;
-    this.goalsDraw(); setTimeout(() => Sound.play(ok ? 'right' : 'wrong'), s.k === 'talk' ? 250 : 0); $$('.scene.one .av').forEach(a => a.classList.add(ok ? 'cheer' : 'shake'));
+    this.goalsDraw(); setTimeout(() => Sound.play(ok ? 'right' : 'wrong'), s.k === 'talk' ? 250 : 0); $$('.scene.one .av').forEach(a => this.react(a, ok));
     const f = $('#lfoot'); f.className = ok ? 'ok' : 'bad'; f.innerHTML = `<div class="inner"><div class="fb"><b dir="auto">${ok ? ICON.tick : ICON.cross}${esc(ok ? t('correct') : head || (this.endless && !ans ? t('over') : t('wrong')))}</b>${!ok && ans ? `<span dir="auto">${esc(ans)}</span>` : ''}${ok && this.combo > 2 && !s.review ? `<em class="comb">${esc(t('oCombo', { n: this.combo }))}</em>` : ''}</div><button class="btn ${ok ? 'green' : 'red'}" id="lcheck"><i class="fill"></i><span>${esc(t('cont'))}</span><b class="cd">3</b></button></div>${this.count(1)}`; applyDir(); $('#lcheck').focus({ preventScroll: true }); this.autoNext();
   },
   // Goes on by itself after three seconds, unless the button is clicked first. It holds while a question like "quit?" is open.
@@ -254,9 +293,9 @@ const Lesson = {
   },
   next() { clearInterval(this.go); if (this.endless) { if (this.wrong) return this.endlessDone(); this.segs.push(this.endlessSeg()); } if (this.seg.k === 'new') this.last = performance.now(); this.i++; Voice.stop(); this.show(); },
   async quit() {
-    const y = await (this.chal ? ask(`<div class="alarm">${ICON.warn}</div><h2>${esc(t('chalQuit'))}</h2><p>${esc(t('chalMsg'))}</p>`, [[t('stay'), 'go', 0], [t('chalLeave'), 'red', 1]], m => { $('.box', m).classList.add('danger'); Sound.play('thunder'); }) : ask(`<h2>${esc(t('quit'))}</h2><p>${esc(t('quitMsg'))}</p>`, [[t('stay'), 'go', 0], [t('leave'), 'ghost redtext', 1]])); if (y) this.leave();
+    const y = await (this.chal ? ask(`<div class="alarm">${ICON.warn}</div><h2>${esc(t('chalQuit'))}</h2><p>${esc(t('chalMsg'))}</p>`, [[t('stay'), 'go', 0], [t('chalLeave'), 'red', 1]], m => { $('.box', m).classList.add('danger'); Sound.play('alarm'); }) : ask(`<h2>${esc(t('quit'))}</h2><p>${esc(t('quitMsg'))}</p>`, [[t('stay'), 'go', 0], [t('leave'), 'ghost redtext', 1]])); if (y) this.leave();
   },
-  async leave() { this.stop(); await toWhite(() => { $('#lesson').hidden = true; $('#lesson').innerHTML = ''; $('#nav').classList.add('up'); World.clouds(World.mode === 'cont' ? 'close' : 'hide'); World.jump(World.frame()); World.dropPins(); World.challenge(); }); },
+  async leave() { this.stop(); if (this.quiz) return toWhite(() => { $('#lesson').hidden = true; $('#lesson').innerHTML = ''; open('quiz'); }); await toWhite(() => { $('#lesson').hidden = true; $('#lesson').innerHTML = ''; $('#nav').classList.add('up'); World.clouds(World.mode === 'cont' ? 'close' : 'hide'); World.jump(World.frame()); World.dropPins(); World.challenge(); if (World.mode === 'world') World.arrive(); }); },
   stop() { this.on = false; clearInterval(this.clock); clearInterval(this.go); Voice.stop(); },
   // Days in a row, for the player and for the language.
   streaks() {
@@ -270,7 +309,7 @@ const Lesson = {
   endlessDone() {
     this.stop(); const n = this.score, coins = Math.floor(this.pay), xp = Array.from({ length: n }, (_, i) => 2 * Math.min(6, 1 + Math.floor(i / 4))).reduce((a, b) => a + b, 0), p = this.prog, s = p.s, before = passLevel(S.pass), record = n > (s.endless || 0), secs = Math.round(this.used);
     S.xp += xp; S.passes[S.pass].xp += xp; addCoins(coins); p.xp = (p.xp || 0) + xp; p.c = (p.c || 0) + coins; s.endless = Math.max(s.endless || 0, n); s.combo = Math.max(s.combo, n); S.st.combo = Math.max(S.st.combo, n); S.st.talk += this.talked || 0; this.talked = 0; for (const w of this.learned) p.w[w] = (p.w[w] || 0) + 1; if (n) this.streaks(); save(); badge();
-    $('#lesson').innerHTML = `<main class="results"><h1 data-ui>${esc(t('endless'))}</h1><div class="rstars">${'<i>★</i>'.repeat(this.stars)}</div><div class="scene two win"><div class="side you">${avatar(S.av, { cls: 'party' })}</div></div>
+    $('#lesson').innerHTML = `<main class="results"><h1 data-ui>${esc(t('endless'))}</h1><div class="rstars">${'<i>★</i>'.repeat(this.stars)}</div><div class="scene two win"><div class="side you">${avatar(S.av, { cls: emoteCls(S.av) })}</div></div>
 <div class="rxp"><b data-count="${n}">0</b> ${esc(t('right'))}</div>${record ? `<p class="record">${ICON.trophy}${esc(t('record'))}</p>` : `<p class="record old">${esc(t('best', { n: s.endless }))}</p>`}<div class="stats three" data-ui><div><b class="g">+${coins}</b>${esc(t('coins'))}</div><div><b>+${xp}</b>XP</div><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>${esc(t('time'))}</div></div>
 ${this.passBar(before)}</main><footer id="lfoot"><div class="inner"><button class="btn ghost" id="rmap">${esc(t('backMap'))}</button><button class="btn go" id="ragain">${esc(t('another'))}</button></div></footer>`;
     applyDir(); Sound.play('win'); if (record) confetti(); this.roll(n); if (coins) setTimeout(() => Sound.play('coin'), 1300);
@@ -284,10 +323,11 @@ ${this.passBar(before)}</main><footer id="lfoot"><div class="inner"><button clas
     S.xp += xp; S.passes[S.pass].xp += xp; addCoins(coins); this.prog.n++; this.prog.xp = (this.prog.xp || 0) + xp; this.prog.c = (this.prog.c || 0) + coins; x.levels++; x.conts[this.cont] = 1; const p = this.prog.s, bump = (o, k, n = 1) => { o[k] += n; }, both = f => { f(x); f(p); }; // counted for the player and for the language
     both(o => { o.star[st - 1]++; bump(o, 'obj', won.length); if (!this.wrong) { bump(o, 'perfect'); if (st > 3) bump(o, 'perf4'); } if (won.some(g => g.k === 'gTime')) bump(o, 'time'); if (all) bump(o, 'allobj'); o.combo = Math.max(o.combo, this.best); });
     x.talk += this.talked || 0; this.talked = 0; for (const w of this.learned) this.prog.w[w] = (this.prog.w[w] || 0) + 1;
+    const next = this.chal ? '' : D === DIFF.easy && st === 4 ? 'hard' : D === DIFF.hard && st === 5 ? 'insane' : ''; if (next && !S.un?.[next]) { (S.un ||= {})[next] = 1; setTimeout(() => S && toast(ICON.flame, t('unlocked', { x: t(DIFF[next].nm) }), 3500), 1500); }
     this.streaks(); // a boat or plane only turns up after a level with three stars or more
     if (st > 2 && !this.chal && !S.chal && Math.random() < .5) { S.chal = { s: pick(['ship', 'ship2', 'sailboat', 'plane', 'plane2']), end: Date.now() + 300000, lang: this.lang, cont: this.cont }; setTimeout(() => toast(ICON[S && S.chal && S.chal.s.startsWith('plane') ? 'plane' : 'boat'], t('chalOn'), 7000), 2200); } save(); badge();
     const line = (l, n, c = '') => n ? `<div class="${c}"><span>${l}</span><b dir="ltr">${n > 0 ? '+' : '−'}${Math.abs(n)}</b></div>` : '';
-    $('#lesson').innerHTML = `${this.chal ? ENV[this.chal] : ''}<main class="results"><h1 data-ui>${esc(t(this.chal ? 'chalTitle' : 'complete'))}</h1><div class="rstars">${'<i>★</i>'.repeat(st)}</div><div class="scene two win"><div class="side you">${avatar(S.av, { cls: 'party' })}</div><div class="side them">${avatar(this.who, { cls: 'party' })}</div></div>
+    $('#lesson').innerHTML = `${this.chal ? ENV[this.chal] : ''}<main class="results"><h1 data-ui>${esc(t(this.chal ? 'chalTitle' : 'complete'))}</h1><div class="rstars">${'<i>★</i>'.repeat(st)}</div><div class="scene two win"><div class="side you">${avatar(S.av, { cls: emoteCls(S.av) })}</div><div class="side them">${avatar(this.who, { cls: emoteCls(this.who) })}</div></div>
 <div class="rxp"><b data-count="${xp}">0</b> XP</div><div class="rlines" data-ui>${line(esc(t('xRight')), base)}${line(esc(t('xHard')) + ` <i>${'★'.repeat(st)}</i>`, hard, 'hard')}${line(esc(t('xTime')), time)}${line(esc(t('xWrong')), -off, 'off')}${this.chal ? `<div class="hard"><span>${esc(t('xDouble'))}</span><b>×2</b></div>` : ''}${paid && D.xp > 1 ? `<div class="hard"><span>${esc(t(D.nm))}</span><b>×${D.xp}</b></div>` : ''}</div>${paid ? '' : `<p class="nopay">${ICON.warn}<span>${esc(t('noReward'))}</span></p>`}<div class="stats three" data-ui><div><b class="g">${this.right}</b>${esc(t('right'))}</div><div><b class="r">${this.wrong}</b>${esc(t('wrongN'))}</div><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>${esc(t('time'))}</div></div>
 <div class="rgoals" data-ui><h3>${esc(t(D.all ? 'allGoals' : 'bonus'))}</h3>${this.goals.map(g => `<div class="${won.includes(g) ? 'won' : 'lost'}">${ICON[g.k]}<span>${esc(g.text)}</span>${won.includes(g) ? `<b class="coin">${paid ? `+${D.coin * twice} ${ICON.coin}` : ICON.tick}</b>` : ICON.cross}</div>`).join('')}</div>
 ${this.passBar(before)}</main><footer id="lfoot"><div class="inner">${this.chal ? `<button class="btn go wide" id="rmap">${esc(t('backMap'))}</button>` : `<button class="btn ghost" id="rmap">${esc(t('backMap'))}</button><button class="btn go" id="ragain">${esc(t('another'))}</button>`}</div></footer>`;
@@ -303,11 +343,11 @@ async function startPin([x, y, stars]) {
   const f = World.fly({ x, y: y - 6, z: Math.max(World.cam.z * 2.5, 9) }, 1150); await wait(620); await toWhite(async () => { await f; await Lesson.start(o); });
 }
 // Into the boat or plane with the yellow outline. The challenge is used up as soon as it starts.
-async function startChallenge(spr) {
+async function startChallenge(it) {
   const c = S.chal; if (World.busy || !c || c.end <= Date.now()) return; Sound.play('whoosh'); try { await Promise.all([loadLang(c.lang), loadLang(S.lang)]); } catch { return toast(ICON.cross, t('netErr')); } if (S.chal !== c) return;
-  $('#nav').classList.remove('up'); World.clouds('part'); spr.style.animationPlayState = 'paused'; S.chal = null; save(); const r = $('svg', spr).getBoundingClientRect(), z = World.cam.z;
-  const f = World.fly({ x: (r.left + r.width / 2 - innerWidth / 2) / z + World.cam.x, y: (r.top + r.height / 2 - innerHeight / 2) / z + World.cam.y, z: Math.min(z * 9, innerWidth / (r.width / z) * 1.1) }, 1500); await wait(950);
-  await toWhite(async () => { await f; spr.style.animationPlayState = ''; await Lesson.start({ lang: c.lang, stars: 4, cont: c.cont, chal: c.s.startsWith('plane') ? 'air' : 'sea' }); });
+  $('#nav').classList.remove('up'); World.clouds('part'); it.held = true; S.chal = null; save();
+  const { x, y, w, h, pos } = it, f = World.fly({ x: x + w / 2 + pos[0], y: y + h / 2 + pos[1], z: Math.min(World.cam.z * 9, View.w / w * 1.1) }, 1500); $('#hot').hidden = true; await wait(950);
+  await toWhite(async () => { await f; it.held = false; World.challenge(); await Lesson.start({ lang: c.lang, stars: 4, cont: c.cont, chal: c.s.startsWith('plane') ? 'air' : 'sea' }); });
 }
 async function toWhite(mid) { const w = $('#white'); w.classList.add('on'); await wait(480); await mid(); await wait(120); w.classList.remove('on'); }
 document.addEventListener('click', e => { if (Lesson.on && e.target.closest('#lesson')) Lesson.click(e); });

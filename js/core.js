@@ -19,15 +19,36 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { } },
 };
 
-/* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers), and Italian ---------- */
+// Sizes and positions in the page's own pixels. With another screen size in Settings these differ from the browser's.
+const View = {
+  get w() { return document.body.clientWidth; }, get h() { return document.body.clientHeight; }, k: 1,
+  // How many browser pixels one page pixel takes, measured because browsers differ.
+  measure() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:1px;visibility:hidden'; document.body.append(d); this.k = d.getBoundingClientRect().width / 100 || 1; d.remove(); },
+  rect(el) { const r = el.getBoundingClientRect(), k = this.k; return { left: r.left / k, right: r.right / k, top: r.top / k, bottom: r.bottom / k, width: r.width / k, height: r.height / k }; },
+  x(e) { return e.clientX / this.k; }, y(e) { return e.clientY / this.k; },
+};
+// What this device remembers for each player: the screen size, and where they were last.
+const Device = {
+  get() { return S.guest ? S.dev || {} : (store.get('jargon:dev') || {})[S.pid] || {}; },
+  set(o) { if (!S) return; if (S.guest) return void (S.dev = { ...S.dev, ...o }); const all = store.get('jargon:dev') || {}; all[S.pid] = { ...all[S.pid], ...o }; store.set('jargon:dev', all); },
+  // Applies the screen size and lays the map out again.
+  fit() { Start.fit(S ? this.get() : null); View.measure(); dispatchEvent(new Event('resize')); },
+};
+
+/* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers), Italian, 10 more, and Cantonese ---------- */
 const LANGS = {
   en: { own: 'English', tts: 'en' }, zh: { own: '中文', tts: 'zh', join: '' }, hi: { own: 'हिन्दी', tts: 'hi' }, es: { own: 'Español', tts: 'es' },
   ar: { own: 'العربية', tts: 'ar', rtl: 1 }, fr: { own: 'Français', tts: 'fr' }, bn: { own: 'বাংলা', tts: 'bn' }, pt: { own: 'Português', tts: 'pt' },
   id: { own: 'Bahasa Indonesia', tts: 'id' }, ur: { own: 'اردو', tts: 'ur', rtl: 1 }, ru: { own: 'Русский', tts: 'ru' }, de: { own: 'Deutsch', tts: 'de' },
-  ja: { own: '日本語', tts: 'ja', join: '' }, pcm: { own: 'Naijá', tts: 'pcm' }, arz: { own: 'مصري', tts: 'ar', rtl: 1 }, mr: { own: 'मराठी', tts: 'mr' },
+  ja: { own: '日本語', tts: 'ja', join: '' }, pcm: { own: 'Naijá', tts: 'pcm' }, arz: { own: 'مصري', tts: 'ar', rtl: 1, of: 'ar' }, mr: { own: 'मराठी', tts: 'mr' },
   vi: { own: 'Tiếng Việt', tts: 'vi' }, te: { own: 'తెలుగు', tts: 'te' }, sw: { own: 'Kiswahili', tts: 'sw' }, ha: { own: 'Hausa', tts: 'ha' }, it: { own: 'Italiano', tts: 'it' },
+  ko: { own: '한국어', tts: 'ko' }, tr: { own: 'Türkçe', tts: 'tr' }, pl: { own: 'Polski', tts: 'pl' }, nl: { own: 'Nederlands', tts: 'nl' }, el: { own: 'Ελληνικά', tts: 'el' },
+  sv: { own: 'Svenska', tts: 'sv' }, uk: { own: 'Українська', tts: 'uk' }, he: { own: 'עברית', tts: 'he', rtl: 1 }, th: { own: 'ไทย', tts: 'th', join: '' }, fil: { own: 'Filipino', tts: 'fil' },
+  yue: { own: '粵語', tts: 'yue', join: '', of: 'zh', learn: 1 },
 };
-const EN_NAMES = { zh: 'Chinese (Mandarin)', pcm: 'Nigerian Pidgin', arz: 'Arabic (Egyptian)' };
+// Languages the app itself can be used in, and the ones on the list of languages to learn. Versions with a file of their own (of) are inside another language.
+const APP_LANGS = Object.keys(LANGS).filter(l => !LANGS[l].learn), MAIN_LANGS = Object.keys(LANGS).filter(l => !LANGS[l].of);
+const EN_NAMES = { pcm: 'Nigerian Pidgin', arz: 'Arabic (Egyptian)', yue: 'Chinese (Cantonese)' };
 function langName(code) {
   const ui = uiLang();
   if (ui === 'en' && EN_NAMES[code]) return EN_NAMES[code];
@@ -40,12 +61,12 @@ newWords pickPic choose match listen spell type build blank reply check cont cor
 owned buy wear takeOff claim claimAll active usePass free locked basic cool awesome legendary nRewards earnCoins daily weekly monthly newIn notEnough coins newReward
 pLearner pFestive pCreepy pSuper pSpace pGreedy pCops pPirate pDino pDragon pNinja
 levels words streak edit save achievements pathways challenges other appLang dark anim sound lightning changelog pwNew pwNote signOut del delMsg delPhrase sure cancel localNote c1 c2 c3
-a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_bolt a_char a_talk
+a_first a_firstc a_levels a_words a_xp a_star a_langs a_cont a_obj a_perfect a_time a_combo a_streak a_perf4 a_allobj a_meet a_meetall a_own a_buy a_coins a_pass a_getpass a_pet a_ufo a_char a_talk
 c7 color earnIt c4 c5 c6 kDrink kFood kAnimal kNature kPerson kPlace kVehicle kThing kNumber kBody kWear kWeather kTime`.split(/\s+/);
 const UI_MORE = `learned learning learnedN struggled mastered noWords rename faceAcc clothes badges badge titles title scene pets sortBy sNew sHigh sLow rBasic rCommon rUncommon rCool rAwesome
-refresh soldOut prize board bWords bLevels bCoins bXp allLangs hide showAgain hidden view cosmetics boardLocal nobody wearing tierLegendary
+refresh soldOut prize board bWords bLevels bCoins bRun allLangs hide showAgain hidden view cosmetics boardLocal nobody wearing tierLegendary
 qDone xRight xHard xTime xWrong xDouble chalOn chalTitle chalQuit chalMsg chalLeave chalGone skip help
-h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 c8 c9 c10 c11 c12 c13 nLangs nCont nMeet nMeetall nOwn nBuy nCoins nPass nGetpass nPet nBolt nChar nTalk achSecret`.split(/\s+/);
+h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 c8 c9 c10 c11 c12 c13 nLangs nCont nMeet nMeetall nOwn nBuy nCoins nPass nGetpass nPet nUfo nChar nTalk achSecret`.split(/\s+/);
 // Names of clothes and other items, and of the titles players can wear.
 const ITEM_KEYS = `tee hoodie polo jacket vest suit robe armor long shorts skirt baggy flare cargo overall sneaker boot sandal high slipper claw rocket
 round square shades star heart visor mask patch monocle goggles clown skull kitty robot three snorkel
@@ -58,10 +79,20 @@ const UI_13 = `gold goldItems bundles bundle colors rLimited passOf leaves limNo
 nLevels nWords nXp nStar1 nStar2 nStar3 nStar4 nObj nPerfect nTime nCombo nStreak nPerf4 nAllobj h11 h12 h13 c14 c15 c16 c17 c18 c19 c20 c21
 pwShort pwChange pwOld pwMake pwMany pwShow c22
 email emBad emTaken emNew pwSafe chNew`.split(/\s+/);
+// Added with friends and the screen size setting.
+const UI_16 = `friends fNow fSeen fFind fGot fNone fNoSeen fNoGot fHint fMiss fAdd fYes fNo fOff fOffQ block blockQ unblock blocked fWants fNew fCant fLocal chat chatNone pet pets backs necks
+e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27 c28 fStop pickVer verPlain back c29 c30 tut1 tut2 tut3 tut4 tut5 tut6 tut7 tut8 tut9 tutAgain tutSkip c31 c32`.split(/\s+/);
+// Added in 1.7: passes, gifts, guest mode, victory emotes and difficulty. The last lines are titles and items.
+const UI_17 = `passes sGen sMove sAcct dEasyT dHardT dInsaneT unHard unInsane unlocked pickIt guest guestT guestGo guestOn guestOff guestBack
+gift giftWho giftWrap giftSend giftSent giftNone giftFrom giftOpen giftDup h13 h16 h17
+emotes em_cheer em_wave em_clap em_twist em_disco em_moonwalk em_stomp em_robot em_flip em_headspin em_spin em_dab em_floss em_worm
+pToys pOcean pBugs pWest pRobots pKnights pGods pNeon pCrystal bu_winter bu_beach bu_sports bu_royal bu_garden bu_music bu_kitchen bu_night bu_viking bu_fire bu_party bu_pets
+c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43 em_bow em_salute em_jacks em_drums em_guitar em_hula em_chicken em_running em_swim em_flex em_kicks em_cartwheel em_handstand em_float em_ballet c44 c45 c46 hintsN hintsAll bu_build bu_doctor bu_detective c47 c48 c49 c50 c51 quiz quizT quizNone quizN quizYou tapPan em_surf em_rain em_fly em_lasso em_magic em_row em_roar em_thunder em_skip em_karate em_lift em_shuffle em_zombie c52 c53 c54 c55`.split(/\s+/);
+const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache', 'nightcap', 'sunhat', 'hardhat', 'sleepmask', 'apron', 'stetho'];
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
-  const u = cut(o.u), ui = {}; UI_KEYS.forEach((k, i) => ui[k] = u[i]);
+  const u = cut(o.u), ui = {}; if (u) UI_KEYS.forEach((k, i) => ui[k] = u[i]);
   DATA[code] = { w: cut(o.w), r: cut(o.r), p: cut(o.p), pr: cut(o.pr), ui };
 }
 // The second half of a language file: more app text, item names, titles, and the rare words and long sentences of challenge levels.
@@ -74,6 +105,13 @@ function LY(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null, D = DATA[code], u = cut(o.u), k = cut(o.k); UI_13.forEach((x, i) => D.ui[x] = u[i]); D.themes = Object.fromEntries(Object.keys(TIMED).map((x, i) => [x, k[i]]));
   D.p = D.p.concat(cut(o.p)); if (D.pr && o.pr) D.pr = D.pr.concat(cut(o.pr));
 }
+// Text for friends and the screen size setting.
+function LF(code, u) { u = u.trim().split(/[\n|]/); UI_16.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LG(code, u) {
+  u = u.trim().split(/[\n|]/); const D = DATA[code], put = (keys, o) => keys.forEach(k => o[k] = u.shift()); put(UI_17, D.ui); put(TITLES_17, D.titles); put(NAMES_17, D.names);
+}
+// Every word and phrase as another version of the language has it, see js/versions.js.
+function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
 const loading = {};
 function loadLang(code) {
   if (DATA[code]) return Promise.resolve(DATA[code]);
@@ -84,7 +122,7 @@ function loadLang(code) {
   });
 }
 let guestLang = (() => {
-  for (const l of navigator.languages || []) { const c = l.toLowerCase() === 'ar-eg' ? 'arz' : l.split('-')[0]; if (LANGS[c]) return c; }
+  for (const l of navigator.languages || []) { const c = l.toLowerCase() === 'ar-eg' ? 'arz' : l.split('-')[0]; if (APP_LANGS.includes(c)) return c; if (c === 'tl') return 'fil'; if (c === 'iw') return 'he'; }
   return 'en';
 })();
 const uiLang = () => S ? S.lang : guestLang;
@@ -102,13 +140,21 @@ function applyDir() {
 let S = null;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36).padStart(2, '0')).join('');
 const newPlayer = (name, tag, lang, av) => ({
-  v: 4, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
-  prog: {}, learn: null, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
-  st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, bolt: 0, char: 0, talk: 0, best: 0 },
-  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, boltDark: true, rain: true, skip: true, level: 'easy' },
+  v: 4, v17: 1, v18: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  prog: {}, learn: null, ver: {}, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
+  st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, ufo: 0, char: 0, talk: 0, best: 0 },
+  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, skip: true, intro: true, level: 'easy', pan: false },
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
+  if (p) { p.set.intro ??= true; p.ver ||= {}; if (p.av.back == null) { const x = p.av.extra; p.av.back = p.av.neck = p.av.extra = ''; if (x) p.av[slotOf(x)] = x; } } // pets, back bling and neckwear shared one place before
+  if (p && p.v >= 4 && p.av.look == null) { // some masks became whole faces, and ordinary passes got faces too: hand them over where the step was already claimed
+    for (const id in p.owned) if (faceId(id) !== id) { p.owned[faceId(id)] = p.owned[id]; delete p.owned[id]; }
+    p.av.look = ''; if (faceId(p.av.glasses) !== p.av.glasses) { p.av.look = faceId(p.av.glasses); p.av.glasses = ''; }
+    for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item && r.item.startsWith('look')) p.owned[r.item] ||= Date.now(); }
+  }
+  if (p && !p.v17) v17(p);
+  if (p && !p.v18) v18(p);
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -116,9 +162,21 @@ function upgrade(p) {
   for (const s of [p.st, ...Object.values(p.prog).map(x => x.s).filter(Boolean)]) while (s.star.length < 6) s.star.push(0);
   return p;
 }
+// 1.7: passes got their own props and dances, so hand over the new item for every step that was already claimed; the old ones stay. Beards became face accessories.
+function v17(p) {
+  p.v17 = 1; p.av.emote ||= STARTER.emote[0]; for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id]?.rewards[i]; if (r?.item && !FREE_IDS.has(r.item)) p.owned[r.item] ||= Date.now(); }
+  p.un ||= {}; if (p.st.star[3]) p.un.hard = 1; if (p.st.star[4]) p.un.hard = p.un.insane = 1; if (p.set.level !== 'easy' && !p.un[p.set.level]) p.set.level = 'easy';
+  if (!p.av.look && p.av.face > 6 && !p.av.glasses) p.av.glasses = 'glasses:beard:plain:53301c:ffffff';
+}
+// Badges, rain and lightning are gone. A badge someone owned becomes another item with the same emblem.
+function v18(p) {
+  p.v18 = 1; delete p.av.badge; delete p.set.rain; delete p.set.boltDark; delete p.st.bolt; delete p.ach.a_bolt1; p.st.ufo ||= 0;
+  for (const k of Object.keys(p.rare)) if (k.startsWith('badge:')) { p.rare[unbadge(k)] ||= p.rare[k]; delete p.rare[k]; }
+  for (const id of Object.keys(p.owned)) if (id.startsWith('badge:')) { const n = unbadge(id); if (p.owned[n]) p.coins += 10; else p.owned[n] = p.owned[id]; delete p.owned[id]; } // the same thing twice turns into coins, as with gifts
+}
 function toV3(p) {
-  if (p.v < 2) { p.set.dark = false; p.set.rain = true; delete p.set.boltLight; } // light mode became the default, with rain in place of lightning
-  p.v = 3; p.pid = newId(); p.won = {}; p.rare = {}; p.fresh = {}; p.hide = {}; p.chal = null; p.set.skip = true; p.av.badge ||= ''; p.av.title ||= STARTER.title[0];
+  if (p.v < 2) { p.set.dark = false; delete p.set.boltLight; } // light mode became the default
+  p.v = 3; p.pid = newId(); p.won = {}; p.rare = {}; p.fresh = {}; p.hide = {}; p.chal = null; p.set.skip = true; p.av.title ||= STARTER.title[0];
   // Pass rewards changed, so hand over the new item for every step that was already claimed.
   for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id].rewards[i]; if (r && r.item) p.owned[r.item] ||= Date.now(); }
   // XP and coins are now also counted per language. Earlier ones go to the languages by levels played.
@@ -136,7 +194,7 @@ function freeTag(name) { const used = new Set(localNames().map(n => n.toLowerCas
 const localNames = () => { try { return Object.keys(localStorage).filter(k => k.startsWith('jargon:save:')).map(k => store.get(k)).filter(p => p && p.name).map(fullName); } catch { return []; } };
 let saveTimer = 0;
 function save() {
-  if (!S) return;
+  if (!S || S.guest) return; // a guest is never stored
   S.up = Date.now(); store.set(acctKey(fullName(S)), S);
   if (Cloud.on && S.uid) { clearTimeout(saveTimer); saveTimer = setTimeout(() => Cloud.push().catch(() => { }), 2500); }
 }
@@ -212,7 +270,7 @@ const Cloud = {
   },
   async remove(pw) {
     clearTimeout(saveTimer); await this.signIn(this.email, pw); await this.mine();
-    await this.call('DELETE', null, false, this.nameDoc(S.name, S.tag)).catch(e => { if (e.message !== 'HTTP403') throw e; }); // 403: not this player's name
+    await Social.wipe(); await this.call('DELETE', null, false, this.nameDoc(S.name, S.tag)).catch(e => { if (e.message !== 'HTTP403') throw e; }); // 403: not this player's name
     for (const at of ['/board/' + S.uid, '/players/' + S.uid]) await this.call('DELETE', null, false, at);
     await this.post(this.auth('delete'), { idToken: this.tok.id }); this.forget();
   },
@@ -223,7 +281,7 @@ const Cloud = {
   },
   async top(lang, by) {
     const f = { fieldPath: `${lang}_${by}` }, r = await this.call('POST', { structuredQuery: { from: [{ collectionId: 'board' }], where: { fieldFilter: { field: f, op: 'GREATER_THAN', value: { integerValue: '0' } } }, orderBy: [{ field: f, direction: 'DESCENDING' }], limit: 50 } }, false, ':runQuery');
-    return r.filter(x => x.document).map(x => { try { return JSON.parse(x.document.fields.me.stringValue); } catch { return null; } });
+    return r.filter(x => x.document).map(x => { try { return { ...JSON.parse(x.document.fields.me.stringValue), uid: x.document.name.split('/').pop() }; } catch { return null; } });
   },
   async rename(name) {
     const who = S, old = this.nameDoc(S.name, S.tag); await this.mine();
@@ -270,24 +328,29 @@ function rude(n) {
 }
 
 /* ---------- What other players see ---------- */
-const BOARDS = ['words', 'levels', 'coins', 'xp'];
+const BOARDS = ['words', 'levels', 'coins', 'endless'];
 const publicSelf = p => {
-  const langs = {}; for (const [l, x] of Object.entries(p.prog)) if (x.n) langs[l] = { words: Object.keys(x.w).length, levels: x.n, coins: x.c || 0, xp: x.xp || 0, ach: Object.keys(x.ach || {}) };
-  return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 60), count: Object.keys(p.owned).length };
+  const langs = {}; for (const [l, x] of Object.entries(p.prog)) if (x.n) langs[l] = { words: Object.keys(x.w).length, levels: x.n, coins: x.c || 0, endless: x.s?.endless || 0, ach: Object.keys(x.ach || {}) };
+  // What came out of passes is sent as one number per four steps; the rest item by item.
+  const got = {}, sent = new Set(); for (const id in p.passes) { const P = PASS[id], g = p.passes[id].got; if (!P || !Object.keys(g).length) continue; let s = ''; for (let i = 0; i < P.rewards.length; i += 4) { let n = 0; for (let j = 0; j < 4; j++) { const it = P.rewards[i + j]?.item; if (g[i + j] && it && p.owned[it]) { n |= 1 << j; sent.add(it); } } s += n.toString(16); } got[id] = s; }
+  return { id: p.pid, name: p.name, tag: p.tag, av: p.av, all: { words: Object.values(langs).reduce((n, x) => n + x.words, 0), levels: p.st.levels, coins: p.st.coins, endless: Object.values(langs).reduce((n, x) => Math.max(n, x.endless), 0), xp: p.xp }, streak: p.st.best, langs, ach: Object.keys(p.ach), own: Object.keys(p.owned).filter(i => !sent.has(i)).sort((a, b) => p.owned[b] - p.owned[a]).slice(0, 800), got, count: Object.keys(p.owned).length };
 };
+// Whether something is the id of an item that exists, of kind k if that is given.
+const itemOk = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z0-9-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!v.startsWith('emote:') || EMOTE_NAMES.includes(cut(v).s)) && (!/:p-/.test(v) || !!propOf(cut(v).s) && propKind(cut(v).s) === cut(v).k) && (!k || v.startsWith(k + ':')) && (!/:[tbn]-/.test(v) || themeOf(cut(v).s)) && (!v.startsWith('look:') || WHOLE[cut(v).s]);
 // Boards hold what other people's devices sent, so everything is checked before it is drawn.
-function cleanPublic(x) {
-  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => typeof v === 'string' && /^[a-z]+:[a-z-]+:[a-z]+:[0-9a-f]{6}:[0-9a-f]{6}$/i.test(v) && (!k || v.startsWith(k + ':')) && (!/:[tb]-/.test(v) || themeOf(cut(v).s)) ? v : '';
-  const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries(BOARDS.map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
-  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'extra', 'badge']) av[k] = item(a[k], k); if (!TITLE_KEYS.includes(cut(av.title).s) && !themeOf(cut(av.title).s)) av.title = d.title;
+function cleanPublic(x, uid = x && x.uid) {
+  if (!x || typeof x !== 'object' || !/^\w{4,32}$/.test(x.id)) return null; const num = v => Math.max(0, Math.min(1e9, Math.floor(Number(v)) || 0)), item = (v, k) => itemOk(v, k) ? v : '';
+  const a = x.av || {}, d = DEFAULT_AV(), known = l => { const has = new Set(Array.isArray(l) ? l : []); return ACH.filter(q => has.has(q.id)).map(q => q.id); }, row = v => Object.fromEntries([...BOARDS, 'xp'].map(k => [k, num(v && v[k])])), av = { skin: Math.min(SKINS.length - 1, num(a.skin)), face: Math.min(FACES - 1, num(a.face)), hair: Math.min(HAIR_STYLES - 1, num(a.hair)), hairC: /^[0-9a-f]{6}$/i.test(a.hairC) ? a.hairC : num(a.hairC) % HAIRS.length };
+  for (const k of ['shirt', 'pants', 'shoes', 'scene', 'title', 'emote']) av[k] = item(a[k], k) || d[k]; for (const k of ['glasses', 'hat', 'look']) av[k] = item(k === 'look' && !a.look ? faceId(a.glasses) : faceId(a[k]), k); av.extra = av.back = av.neck = ''; for (const k of ['extra', 'back', 'neck']) { const x = item(a[k], 'extra'); if (x) av[slotOf(x)] = x; } if (!(cut(av.title).s in DATA.en.titles) && !themeOf(cut(av.title).s)) av.title = d.title;
+  const won = Object.entries(x.got || {}).flatMap(([id, s]) => PASS[id] ? PASS[id].rewards.filter((r, i) => r.item && parseInt(String(s)[i >> 2], 16) >> i % 4 & 1).map(r => r.item) : []);
   const langs = {}; for (const l in x.langs || {}) if (LANGS[l]) langs[l] = { ...row(x.langs[l]), ach: known(x.langs[l]?.ach) };
-  return { id: x.id, name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: (Array.isArray(x.own) ? x.own : []).slice(0, 60).map(v => item(v)).filter(Boolean), count: num(x.count) };
+  return { id: x.id, uid: /^\w{4,128}$/.test(uid) ? uid : '', name: maskName(x.name), tag: String(x.tag).replace(/\D/g, '').slice(0, 4), av, all: row(x.all), streak: num(x.streak), langs, ach: known(x.ach), own: [...new Set([...(Array.isArray(x.own) ? x.own : []).slice(0, 800).map(v => item(faceId(unbadge(v)))).filter(Boolean), ...won])], count: num(x.count) };
 }
 
 /* ---------- Sound: every effect is made in code, so there are no audio files ---------- */
 const Sound = {
   ctx: null,
-  start() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); },
+  start() { this.ctx ||= Start.ctx; if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); },
   get ok() { return this.ctx && (!S || S.set.sound); },
   note(f, at, len, type = 'sine', vol = .15, to) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), n = c.currentTime + at;
@@ -313,8 +376,12 @@ const Sound = {
       coin: () => { n(988, 0, .08, 'square', .06); n(1319, .07, .3, 'square', .06); }, claim: () => [523, 659, 784, 1047].forEach((f, i) => n(f, i * .07, .18, 'triangle', .14)),
       win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => n(f, i * .12, .26, 'triangle', .16)), star: () => n(1200, 0, .3, 'sine', .1, 1900),
       talk: () => n(260 + v * 40 + rnd(120), 0, .06, 'triangle', .07), splash: () => this.noise(0, .3, 1400, 400, .14, .7),
-      rain: () => { this.noise(0, 10, 5200, 3800, .1, .3); for (let i = 0; i < 26; i++) n(900 + rnd(900), i * .38 + Math.random() * .2, .05, 'sine', .025, 500); },
-      thunder: () => { this.noise(0, .18, 3000, 700, .5, .4); this.noise(.12, 2.2, 160, 45, .9, .5); }, tick: () => n(1000, 0, .04, 'square', .04),
+      alarm: () => { n(330, 0, .2, 'square', .06, 220); n(330, .22, .3, 'square', .06, 180); }, tick: () => n(1000, 0, .04, 'square', .04),
+      turn: () => { this.noise(0, .32, 500, 1500, .1); n(420, 0, .16, 'triangle', .1, 640); }, ufo: () => { for (let i = 0; i < 5; i++) n(500 + i * 90, i * .11, .16, 'sine', .11, 900 + i * 90); n(1500, .6, .5, 'sine', .07, 700); },
+      stumble: () => { n(300, 0, .16, 'triangle', .14, 150); this.noise(.12, .12, 500, 200, .12, .8); this.noise(.34, .1, 420, 180, .09, .8); }, crunch: () => { for (let i = 0; i < 5; i++) this.noise(i * .035, .05, 1500 + rnd(1800), 700, .11, 1.1); }, itch: () => { for (let i = 0; i < 3; i++) this.noise(i * .1, .06, 2600, 1500, .035, 1.2); }, chew: () => this.noise(0, .09, 700, 420, .04, .9), yum: () => { n(330, 0, .18, 'sine', .07, 440); n(440, .16, .3, 'sine', .07, 360); }, sputter: () => { for (const at of [0, .11, .19, .33]) this.noise(at, .06, 220, 120, .2, .7); }, rocket: () => { this.noise(0, 1.7, 260, 1500, .17, .5); n(90, 0, 1.4, 'triangle', .1, 330); }, pocket: () => this.noise(0, .22, 900, 2200, .05, .7), key: () => { n(1500 + rnd(500), 0, .025, 'square', .022); this.noise(0, .03, 2600, 1800, .05, 2); }, dizzy: () => { for (let i = 0; i < 9; i++) n(520 + i % 2 * 130 - i * 14, i * .17, .2, 'sine', .08, 640 - i % 2 * 160 - i * 14); }, pat: () => { for (let i = 0; i < 4; i++) this.noise(.45 + i * .3, .07, 300, 160, .13, .8); },
+      erupt: () => { this.noise(0, 1.7, 90, 260, .5, .6); this.noise(.25, 1.1, 500, 1300, .16, .7); }, bell: () => [0, .75, 1.5].forEach(d => { n(311, d, 1.1, 'sine', .16); n(622, d, .8, 'sine', .06); n(933, d, .5, 'sine', .03); }), snow: () => this.noise(0, 1.5, 700, 180, .2, .6), fair: () => [784, 988, 1175, 1568, 1319].forEach((f, i) => n(f, i * .11, .34, 'sine', .09)),
+      boom: () => [0, .45, .9].forEach(d => { n(260, d, .3, 'sine', .07, 1300); this.noise(d + .3, .5, 1500, 300, .16, .6); }), gust: () => this.noise(0, 1.4, 300, 900, .15, 1.4), stone: () => { this.noise(0, .5, 160, 90, .4, .7); this.noise(.2, .8, 380, 140, .2, .8); }, spray: () => this.noise(0, 1.5, 1500, 700, .17, .7),
+      sent: () => n(620, 0, .16, 'sine', .08, 1240),
     })[k]?.();
   },
 };
@@ -324,10 +391,14 @@ addEventListener('keydown', () => Sound.start(), true);
 /* ---------- Speaking words out loud with the device's own voices ---------- */
 const Voice = {
   list: [], refresh() { try { this.list = speechSynthesis.getVoices(); } catch { } },
-  find(code) { if (!this.list.length) this.refresh(); const p = LANGS[code].tts; return this.list.find(v => v.lang.toLowerCase().replace('_', '-').split('-')[0] === p); },
+  // Some voices speak a version of the language that would be wrong here, like Cantonese for Chinese.
+  find(code, accents = []) {
+    if (!this.list.length) this.refresh(); const tag = v => v.lang.replace('_', '-'), want = { yue: ['zh-HK', 'yue-HK'], fil: ['fil-PH', 'tl-PH'] }[code];
+    return this.list.find(v => accents.includes(tag(v))) || (want ? this.list.find(v => want.includes(tag(v))) : this.list.find(v => tag(v).toLowerCase().split('-')[0] === LANGS[code].tts && tag(v) !== 'zh-HK') || code === 'he' && this.list.find(v => tag(v).startsWith('iw')) || undefined);
+  },
   can(code) { return (!S || S.set.sound) && !!this.find(code); },
   say(text, code, slow, accents = []) {
-    if (S && !S.set.sound) return false; const v = this.list.find(x => accents.includes(x.lang.replace('_', '-'))) || this.find(code); if (!v) return false;
+    if (S && !S.set.sound) return false; const v = this.find(code, accents); if (!v) return false;
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = slow ? .6 : .9; speechSynthesis.speak(u); return true; } catch { return false; }
   },
   stop() { try { speechSynthesis.cancel(); } catch { } },

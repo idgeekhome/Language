@@ -20,6 +20,32 @@ const EMBLEM = {
   talk: 'M-10-9H10V4H0L-6 10V4H-10Z', print: 'M0 11C-4 5-3 1-6-6L-3-7-1-2V-11H2L2-2 5-8 8-6C4 1 5 5 0 11Z', scale: 'M-10-6A5 5 0 0 0 0-6 5 5 0 0 0 10-6V-1A5 5 0 0 1 5 4 5 5 0 0 1 0 9 5 5 0 0 1-5 4 5 5 0 0 1-10-1Z',
 };
 const emblem = (n, x, y, s, c) => `<path fill-rule="evenodd" fill="#${c}" transform="translate(${x} ${y}) scale(${s})" d="${EMBLEM[n] || EMBLEM.star}"/>`;
+/* ---------- Depth ----------
+   Characters and everything they wear are drawn in plain colors. As the last step every plain fill turns into a soft gradient of that color,
+   lit from the upper left, and patterns get a layer of light and shadow on top. The gradients are shared by all drawings on the page. */
+const Depth = {
+  box: null, have: new Set(),
+  add(html) {
+    if (!this.box) {
+      const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('aria-hidden', 'true'); s.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; this.box = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); s.append(this.box); document.body.append(s);
+      const layer = (id, kind, at, stops) => `<${kind}Gradient id="${id}" ${at}>${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</${kind}Gradient>`, W = '#fff', K = '#000';
+      this.box.insertAdjacentHTML('beforeend', layer('d-ball', 'radial', 'cx=".34" cy=".24" r=".9"', [[0, W, .32], [.42, W, 0], [.5, K, 0], [1, K, .3]]) + layer('d-body', 'radial', 'cx=".36" cy=".42" r=".78"', [[0, W, .2], [.4, W, 0], [.5, K, 0], [1, K, .34]]) + layer('d-legs', 'linear', 'gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="100" y2="0" spreadMethod="repeat"', [[0, K, .2], [.26, W, .02], [.4, W, .16], [.6, K, 0], [1, K, .28]]));
+    } if (html) this.box.insertAdjacentHTML('beforeend', html);
+  },
+  fill(hex) {
+    const h = (hex.length < 6 ? [...hex.slice(0, 3)].map(x => x + x).join('') : hex).toLowerCase(); if (!this.have.has(h)) { this.have.add(h); this.add(`<radialGradient id="d-${h}" cx=".34" cy=".24" r=".92"><stop stop-color="${shade(h, .26)}"/><stop offset=".45" stop-color="#${h}"/><stop offset="1" stop-color="${shade(h, -.27)}"/></radialGradient>`); } return `url(#d-${h})`;
+  },
+  // Goes over a finished drawing. data-flat keeps a shape as it is.
+  on(svg) {
+    this.box || this.add(); return svg.split(/(<pattern.*?<\/pattern>|<clipPath.*?<\/clipPath>)/s).map((s, i) => i % 2 ? s : s.replace(/<(?:path|rect|circle|ellipse)\b[^>]*>/g, e => {
+      if (e.includes('data-flat')) return e; const m = /fill="(?:#([0-9a-f]{6}|[0-9a-f]{3})|url\(#p\d+\))"/i.exec(e); if (!m) return e;
+      if (m[1]) return /^0+$/.test(m[1]) ? e : e.replace(m[0], `fill="${this.fill(m[1])}"`);
+      return e + e.replace(m[0], 'fill="url(#d-ball)"').replace(/ (?:stroke|data-j)="[^"]*"/g, '');
+    })).join('');
+  },
+  // An arm or a leg: a line with darker edges and a light streak along the middle.
+  tube(d, c, w) { const h = c.replace('#', ''); return `<g fill="none" stroke-linecap="round"><path d="${d}" stroke="${shade(h, -.2)}" stroke-width="${w}"/><path d="${d}" stroke="${c}" stroke-width="${w * .72}"/><path d="${d}" stroke="${shade(h, .2)}" stroke-width="${w * .26}" opacity=".7"/></g>`; },
+};
 // A fill for a clothing pattern. Returns [defs, paint].
 function paint(pat, a, b) {
   const id = 'p' + (++uid), A = '#' + a, B = '#' + b, P = (w, h, x, tr = '') => [`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" ${tr}><rect width="${w}" height="${h}" fill="${A}"/>${x}</pattern>`, `url(#${id})`];
@@ -44,7 +70,7 @@ const isEmblem = p => p in EMBLEM;
 // The ordinary shape under a piece of time limited clothing.
 const baseId = id => { const c = cut(id), T = themeOf(c.s), x = T && T[c.k]; return x && typeof x !== 'string' ? [c.k, x[0], 'plain', six(x[1]), six(x[2])].join(':') : id; };
 function drawShirt(id) {
-  const T = themeOf(cut(id).s); if (T) { const d = drawShirt(baseId(id)); d.body += T.shirt[3]; return d; }
+  const T = themeOf(cut(id).s); if (T) { const d = drawShirt(baseId(id)); d.body += T.shirt[3]; d.deco += T.shirt[3]; d.em = T.em; return d; }
   const { s, p, a, b } = cut(id), [d, f] = paint(isEmblem(p) ? 'plain' : p, a, b), dk = shade(a, -.18), long = s !== 'tee' && s !== 'polo' && s !== 'vest';
   const arm = s === 'vest' ? '' : long ? 'M72 150Q52 168 51 192' : 'M72 150Q60 158 56 170', arm2 = s === 'vest' ? '' : long ? 'M128 150Q148 168 149 192' : 'M128 150Q140 158 144 170';
   const body = 'M66 152Q66 135 84 134H116Q134 135 134 152L136 210Q100 220 64 210Z';
@@ -56,20 +82,22 @@ function drawShirt(id) {
   if (s === 'robe') x = `<path d="M65 196H135L141 246Q122 252 104 250L100 206 96 250Q78 252 59 246Z" fill="${f}"/><path d="M84 135 112 188M116 135 94 172" fill="none" stroke="#${b}" stroke-width="7"/><path d="M60 243Q78 249 96 247M140 243Q122 249 104 247" fill="none" stroke="#${b}" stroke-width="5"/><rect x="64.500" y="186" width="71" height="11" fill="#${b}"/><path d="M92 196 86 220M97 196 98 222" stroke="#${b}" stroke-width="6"/>`;
   if (s === 'armor') x = `<path d="M58 158Q58 134 84 134L86 146Q70 148 68 160ZM142 158Q142 134 116 134L114 146Q130 148 132 160Z" fill="${shade(a, .12)}"/><path d="M74 146Q100 160 126 146V170Q100 184 74 170Z" fill="${shade(a, .25)}"/><rect x="65" y="190" width="70" height="9" fill="#${b}"/><circle cx="100" cy="194" r="6" fill="${shade(b, .3)}"/>`;
   const em = isEmblem(p) ? emblem(p, 100, s === 'hoodie' ? 176 : 174, s === 'hoodie' ? .9 : 1.35, b) : '';
-  return { defs: d, body: `<path d="${body}" fill="${f}"/>${x}${em}${s === 'robe' ? '' : '<path d="M64 204 64 210Q100 220 136 210L135.700 204Q100 214 64 204Z" fill="#000" opacity=".12"/>'}`, arm, arm2, fill: f, dk };
+  const deco = x + em, hem = s === 'robe' ? '' : '<path d="M64 204 64 210Q100 220 136 210L135.700 204Q100 214 64 204Z" fill="#000" opacity=".12"/>';
+  return { defs: d, body: `<path d="${body}" fill="${f}"/>${deco}${hem}`, deco, arm, arm2, fill: f, dk, s, p, a, b };
 }
 function drawPants(id, bib) {
   const T = themeOf(cut(id).s); if (T) return drawPants(baseId(id), bib) + (bib ? '' : T.pants[3]);
   const { s, p, a, b } = cut(id), [d, f] = paint(isEmblem(p) ? 'plain' : p === 'side' ? (s === 'skirt' ? 'bars' : 'plain') : p, a, b); let o;
   if (s === 'skirt') o = `<path d="M66 204H134L146 246Q100 258 54 246Z" fill="${f}"/>`;
-  else { const y = s === 'shorts' ? 238 : 268, w = s === 'baggy' ? 5 : s === 'flare' ? 10 : 0; o = `<path d="M65 204H135L${134 + w} ${y}H106L100 226 94 ${y}H${66 - w}Z" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/>`; if (p === 'side' && s !== 'skirt') o += `<path d="M69 206V${y}M131 206V${y}" stroke="#${b}" stroke-width="5"/>`; }
+  else { const y = s === 'shorts' ? 238 : 268, w = s === 'baggy' ? 5 : s === 'flare' ? 10 : 0; o = `<path d="M65 204H135L${134 + w} ${y}H106L100 226 94 ${y}H${66 - w}Z" data-flat="" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/>`; if (p === 'side' && s !== 'skirt') o += `<path d="M69 206V${y}M131 206V${y}" stroke="#${b}" stroke-width="5"/>`; }
   if (s === 'cargo') o += `<path d="M62 232H78V250H62ZM122 232H138V250H122Z" fill="${shade(a, -.2)}"/>`; if (s === 'overall') o = (bib ? '' : o) + `<path d="M80 172H120V206H80Z" fill="${f}"/><path d="M82 176 76 140M118 176 124 140" stroke="${shade(a, -.18)}" stroke-width="7"/><circle cx="83" cy="176" r="3" fill="#${b}"/><circle cx="117" cy="176" r="3" fill="#${b}"/>`;
   if (bib) return `<defs>${d}</defs>${o}`;
   if (isEmblem(p)) { const y = s === 'shorts' || s === 'skirt' ? 226 : 244; o += emblem(p, 80, y, .85, b) + emblem(p, 120, y, .85, b); }
+  const leg = /<path d="(M65 204[^"]+)"/.exec(o); if (leg) o += `<path d="${leg[1]}" fill="url(#d-legs)"/>`; // light runs down each leg
   return `<defs>${d}</defs>${o}<rect x="65" y="203" width="70" height="7" fill="#000" opacity=".16"/>`;
 }
-function drawShoes(id) {
-  const T = themeOf(cut(id).s); if (T) return drawShoes(baseId(id)) + [-1, 1].map(m => `<g transform="translate(${m < 0 ? 77 : 123} 274) scale(${m} 1)">${T.shoes[3]}</g>`).join('');
+function drawShoes(id, solo) {
+  const T = themeOf(cut(id).s); if (T && solo) return drawShoes(baseId(id), 1) + T.shoes[3]; if (T) return drawShoes(baseId(id)) + [-1, 1].map(m => `<g transform="translate(${m < 0 ? 77 : 123} 274) scale(${m} 1)">${T.shoes[3]}</g>`).join('');
   const { s, p, a, b } = cut(id), [d, f] = paint(isEmblem(p) ? 'plain' : p, a, b), one = m => { const g = {
     sneaker: `<path d="M-17 0V-14Q-6-19 4-14 8-6 18-5 22-3 21 2H-17Z" fill="${f}"/><rect x="-18" y="0" width="40" height="6" rx="3" fill="#${b}"/><path d="M0-12 6-8M-4-9 3-5" stroke="#${b}" stroke-width="2.500"/>`,
     boot: `<path d="M-17 2V-30H5V-10Q20-9 21 2Z" fill="${f}"/><rect x="-18" y="0" width="40" height="6" rx="2" fill="#${b}"/><rect x="-18" y="-32" width="24" height="7" rx="3" fill="#${b}"/>`,
@@ -78,11 +106,12 @@ function drawShoes(id) {
     rocket: `<path d="M-17 0V-20H4Q8-8 20-6V0Z" fill="${f}"/><rect x="-18" y="-2" width="40" height="6" rx="3" fill="#${b}"/><path d="M-12 4-7 16-2 4ZM6 4 11 16 16 4Z" fill="#ff9a1f"/>`,
     high: `<path d="M-17 0V-28H3L6-14Q18-10 21 2H-17Z" fill="${f}"/><rect x="-18" y="0" width="40" height="6" rx="3" fill="#${b}"/><path d="M-3-24H4M-1-18H6M2-12H9" stroke="#${b}" stroke-width="3"/>`,
     slipper: `<path d="M-17 2V-8Q-8-6-4-12 14-20 22 0V4H-17Z" fill="${f}"/><path d="M-17-8Q-8-6-4-12" fill="none" stroke="#${b}" stroke-width="6" stroke-linecap="round"/>`,
-  }[s] || ''; return `<g transform="translate(${m < 0 ? 77 : 123} 274) scale(${m} 1)">${g}${isEmblem(p) ? emblem(p, s === 'boot' || s === 'high' ? -8 : 4, s === 'boot' || s === 'high' ? -15 : -5, .55, b) : ''}</g>`; };
-  return `<defs>${d}</defs>` + one(-1) + one(1);
+  }[s] || '', art = g + (isEmblem(p) ? emblem(p, s === 'boot' || s === 'high' ? -8 : 4, s === 'boot' || s === 'high' ? -15 : -5, .55, b) : ''); return m ? `<g transform="translate(${m < 0 ? 77 : 123} 274) scale(${m} 1)">${art}</g>` : art; };
+  return `<defs>${d}</defs>` + (solo ? one(0) : one(-1) + one(1));
 }
 function drawGlasses(id) {
-  const T = themeOf(cut(id).s); if (T) return T.face;
+  const P = propOf(cut(id).s); if (P) return P.art;
+  const T = themeOf(cut(id).s); if (T) return cut(id).s[0] === 'b' ? T.beard || '' : T.face;
   const g = cut(id).p === 'gold' ? paint('gold') : ['', '']; return (g[0] && `<defs>${g[0]}</defs>`) + glassesArt(id, g[1]);
 }
 function glassesArt(id, gold) {
@@ -98,7 +127,10 @@ function glassesArt(id, gold) {
     case 'patch': return `<path d="M50 74 150 88" stroke="${A}" stroke-width="4"/><path d="M104 80H138Q138 108 121 108T104 80Z" fill="${A}"/>${emblem('skull', 121, 92, .7, b)}`;
     case 'monocle': return `<g transform="translate(121 92)"><circle r="16" fill="${B}" fill-opacity=".3" stroke="${A}" stroke-width="5"/><path d="M12 12Q24 30 14 48" fill="none" stroke="${A}" stroke-width="2.500"/></g>`;
     case 'goggles': return `<path d="M48 92H152" stroke="${shade(a, -.3)}" stroke-width="10"/>${two(`<circle r="17" fill="${B}" fill-opacity=".45" stroke="${A}" stroke-width="7"/><path d="M-8-4-2-10" stroke="#fff" stroke-width="3"/>`)}`;
+    case 'beard': return `<path fill-rule="evenodd" d="M54 104Q58 138 100 140 142 138 146 104 138 120 124 106 100 98 76 106 62 120 54 104ZM84 113Q100 128 116 113 100 110 84 113Z" fill="${A}"/>`;
+    case 'stache': return `<path d="M100 106Q86 99 74 107 62 113 56 106 60 122 78 118 92 117 100 111 108 117 122 118 140 122 144 106 138 113 126 107 114 99 100 106Z" fill="${A}"/>`;
     case 'three': return `<path d="M52 88H148" stroke="${A}" stroke-width="5"/><path fill-rule="evenodd" d="M60 78H140V107H108L104 98H96L92 107H60ZM66 84V101H90L94 92V84ZM106 84V92L110 101H134V84Z" fill="${A}"/><path d="M66 84H94V92L90 101H66Z" fill="#ff3b4e" fill-opacity=".5"/><path d="M106 84H134V101H110L106 92Z" fill="#27a8ff" fill-opacity=".5"/>`;
+    case 'sleepmask': return `<path d="M54 86Q56 74 76 74 92 74 100 80 108 74 124 74 144 74 146 86 147 108 124 109 108 109 100 98 92 109 76 109 53 108 54 86Z" fill="${A}"/><path d="M68 90Q78 100 88 90M112 90Q122 100 132 90M70 94 66 98M78 96V101M86 94 90 98M114 94 110 98M122 96V101M130 94 134 98" fill="none" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`;
     case 'snorkel': return `<path d="M154 112V40Q154 28 164 28" fill="none" stroke="${B}" stroke-width="8" stroke-linecap="round"/><path d="M154 108Q152 122 120 118" fill="none" stroke="${B}" stroke-width="6" stroke-linecap="round"/><path d="M50 90H150" stroke="${shade(a, -.3)}" stroke-width="8"/><rect x="58" y="74" width="84" height="36" rx="17" fill="#bfeaff" fill-opacity=".5" stroke="${A}" stroke-width="7"/>`;
     case 'clown': return face(A, `<g fill="${B}"><circle cx="46" cy="58" r="17"/><circle cx="40" cy="82" r="15"/><circle cx="60" cy="40" r="13"/><circle cx="154" cy="58" r="17"/><circle cx="160" cy="82" r="15"/><circle cx="140" cy="40" r="13"/></g>`, `<path d="M79 68V74M79 110V118M121 68V74M121 110V118" stroke="#2f8df0" stroke-width="5" stroke-linecap="round"/><path d="M72 112Q100 142 128 112 100 122 72 112Z" fill="#e6334a"/><circle cx="100" cy="102" r="10" fill="#e6334a"/><circle cx="97" cy="98" r="3" fill="#fff"/>`);
     case 'skull': return face(A, '', `<path d="M100 99 94 109H106Z" fill="${B}"/><path d="M78 118H122M84 113V123M92 113V123M100 113V123M108 113V123M116 113V123" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`);
@@ -109,6 +141,7 @@ function glassesArt(id, gold) {
 // A mask over the whole face, with holes so the eyes still show.
 const face = (c, back, front) => `${back}<path fill-rule="evenodd" d="M95 40H105Q149 40 149 84V94Q149 135 105 135H95Q51 135 51 94V84Q51 40 95 40ZM79 79A13 14 0 1 0 79 107 13 14 0 1 0 79 79ZM121 79A13 14 0 1 0 121 107 13 14 0 1 0 121 79Z" fill="${c}"/>${front}`;
 function drawHat(id) {
+  const P = propOf(cut(id).s); if (P) return P.art;
   const T = themeOf(cut(id).s); if (T) return T.hat;
   const { s, p, a, b } = cut(id), [d, f] = paint(isEmblem(p) ? 'plain' : p, a, b), A = p === 'gold' ? f : '#' + a, B = '#' + b, dk = shade(a, -.2), em = (x, y, k) => isEmblem(p) ? emblem(p, x, y, k, b) : '';
   const m = {
@@ -140,39 +173,47 @@ function drawHat(id) {
     viking: `<path d="M50 34Q22 34 24-4 40 14 62 18ZM150 34Q178 34 176-4 160 14 138 18Z" fill="${B}"/><path d="M45 60Q45 12 100 12T155 60Z" fill="${f}"/><path d="M92 13H108V56H92Z" fill="${dk}"/><rect x="43" y="50" width="114" height="13" rx="5" fill="${dk}"/><circle cx="58" cy="56.500" r="3" fill="${B}"/><circle cx="100" cy="56.500" r="3" fill="${B}"/><circle cx="142" cy="56.500" r="3" fill="${B}"/>`,
     propeller: `<path d="M46 60Q46 18 100 18T154 60Z" fill="${f}"/><path d="M78 21Q66 36 68 60H46Q47 28 78 21ZM122 21Q134 36 132 60H154Q153 28 122 21Z" fill="${B}"/><path d="M100 18V4" stroke="${dk}" stroke-width="5"/><path d="M100 4Q70-14 58 0 72 14 100 4 130 14 142 0 130-14 100 4Z" fill="${B}"/><circle cx="100" cy="4" r="5" fill="${dk}"/><rect x="42" y="52" width="116" height="12" rx="6" fill="${dk}"/>`,
     headband: `<path d="M47 72Q50 54 60 50 100 40 140 50 150 54 153 72 100 52 47 72Z" fill="${f}"/>${emblem(isEmblem(p) ? p : 'star', 100, 52, .75, b)}`,
+    nightcap: `<path d="M50 56Q54 4 102 2 148 0 168 58 150 34 140 32L150 56Z" fill="${f}"/><rect x="43" y="46" width="114" height="17" rx="8.500" fill="${B}"/><circle cx="168" cy="62" r="11" fill="${B}"/>${em(92, 28, .9)}`,
+    sunhat: `<path d="M56 54Q56 6 100 6T144 54Z" fill="${f}"/><path d="M55 38H145L146 53H54Z" fill="${B}"/><ellipse cx="100" cy="55" rx="82" ry="10" fill="${dk}"/>${em(100, 45, .6)}`,
+    hardhat: `<path d="M45 58Q45 12 100 12T155 58Z" fill="${f}"/><path d="M90 9Q100 5 110 9V46H90Z" fill="${dk}"/><rect x="40" y="50" width="120" height="11" rx="5.500" fill="${dk}"/><path d="M66 20Q62 32 62 46M134 20Q138 32 138 46" stroke="${dk}" stroke-width="4" fill="none"/>${em(100, 38, .9)}`,
     bow: `<path d="M100 26 64 6V48ZM100 26 136 6V48Z" fill="${f}"/><circle cx="100" cy="27" r="9" fill="${B}"/>`,
   }; return `<defs>${d}</defs>${m[s] || ''}`;
 }
+// Straps run from the shoulders down the front and under the arms.
+const STRAPS = f => `<path d="M85 134Q79 146 79 162T69 192M115 134Q121 146 121 162T131 192" fill="none" stroke="${f}" stroke-width="7.5" stroke-linecap="round"/><path d="M79 160H121" stroke="${f}" stroke-width="4"/>`;
 // Extras: some sit behind the body, some in front, pets stand next to the player.
 function drawExtra(id) {
-  const T = themeOf(cut(id).s); if (T) return cut(id).s[0] === 'b' ? { back: T.back, front: T.front || '' } : { back: '', front: `<g class="pet" transform="translate(172 250)">${T.pet}</g>` };
+  const P = propOf(cut(id).s); if (P) return { back: P.slot === 'back' ? P.art : '', front: P.slot === 'pet' ? `<g class="pet" transform="translate(172 250)">${P.art}</g>` : P.slot === 'neck' ? P.art : '' };
+  const T = themeOf(cut(id).s); if (T) return cut(id).s[0] === 'n' ? { back: '', front: `<path d="M80 134 100 162 120 134" fill="none" stroke="${'#' + six(T.bg[1])}" stroke-width="8" stroke-linejoin="round"/><g transform="translate(100 172) scale(.68)"><path d="M0-24 7-18 16-18 18-9 24-2 19 6 18 15 9 18 2 24-6 19-15 18-18 9-24 2-19-6-18-15-9-18Z" fill="#ffd76a" stroke="#c98a12" stroke-width="2"/><circle r="15.500" fill="#fff"/><circle r="15.500" fill="#${T.bg[0]}" fill-opacity=".28"/>${T.em}</g>` } : cut(id).s[0] === 'b' ? { back: T.back, front: T.front || '' } : { back: '', front: `<g class="pet" transform="translate(172 250)">${T.pet}</g>` };
   const { s, p, a, b } = cut(id), [d, f] = paint(isEmblem(p) ? 'plain' : p, a, b), A = p === 'gold' ? f : '#' + a, B = '#' + b, dk = shade(a, -.2), D = `<defs>${d}</defs>`; let back = '', front = '';
   const eyes = (x, y, g = 9) => `<circle cx="${x - g / 2}" cy="${y}" r="3" fill="#1c1c28"/><circle cx="${x + g / 2}" cy="${y}" r="3" fill="#1c1c28"/>`;
   switch (s) {
     case 'cape': back = `${D}<path d="M72 138H128L160 256Q100 274 40 256Z" fill="${f}"/>${isEmblem(p) ? emblem(p, 100, 236, 1.500, b) : ''}`; front = `<path d="M72 138Q100 154 128 138L126 132H74Z" fill="${A}"/><circle cx="100" cy="146" r="6" fill="${B}"/>`; break;
     case 'wings': back = `${D}<path d="M88 150Q50 96 8 110 18 130 14 146 28 152 28 170 46 172 52 188 74 186 88 170ZM112 150Q150 96 192 110 182 130 186 146 172 152 172 170 154 172 148 188 126 186 112 170Z" fill="${f}"/><path d="M80 160Q50 130 22 122M120 160Q150 130 178 122" stroke="${B}" stroke-width="4" fill="none"/>`; break;
-    case 'pack': back = `${D}<rect x="48" y="140" width="104" height="66" rx="20" fill="${f}"/>`; front = `<path d="M78 136V190M122 136V190" stroke="${B}" stroke-width="8" stroke-linecap="round"/>`; break;
-    case 'jet': back = `<rect x="44" y="142" width="26" height="60" rx="13" fill="${A}"/><rect x="130" y="142" width="26" height="60" rx="13" fill="${A}"/><path class="flame" d="M48 202H66L57 232ZM134 202H152L143 232Z" fill="${B}"/>`; front = `<path d="M78 136V190M122 136V190" stroke="${dk}" stroke-width="7"/>`; break;
-    case 'scarf': front = `${D}<path d="M66 134Q100 154 134 134L136 146Q100 168 64 146Z" fill="${f}"/><path d="M112 150H130L136 192H114Z" fill="${f}"/><path d="M114 192H136" stroke="${B}" stroke-width="5"/>`; break;
+    case 'pack': back = `${D}<rect x="48" y="140" width="104" height="66" rx="20" fill="${f}"/>${isEmblem(p) ? emblem(p, 100, 176, 1.900, b) : ''}`; front = STRAPS(B); break;
+    case 'jet': back = `<rect x="44" y="142" width="26" height="60" rx="13" fill="${A}"/><rect x="130" y="142" width="26" height="60" rx="13" fill="${A}"/><path class="flame" d="M48 202H66L57 232ZM134 202H152L143 232Z" fill="${B}"/>`; front = STRAPS(dk); break;
+    case 'scarf': front = `${D}<path d="M66 134Q100 154 134 134L136 146Q100 168 64 146Z" fill="${f}"/><path d="M112 150H130L136 192H114Z" fill="${f}"/><path d="M114 192H136" stroke="${B}" stroke-width="5"/>${isEmblem(p) ? emblem(p, 123, 174, .750, b) : ''}`; break;
     case 'chain': front = `<path d="M76 136Q100 182 124 136" fill="none" stroke="${A}" stroke-width="5" stroke-dasharray="7 3"/>${emblem(isEmblem(p) ? p : 'coin', 100, 172, 1.100, b)}`; break;
     case 'medal': front = `<path d="M82 134 100 168 118 134" fill="none" stroke="${B}" stroke-width="8"/><circle cx="100" cy="176" r="13" fill="${A}"/>${emblem(isEmblem(p) ? p : 'star', 100, 176, .7, 'ffffff')}`; break;
+    case 'apron': front = `${D}<path d="M85 136 80 156M115 136 120 156" stroke="${B}" stroke-width="5" fill="none"/><path d="M79 152H121L123 180H133L135 226Q100 236 65 226L67 180H77Z" fill="${f}"/><path d="M79 152H121L121.500 158H78.500Z" fill="${B}"/><path d="M82 198H118V210Q100 220 82 210Z" fill="${dk}"/>${isEmblem(p) ? emblem(p, 100, 176, 1.200, b) : ''}`; break;
+    case 'stetho': front = `<path d="M83 134Q80 160 92 168 100 172 108 168 120 160 117 134M100 171Q100 190 113 189" fill="none" stroke="${A}" stroke-width="4.500" stroke-linecap="round"/><circle cx="117" cy="188" r="8" fill="${B}"/><circle cx="117" cy="188" r="4" fill="${A}"/>`; break;
     case 'tie': front = `<path d="M100 144 78 134V156ZM100 144 122 134V156Z" fill="${A}"/><circle cx="100" cy="145" r="6" fill="${B}"/>`; break;
     case 'tail': back = `<path d="M120 210Q176 220 178 262 184 276 192 268 196 210 130 192Z" fill="${A}"/><path d="M150 210 160 196 164 218ZM172 226 186 218 182 240Z" fill="${B}"/>`; break;
     case 'balloon': back = `<path d="M150 192Q168 140 160 74" fill="none" stroke="#8b93a8" stroke-width="2.500"/><g class="float"><ellipse cx="162" cy="44" rx="26" ry="32" fill="${A}"/>${emblem(isEmblem(p) ? p : 'star', 162, 44, 1.200, b)}<path d="M156 76H168L162 70Z" fill="${dk}"/></g>`; break;
     case 'sack': back = `<path d="M128 150Q176 134 184 186 184 222 148 220 118 214 128 150Z" fill="${A}"/>${emblem(isEmblem(p) ? p : 'coin', 160, 186, 1.300, b)}`; break;
     case 'cat': case 'dog': front = `<g class="pet" transform="translate(172 252)"><ellipse cy="14" rx="19" ry="17" fill="${A}"/><circle cy="-10" r="18" fill="${A}"/>${s === 'cat' ? `<path d="M-17-14-15-36-2-26ZM17-14 15-36 2-26Z" fill="${A}"/>` : `<path d="M-16-20Q-30-14-24 6L-14 0ZM16-20Q30-14 24 6L14 0Z" fill="${B}"/>`}<ellipse cy="-3" rx="8" ry="6" fill="${B}"/><circle cy="-6" r="2.500" fill="#1c1c28"/>${eyes(0, -14, 14)}<path d="M-8 28V20M8 28V20" stroke="${B}" stroke-width="7" stroke-linecap="round"/></g>`; break;
-    case 'guitar': back = `<g transform="rotate(38 100 180)"><rect x="93" y="70" width="14" height="80" rx="3" fill="${dk}"/><rect x="88" y="54" width="24" height="24" rx="5" fill="${A}"/><path d="M100 138Q128 134 126 158 120 172 134 188 138 222 100 224 62 222 66 188 80 172 74 158 72 134 100 138Z" fill="${A}"/><circle cx="100" cy="180" r="12" fill="${B}"/><path d="M97 66V206M103 66V206" stroke="#fff" stroke-width="1.500" opacity=".8"/></g>`; front = `<path d="M74 138 128 200" stroke="${B}" stroke-width="7" stroke-linecap="round"/>`; break;
+    case 'guitar': back = `<g transform="rotate(38 100 180)"><rect x="93" y="70" width="14" height="80" rx="3" fill="${dk}"/><rect x="88" y="54" width="24" height="24" rx="5" fill="${A}"/><path d="M100 138Q128 134 126 158 120 172 134 188 138 222 100 224 62 222 66 188 80 172 74 158 72 134 100 138Z" fill="${A}"/><circle cx="100" cy="180" r="12" fill="${B}"/>${isEmblem(p) ? emblem(p, 100, 202, .800, b) : ''}<path d="M97 66V206M103 66V206" stroke="#fff" stroke-width="1.500" opacity=".8"/></g>`; front = `<path d="M74 138 128 200" stroke="${B}" stroke-width="7" stroke-linecap="round"/>`; break;
     case 'penguin': front = `<g class="pet" transform="translate(172 250)"><ellipse cy="0" rx="21" ry="30" fill="${A}"/><path d="M-19-6Q-32 6-25 18ZM19-6Q32 6 25 18Z" fill="${A}"/><ellipse cy="6" rx="14" ry="21" fill="#fff"/><circle cx="-6" cy="-12" r="7" fill="#fff"/><circle cx="6" cy="-12" r="7" fill="#fff"/>${eyes(0, -12, 11)}<path d="M-6-6H6L0 2Z" fill="#ffb21f"/><path d="M-16 28H-2V34H-18ZM2 28H16L18 34H2Z" fill="#ffb21f"/><path d="M-14 4Q0 12 14 4" fill="none" stroke="${B}" stroke-width="5"/></g>`; break;
     case 'fox': front = `<g class="pet" transform="translate(170 252)"><path d="M14 22Q40 18 34-14 18-4 12 14Z" fill="${A}"/><path d="M34-14Q24-8 21 0L33 3Q36-6 34-14Z" fill="#fff"/><ellipse cy="14" rx="17" ry="17" fill="${A}"/><path d="M-20-32-4-24H4L20-32 18-8 0 6-18-8Z" fill="${A}"/><path d="M-17-9-6-8 0 5ZM17-9 6-8 0 5Z" fill="#fff"/>${eyes(0, -13, 14)}<circle cy="2" r="3.500" fill="#1c1c28"/><path d="M-12 1Q0 10 12 1" fill="none" stroke="${B}" stroke-width="5"/></g>`; break;
     case 'panda': front = `<g class="pet" transform="translate(172 252)"><circle cx="-15" cy="-26" r="8" fill="${A}"/><circle cx="15" cy="-26" r="8" fill="${A}"/><ellipse cy="14" rx="20" ry="17" fill="#fff"/><path d="M-20 8Q-8 14-10 28-22 26-20 8ZM20 8Q8 14 10 28 22 26 20 8Z" fill="${A}"/><circle cy="-11" r="19" fill="#fff"/><ellipse cx="-8" cy="-13" rx="6" ry="7" fill="${A}"/><ellipse cx="8" cy="-13" rx="6" ry="7" fill="${A}"/><circle cx="-7" cy="-13" r="2.200" fill="#fff"/><circle cx="7" cy="-13" r="2.200" fill="#fff"/><ellipse cy="-5" rx="3.500" ry="2.500" fill="#1c1c28"/><path d="M-12 3Q0 11 12 3" fill="none" stroke="${B}" stroke-width="5"/></g>`; break;
     case 'ghost': front = `<g class="float"><path d="M154 262V222Q154 200 173 200T192 222V262L184 254 173 262 162 254Z" fill="${A}"/>${eyes(173, 222, 13)}<ellipse cx="173" cy="234" rx="5" ry="6" fill="${B}"/></g>`; break;
     case 'ufo': front = `<g class="float"><path d="M158 212A15 16 0 0 1 188 212Z" fill="${B}" opacity=".7"/><ellipse cx="173" cy="216" rx="26" ry="9" fill="${A}"/><circle cx="160" cy="217" r="2.500" fill="#fff"/><circle cx="173" cy="219" r="2.500" fill="#fff"/><circle cx="186" cy="217" r="2.500" fill="#fff"/></g>`; break;
-    case 'bird': front = `<g class="pet" transform="translate(146 130)"><path d="M-12 6Q-14-20 4-20T20 2Q18 20 4 22L-10 38Z" fill="${A}"/><path d="M16-12 30-6 17 0Z" fill="#ffb21f"/><path d="M-4 0Q8 2 8 14-6 14-4 0Z" fill="${B}"/><circle cx="9" cy="-10" r="3" fill="#1c1c28"/></g>`; break;
-    case 'drake': front = `<g class="pet" transform="translate(172 250)"><path d="M-6 0-30-22-24 2ZM6 0 30-22 24 2Z" fill="${B}"/><ellipse cy="14" rx="17" ry="17" fill="${A}"/><circle cy="-12" r="17" fill="${A}"/><path d="M-12-24-14-38-4-28ZM12-24 14-38 4-28Z" fill="${B}"/>${eyes(0, -15, 14)}<path d="M-6-5H6" stroke="${dk}" stroke-width="3" stroke-linecap="round"/><ellipse cy="17" rx="9" ry="11" fill="${B}" opacity=".7"/></g>`; break;
+    case 'bird': front = `<g class="pet" transform="translate(162 126)"><g class="float">${KIT.wing(-4, 0, `<path d="M2 4Q-8-34-30-36-26-26-30-18-22-16-22-6-14-6-10 6Z" fill="${dk}"/>`, 'side far')}<path d="M-12 6Q-14-20 4-20T20 2Q18 20 4 22L-10 38Z" fill="${A}"/><path d="M16-12 30-6 17 0Z" fill="#ffb21f"/><circle cx="9" cy="-10" r="3" fill="#1c1c28"/>${KIT.wing(-2, 4, `<path d="M6 4Q-10-26-38-24-32-16-36-8-27-6-26 3-17 3-8 14 4 14 6 4Z" fill="${B}"/>`, 'side near')}</g></g>`; break;
+    case 'drake': front = `<g class="pet" transform="translate(172 250)"><g class="float">${KIT.mz(KIT.wing(10, 2, `<path d="M6-2Q16-30 38-26 32-18 34-8 27-8 24 2 17 0 6 9Z" fill="${B}"/>`))}<ellipse cy="14" rx="17" ry="17" fill="${A}"/><circle cy="-12" r="17" fill="${A}"/><path d="M-12-24-14-38-4-28ZM12-24 14-38 4-28Z" fill="${B}"/>${eyes(0, -15, 14)}<path d="M-6-5H6" stroke="${dk}" stroke-width="3" stroke-linecap="round"/><ellipse cy="17" rx="9" ry="11" fill="${B}" opacity=".7"/></g></g>`; break;
     case 'bot': front = `<g class="pet" transform="translate(172 250)"><rect x="-17" y="-2" width="34" height="28" rx="7" fill="${A}"/><rect x="-19" y="-30" width="38" height="26" rx="9" fill="${A}"/><rect x="-14" y="-25" width="28" height="15" rx="6" fill="#10142a"/><circle cx="-6" cy="-17" r="3.500" fill="${B}"/><circle cx="6" cy="-17" r="3.500" fill="${B}"/><path d="M0-30V-40" stroke="${A}" stroke-width="4"/><circle cy="-42" r="4" fill="${B}"/></g>`; break;
-  } if (p === 'gold' && !back.startsWith(D)) back = D + back; return { back, front };
+  } if (p === 'gold') { if (!back) front = D + front; else if (!back.startsWith(D)) back = D + back; } return { back, front };
 }
-function drawScene(id) { const T = themeOf(cut(id).s); if (T) return T.scene; const { p, a, b } = cut(id), [d, f] = paint(isEmblem(p) ? 'plain' : p, a, b); let e = ''; if (isEmblem(p)) for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) e += emblem(p, 25 + x * 50 + (y % 2) * 22, 20 + y * 65, 1.200, b); return `<defs>${d}</defs><rect x="-40" y="-40" width="280" height="380" fill="${f}"/>${e}`; }
+function drawScene(id) { const P = propOf(cut(id).s); if (P) return P.art; const T = themeOf(cut(id).s); if (T) return T.scene; const { p, a, b } = cut(id), [d, f] = paint(isEmblem(p) ? 'plain' : p, a, b); let e = ''; if (isEmblem(p)) for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) e += emblem(p, 25 + x * 50 + (y % 2) * 22, 20 + y * 65, 1.200, b); return `<defs>${d}</defs><rect x="-40" y="-40" width="280" height="380" fill="${f}"/>${e}`; }
 
 const EYES = [
   g => g(`<g class="pup"><ellipse rx="7" ry="9.500" fill="#1c1c28"/><circle cx="2.500" cy="-3.500" r="2.600" fill="#fff"/></g>`),
@@ -182,10 +223,12 @@ const EYES = [
   g => g(`<ellipse rx="10" ry="12" fill="#fff"/><g class="pup"><circle cx="0" cy="2" r="6.500" fill="#2f7a4d"/><circle cx="0" cy="2" r="3.500" fill="#1c1c28"/></g><path d="M-11-3Q0-12 11-3V-14H-11Z" fill="var(--skin)"/>`),
 ];
 const MOUTHS = ['M88 112Q100 124 112 112', 'M86 110Q100 114 114 110 112 128 100 128T86 110Z', 'M92 116Q104 118 112 110', 'M90 114H110', 'M84 109Q100 130 116 109Z'];
-const FACE = [[0, 0, 0], [1, 1, 0], [0, 2, 1], [3, 0, 2], [2, 4, 2], [4, 3, 0], [3, 1, 1], [1, 2, 3], [0, 4, 3]]; // eyes, mouth, detail
+const FACE = [[0, 0, 0], [1, 1, 0], [0, 2, 1], [3, 0, 2], [2, 4, 2], [4, 3, 0], [3, 1, 1], [1, 2, 0], [0, 4, 2]]; // eyes, mouth, detail
 
 // Hats that cover the top of the head hide the hair above this line.
-const BRIM = { cap: 54, beanie: 56, top: 50, santa: 54, witch: 52, cowboy: 58, police: 52, robber: 56, pirate: 48, pumpkin: 54, grad: 46, chef: 50, viking: 56, propeller: 56, dino: 58, knight: 60, party: 30 };
+const BRIM = { cap: 54, beanie: 56, top: 50, santa: 54, witch: 52, cowboy: 58, police: 52, robber: 56, pirate: 48, pumpkin: 54, grad: 46, chef: 50, viking: 56, propeller: 56, nightcap: 54, sunhat: 52, hardhat: 56, dino: 999, knight: 999, space: 999, party: 30 };
+// Hair of which a hat covers most disappears completely, so no loose bits stick out. hair style -> the lowest edge of a hat that still leaves most of it in view. 999 above: a hat around the whole head.
+const HAIR_FITS = { 1: 49, 2: 49, 3: 40, 5: 20, 7: 20 };
 function hair(style, c) {
   const C = '#' + c, D = shade(c, -.15), fringe = `<path d="M50 88Q42 34 102 32 160 34 150 88 144 58 118 52 90 76 50 88Z" fill="${C}"/>`, r = { back: '', front: '' };
   switch (style) {
@@ -201,40 +244,44 @@ function hair(style, c) {
     case 10: r.back = `<path d="M40 92Q38 24 100 24T160 92L168 164Q100 188 32 164Z" fill="${D}"/>`; r.front = `<path fill-rule="evenodd" d="M44 92Q42 26 100 26T156 92Q156 142 100 150 44 142 44 92ZM100 50Q60 52 60 92 62 132 100 134 138 132 140 92 140 52 100 50Z" fill="${C}"/>`; break;
   } return r;
 }
-// A pin worn on the chest: a coloured disc or shield with an emblem.
-function drawBadge(id) {
-  const T = themeOf(cut(id).s); if (T) return `<path d="M0-24 7-18 16-18 18-9 24-2 19 6 18 15 9 18 2 24-6 19-15 18-18 9-24 2-19-6-18-15-9-18Z" fill="#ffd76a" stroke="#c98a12" stroke-width="2"/><circle r="15.500" fill="#fff"/><circle r="15.500" fill="#${T.bg[0]}" fill-opacity=".28"/>${T.em}`;
-  const { s, p, a, b } = cut(id), d = { disc: 'M0-20A20 20 0 1 0 0 20 20 20 0 1 0 0-20Z', shield: 'M0-22Q10-16 19-17 20 10 0 22-20 10-19-17-10-16 0-22Z', hex: 'M0-22 19-11V11L0 22-19 11V-11Z', burst: 'M0-23 6-16 14-19 16-10 23-7 19 0 23 7 16 10 14 19 6 16 0 23-6 16-14 19-16 10-23 7-19 0-23-7-16-10-14-19-6-16Z' }[s] || '';
-  return `<path d="${d}" fill="#${a}" stroke="${shade(a, -.3)}" stroke-width="3" stroke-linejoin="round"/>${emblem(p, 0, 0, 1.050, b)}`;
+// A collected face: eyes, nose, mouth and what belongs to it, without the head.
+function drawLook(id) {
+  const { s } = cut(id), F = WHOLE[s]; if (!F) return ''; const own = themeOf(s) ? themeOf(s).look : '';
+  return `<g class="eyes"><g transform="translate(79 92)">${F.eyes[0]}</g><g transform="translate(121 92)">${F.eyes[1]}</g></g>${F.art}${own ? `<g>${own}</g>` : ''}${F.mouth ? `<g class="mouth">${F.mouth}</g><ellipse class="mouth-talk" cx="100" cy="116" rx="10" ry="8" fill="#8c2230"/>` : ''}`;
 }
-/* Draw a whole character. o.view crops: 'head' or 'full'. */
-function avatar(a, o = {}) {
-  const sk = SKINS[a.skin] || SKINS[1], SK = '#' + sk, dk = shade(sk, -.13), sh = drawShirt(a.shirt), h = hair(a.hair, hairHex(a.hairC)), ex = a.extra ? drawExtra(a.extra) : { back: '', front: '' }, F = FACE[a.face] || FACE[0];
-  const eye = EYES[F[0]](x => `<g transform="translate(79 92)">${x}</g><g transform="translate(121 92)">${x}</g>`), mo = F[1], open = mo === 1 || mo === 4, worn = cut(a.hat).s, mask = cut(a.glasses).s, brim = themeOf(worn) ? themeOf(worn).brim : BRIM[worn], hid = ++uid;
+const headArt = sk => `<circle cx="51" cy="94" r="10" fill="#${sk}"/><circle cx="149" cy="94" r="10" fill="#${sk}"/><rect x="51" y="40" width="98" height="94" rx="44" fill="#${sk}"/>`;
+// Everything a character is made of, as drawings: used by the still character below and by the jointed one in js/rig.js.
+function partsOf(a) {
+  const look = WHOLE[cut(a.look).s], sk = look && look.skin || SKINS[a.skin] || SKINS[1], SK = '#' + sk, dk = shade(sk, -.13), sh = drawShirt(a.shirt), h = hair(a.hair, hairHex(a.hairC)), pet = a.extra && slotOf(a.extra) === 'extra' ? drawExtra(a.extra).front : '', ex = ['back', 'neck'].map(k => a[k]).filter(Boolean).map(drawExtra).reduce((x, y) => ({ back: x.back + (y.back || ''), front: x.front + (y.front || '') }), { back: '', front: '' }), F = FACE[a.face] || FACE[0];
+  const eye = EYES[F[0]](x => `<g transform="translate(79 92)">${x}</g><g transform="translate(121 92)">${x}</g>`), mo = F[1], open = mo === 1 || mo === 4, worn = cut(a.hat).s, mask = cut(a.glasses).s, brim = (themeOf(worn) || propOf(worn) || {}).brim || BRIM[worn], covered = brim > (HAIR_FITS[a.hair] || 900), hid = ++uid;
   // Tucks hair under a hat; the big round style keeps showing behind it.
-  const under = (x, back) => !x || !back && /^(clown|robot)$/.test(mask) ? '' : brim && !(back && a.hair === 8) ? `<clipPath id="h${hid}${back ? 'b' : 'f'}"><path d="M-20 ${brim}H220V300H-20Z"/></clipPath><g clip-path="url(#h${hid}${back ? 'b' : 'f'})">${x}</g>` : x;
-  const arm = (p, c) => p ? `<path d="${p}" fill="none" stroke="${sh.fill.startsWith('url') ? '#' + cut(baseId(a.shirt)).a : sh.fill}" stroke-width="22" stroke-linecap="round"/>` : '';
+  const under = (x, back) => !x || covered || !back && /^(clown|robot)$/.test(mask) ? '' : brim && !(back && a.hair === 8) ? `<clipPath id="h${hid}${back ? 'b' : 'f'}"><path d="M-20 ${brim}H220V300H-20Z"/></clipPath><g clip-path="url(#h${hid}${back ? 'b' : 'f'})">${x}</g>` : x;
+  const face = look ? drawLook(a.look) : `<g class="eyes">${eye}</g><path d="M96 100Q100 106 104 100" fill="none" stroke="${dk}" stroke-width="4" stroke-linecap="round"/>
+${F[2] === 1 ? `<g fill="${dk}"><circle cx="68" cy="108" r="2"/><circle cx="74" cy="112" r="2"/><circle cx="132" cy="108" r="2"/><circle cx="126" cy="112" r="2"/></g>` : F[2] === 2 ? '<g fill="#ff6b6b" opacity=".35"><circle cx="68" cy="110" r="8"/><circle cx="132" cy="110" r="8"/></g>' : ''}
+<path class="mouth" d="${MOUTHS[mo]}" fill="${open ? '#8c2230' : 'none'}" stroke="${open ? 'none' : '#5a2a22'}" stroke-width="4.500" stroke-linecap="round"/><ellipse class="mouth-talk" cx="100" cy="116" rx="10" ry="8" fill="#8c2230"/>`;
+  return { sk, SK, dk, sh, ex, pet, bare: face, face: face + (a.glasses ? drawGlasses(a.glasses) : ''), brim, under, hairBack: under(h.back, 1), hairFront: under(h.front), hat: a.hat ? drawHat(a.hat) : '', sleeve: sh.fill.startsWith('url') ? '#' + cut(baseId(a.shirt)).a : sh.fill, bib: /^pants:overall/.test(baseId(a.pants)) };
+}
+/* Draw a whole character. o.view crops: 'head' or 'full'. o.rig, or a victory animation, draws the jointed character. */
+function avatar(a, o = {}) {
+  if (o.view !== 'head' && (o.rig || /\bem-/.test(o.cls))) return Rig.draw(a, o);
+  const { SK, dk, sk, sh, ex, pet, face, hairBack, hairFront, hat, sleeve, bib } = partsOf(a), full = o.view !== 'head';
+  const arm = p => p ? Depth.tube(p, sleeve, 22) : '';
   // An arm that holds something is raised, with the thing drawn in its hand.
-  const armOf = (r, item) => { const g = `<path d="${r ? 'M128 150Q148 168 149 194' : 'M72 150Q52 168 51 194'}" fill="none" stroke="${SK}" stroke-width="18" stroke-linecap="round"/>${arm(r ? sh.arm2 : sh.arm)}`, x = r ? 149 : 51, hand = `<circle cx="${x}" cy="200" r="10" fill="${SK}"/>`; return item ? `<g class="holds"><g transform="rotate(${r ? -62 : 62} ${r ? 128 : 72} 150)">${g}</g><g transform="translate(${r ? 182 : 18} 155)">${item}<circle r="9" fill="${SK}"/></g></g>` : `<g class="arm-${r ? 'r' : 'l'}">${g}${hand}</g>`; };
-  const view = o.view === 'head' ? '36 -6 128 146' : '0 -30 200 320';
-  return `<svg class="av ${o.cls || ''}" viewBox="${view}" style="--skin:${SK}" aria-hidden="true"><g class="av-all"><g>${ex.back}</g>${o.view === 'head' ? '' : `<ellipse cx="100" cy="281" rx="52" ry="7" fill="#000" opacity=".12"/><path d="M82 206V${o.sit ? 244 : 270}M118 206V${o.sit ? 244 : 270}" stroke="${SK}" stroke-width="20"/>${o.sit ? `<g transform="translate(0 -28)">${drawShoes(a.shoes)}</g><g transform="translate(0 82.400) scale(1 .6)">${drawPants(a.pants)}</g>` : drawShoes(a.shoes) + drawPants(a.pants)}`}
-<g class="av-top">${under(h.back, 1)}${armOf(0, o.left)}${armOf(1, o.right)}
-<rect x="88" y="120" width="24" height="24" rx="8" fill="${dk}"/><defs>${sh.defs}</defs>${sh.body}${/^pants:overall/.test(baseId(a.pants)) && o.view !== 'head' ? drawPants(a.pants, 1) : ''}${a.badge && o.view !== 'head' ? `<g transform="translate(117 160) scale(.6)">${drawBadge(a.badge)}</g>` : ''}
-<g class="av-head"><circle cx="51" cy="94" r="10" fill="${SK}"/><circle cx="149" cy="94" r="10" fill="${SK}"/><rect x="51" y="40" width="98" height="94" rx="44" fill="${SK}"/>
-<g class="eyes">${eye}</g><path d="M96 100Q100 106 104 100" fill="none" stroke="${dk}" stroke-width="4" stroke-linecap="round"/>
-${F[2] === 1 ? `<g fill="${dk}"><circle cx="68" cy="108" r="2"/><circle cx="74" cy="112" r="2"/><circle cx="132" cy="108" r="2"/><circle cx="126" cy="112" r="2"/></g>` : F[2] === 2 ? '<g fill="#ff6b6b" opacity=".35"><circle cx="68" cy="110" r="8"/><circle cx="132" cy="110" r="8"/></g>' : F[2] === 3 ? `<path d="M54 104Q58 138 100 140 142 138 146 104 138 120 124 106 100 98 76 106 62 120 54 104Z" fill="#${hairHex(a.hairC)}"/>` : ''}
-<path class="mouth" d="${MOUTHS[mo]}" fill="${open ? '#8c2230' : 'none'}" stroke="${open ? 'none' : F[2] === 3 ? '#fff' : '#5a2a22'}" stroke-width="4.500" stroke-linecap="round"/><ellipse class="mouth-talk" cx="100" cy="116" rx="10" ry="8" fill="#8c2230"/>
-${a.glasses ? drawGlasses(a.glasses) : ''}${under(h.front)}${a.hat ? drawHat(a.hat) : ''}</g></g>${ex.front}</g></svg>`;
+  const armOf = (r, item) => { const g = `${Depth.tube(r ? 'M128 150Q148 168 149 194' : 'M72 150Q52 168 51 194', SK, 18)}${arm(r ? sh.arm2 : sh.arm)}`, x = r ? 149 : 51, hand = `<circle cx="${x}" cy="200" r="10" fill="${SK}"/>`; return item ? `<g class="holds"><g transform="rotate(${r ? -62 : 62} ${r ? 128 : 72} 150)">${g}</g><g transform="translate(${r ? 182 : 18} 155)">${item}<circle r="9" fill="${SK}"/></g></g>` : `<g class="arm-${r ? 'r' : 'l'}">${g}${hand}</g>`; };
+  return Depth.on(`<svg class="av ${o.cls || ''}" viewBox="${full ? '0 -30 200 320' : '36 -6 128 146'}" style="--skin:${SK};--nose:${dk}" aria-hidden="true"><g class="av-all">${full ? '<ellipse cx="100" cy="281" rx="52" ry="7" fill="#000" opacity=".12"/>' : ''}<g>${ex.back}</g>${full ? `<g>${Depth.tube(`M82 206V${o.sit ? 244 : 262}M118 206V${o.sit ? 244 : 262}`, SK, 20)}${o.sit ? `<g transform="translate(0 -28)">${drawShoes(a.shoes)}</g><g transform="translate(0 82.400) scale(1 .6)">${drawPants(a.pants)}</g>` : drawShoes(a.shoes) + drawPants(a.pants)}</g>` : ''}
+<g class="av-top">${hairBack}${armOf(0, o.left)}${armOf(1, o.right)}
+<rect x="88" y="120" width="24" height="24" rx="8" fill="${dk}"/><defs>${sh.defs}</defs>${sh.body}${bib && full ? drawPants(a.pants, 1) : ''}
+<g class="av-head">${headArt(sk)}${face}${hairFront}${hat}</g></g>${ex.front}${pet ? `<g class="mypet">${pet}</g>` : ''}</g></svg>`);
 }
 // A picture of one item on its own, for the shop, passes and wardrobe.
-const VIEW = { shirt: '34 118 132 106', pants: '48 196 104 80', shoes: '54 236 92 50', glasses: '40 60 120 66', hat: '20 -34 164 184', extra: '0 6 206 280', scene: '0 0 200 300', badge: '-26 -26 52 52' };
-function itemArt(id) {
-  const k = cut(id).k; let x, v = VIEW[k]; if (k === 'title') return `<span class="titleart" dir="auto">${esc(titleText(id))}</span>`;
-  if (k === 'shirt') { const s = drawShirt(id), c = s.fill.startsWith('url') ? '#' + cut(baseId(id)).a : s.fill; x = `<defs>${s.defs}</defs>${s.arm ? `<path d="${s.arm}" fill="none" stroke="${c}" stroke-width="22" stroke-linecap="round"/><path d="${s.arm2}" fill="none" stroke="${c}" stroke-width="22" stroke-linecap="round"/>` : ''}${s.body}`; }
-  else if (k === 'pants') { x = drawPants(id); if (/:overall/.test(baseId(id))) v = '40 134 120 140'; } else if (k === 'shoes') x = drawShoes(id); else if (k === 'glasses') { x = drawGlasses(id); if (/:(clown|skull|kitty|robot|snorkel|t-)/.test(id)) v = '22 10 156 130'; }
-  else if (k === 'hat') { x = drawHat(id); v = /:t-/.test(id) ? '4 -40 192 170' : /:(space|knight|dino)/.test(id) ? '24 -20 160 176' : '20 -34 164 112'; }
-  else if (k === 'badge') x = drawBadge(id);
+const VIEW = { shirt: '34 118 132 106', pants: '48 196 104 80', shoes: '54 236 92 50', glasses: '40 60 120 66', look: '34 34 132 118', hat: '20 -34 164 184', extra: '0 6 206 280', scene: '0 0 200 300' };
+function itemArt(id, who) {
+  const k = cut(id).k; let x, v = VIEW[k]; if (k === 'emote') return `<span class="emoteart">${avatar({ ...(S ? S.av : DEFAULT_AV()), extra: '', back: '', ...who }, { cls: 'em-' + cut(id).s })}</span>`; if (k === 'title') return `<span class="titleart" dir="auto">${esc(titleText(id))}</span>`;
+  if (k === 'shirt') { const s = drawShirt(id), c = s.fill.startsWith('url') ? '#' + cut(baseId(id)).a : s.fill; x = `<defs>${s.defs}</defs>${s.arm ? Depth.tube(s.arm + s.arm2, c, 22) : ''}${s.body}`; }
+  else if (k === 'pants') { x = drawPants(id); if (/:overall/.test(baseId(id))) v = '40 134 120 140'; } else if (k === 'shoes') x = drawShoes(id); else if (k === 'glasses') { x = drawGlasses(id); if (/:(clown|skull|kitty|robot|snorkel|beard|stache|[tpbn]-)/.test(id)) v = '22 10 156 130'; }
+  else if (k === 'hat') { x = drawHat(id); v = /:[tp]-/.test(id) ? '4 -40 192 170' : /:(space|knight|dino)/.test(id) ? '24 -20 160 176' : '20 -34 164 112'; }
+  else if (k === 'look') { const sk = WHOLE[cut(id).s]?.skin || SKINS[S ? S.av.skin : 1] || SKINS[1]; x = `<g style="--skin:#${sk};--nose:${shade(sk, -.13)}">${headArt(sk)}${drawLook(id)}</g>`; }
   else if (k === 'scene') x = drawScene(id);
-  else { const e = drawExtra(id), s = cut(id).s; x = e.back + e.front; v = { cape: '30 124 140 150', wings: '0 90 200 110', pack: '38 126 124 92', jet: '34 130 132 110', scarf: '54 124 92 80', chain: '66 128 68 62', medal: '66 128 68 66', tie: '70 128 60 34', tail: '112 184 90 96', balloon: '126 6 74 116', guitar: '20 60 150 160', sack: '112 136 84 94', bird: '132 98 56 74' }[s] || (s.startsWith('b-') ? '-10 60 220 210' : s.startsWith('t-') ? '132 198 80 90' : '') || '134 198 72 86'; }
-  return `<svg class="item" viewBox="${v}" aria-hidden="true">${x}</svg>`;
+  else { const e = drawExtra(id), s = cut(id).s, P = propOf(s); x = e.back + e.front; v = { cape: '30 124 140 150', wings: '0 90 200 110', pack: '38 126 124 92', jet: '34 130 132 110', scarf: '54 124 92 80', chain: '66 128 68 62', medal: '66 128 68 66', tie: '70 128 60 34', apron: '52 126 96 108', stetho: '68 126 66 76', tail: '112 184 90 96', balloon: '126 6 74 116', guitar: '20 60 150 160', sack: '112 136 84 94', bird: '120 84 76 86', drake: '130 202 84 84' }[s] || (P ? { back: '-10 60 220 210', pet: '118 178 108 108', neck: '54 118 92 100' }[P.slot] : s.startsWith('b-') ? '-10 60 220 210' : s.startsWith('t-') ? '122 196 100 96' : s.startsWith('n-') ? '62 126 76 70' : '') || '134 198 72 86'; }
+  return `<svg class="item" viewBox="${v}" aria-hidden="true">${k === 'scene' ? x : Depth.on(x)}</svg>`;
 }

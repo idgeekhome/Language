@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Jargon</title>
-<meta name="claude:search" content="Jargon is a 2D language-learning game. The player makes a character, flies over an animated cartoon world map, picks one of 21 languages, and plays generated levels with talking characters, spelling, matching and listening. It has XP, coins, reward passes, a cosmetics shop and 100 achievements.">
+<meta name="claude:search" content="Jargon is a 2D language-learning game. The player makes a character, flies over an animated cartoon world map, picks one of 31 languages, each in its three most common versions, and plays generated levels with talking characters, spelling, matching and listening. It has XP, coins, reward passes, a cosmetics shop and 100 achievements.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Learn a language by exploring the world. Pick a pin, talk to people, earn rewards.">
 <meta name="theme-color" content="#3ad3d0">
@@ -19,7 +19,9 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-view="">
-<div id="map" dir="ltr"><div id="world"></div><div id="shade"></div><div id="clouds" class="hide" aria-hidden="true"></div></div>
+<div id="intro" dir="ltr" aria-hidden="true"><div class="iw"></div></div>
+<script src="js/start.js"></script>
+<div id="map" dir="ltr"><div id="land" aria-hidden="true"></div><canvas id="view" aria-hidden="true"></canvas><div id="labels"></div><button id="hot" hidden></button><div id="pins"></div></div>
 <button id="backBtn" class="signbtn round" aria-label="World Map"></button>
 <button id="langBtn" class="signbtn wide"></button>
 <button id="boardBtn" class="signbtn"></button>
@@ -29,20 +31,34 @@
 <div id="sky"></div>
 <div id="lesson" hidden></div>
 <div id="white"></div>
+<div id="tour" role="dialog" aria-modal="true" aria-live="polite" hidden></div>
 <div id="modal"></div>
 <div id="confetti" aria-hidden="true"></div>
 <div id="toasts" aria-live="polite"></div>
 <script src="js/config.js"></script>
 <script src="js/block.js"></script>
 <script src="js/core.js"></script>
+<script src="js/versions.js"></script>
 <script src="js/timed.js"></script>
+<script src="js/faces.js"></script>
 <script src="js/avatar.js"></script>
+<script src="js/model.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/things.js"></script>
+<script src="js/props.js"></script>
 <script src="js/items.js"></script>
 <script src="js/land.js"></script>
 <script src="js/art.js"></script>
+<script src="js/wonders.js"></script>
+<script src="js/paint.js"></script>
 <script src="js/map.js"></script>
+<script src="js/social.js"></script>
+<script src="js/gifts.js"></script>
 <script src="js/talks.js"></script>
 <script src="js/lesson.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/tutorial.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

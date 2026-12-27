@@ -13,7 +13,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null
                             && request.auth.uid == uid
                             && request.resource.data.me is string
-                            && request.resource.data.me.size() < 20000
+                            && request.resource.data.me.size() < 60000
                             && request.resource.data.size() < 100;
     }
     // Who has which name and number, like "dawson.5826". The first player to take one keeps it.
@@ -25,6 +25,58 @@ service cloud.firestore {
                     && request.resource.data.uid == request.auth.uid;
       allow delete: if request.auth != null
                     && resource.data.uid == request.auth.uid;
+    }
+    // Friends. One document for two players, named with both ids in order: who asked, and whether the other said yes.
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function blocked(a, b) { return exists(/databases/$(db)/documents/blocks/$(a + '_' + b)) || exists(/databases/$(db)/documents/blocks/$(b + '_' + a)); }
+    match /links/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid in resource.data.who;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['who', 'from', 'state'])
+                    && request.resource.data.who is list && request.resource.data.who.size() == 2
+                    && request.resource.data.who[0] < request.resource.data.who[1]
+                    && id == request.resource.data.who[0] + '_' + request.resource.data.who[1]
+                    && request.auth.uid in request.resource.data.who
+                    && request.resource.data.from == request.auth.uid
+                    && request.resource.data.state == 'ask'
+                    && !blocked(request.resource.data.who[0], request.resource.data.who[1]);
+      // Only the player who was asked can say yes.
+      allow update: if request.auth != null && request.auth.uid in resource.data.who
+                    && resource.data.from != request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+                    && request.resource.data.state == 'yes';
+    }
+    // Players someone has blocked. Only the one who blocked can see it.
+    match /blocks/{id} {
+      allow read, delete: if request.auth != null && resource.data.by == request.auth.uid;
+      allow create, update: if request.auth != null
+                            && request.resource.data.keys().hasOnly(['by'])
+                            && request.resource.data.by == request.auth.uid
+                            && id.matches(request.auth.uid + '_[A-Za-z0-9]+');
+    }
+    // The last emojis one friend sent another, as numbers. Friends only.
+    match /emotes/{id} {
+      allow read, delete: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create, update: if request.auth != null
+                            && request.resource.data.keys().hasOnly(['from', 'to', 'm'])
+                            && request.resource.data.from == request.auth.uid
+                            && request.resource.data.to is string
+                            && id == request.auth.uid + '_' + request.resource.data.to
+                            && request.resource.data.m is list && request.resource.data.m.size() <= 12
+                            && get(/databases/$(db)/documents/links/$(pair(request.auth.uid, request.resource.data.to))).data.state == 'yes';
+    }
+    // Gifts from the shop: what is in it, each with its price, and which paper is around it. Only a friend can send one, and only the one it is for can open it.
+    match /gifts/{id} {
+      allow read, delete: if request.auth != null && resource.data.to == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['from', 'to', 'items', 'wrap'])
+                    && request.resource.data.from == request.auth.uid
+                    && request.resource.data.to is string
+                    && id.matches(request.auth.uid + '_[a-z0-9]+')
+                    && request.resource.data.wrap is int
+                    && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 6
+                    && request.resource.data.items.join(',').size() < 600
+                    && get(/databases/$(db)/documents/links/$(pair(request.auth.uid, request.resource.data.to))).data.state == 'yes';
     }
   }
 }
