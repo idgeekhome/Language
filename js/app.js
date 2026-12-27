@@ -1,8 +1,9 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c74', 'c73', 'c72', 'c70', 'c71', 'c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c75', 'c74', 'c73', 'c72', 'c70', 'c71', 'c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
+  spot: ic('<path d="M12 1.500A7.500 7.500 0 0 1 19.500 9C19.500 14 12 22.500 12 22.500S4.500 14 4.500 9A7.500 7.500 0 0 1 12 1.500Z" fill="#ff5a3c"/><circle cx="12" cy="9" r="3" fill="#fff"/>'),
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
   chat: ic('<path d="M12 3C6.500 3 2 6.600 2 11.200c0 2.600 1.500 4.900 3.800 6.400L5 21.500l4.600-2.300c.8.100 1.600.200 2.400.200 5.500 0 10-3.600 10-8.200S17.500 3 12 3Z" fill="#35b84b"/><g fill="#fff"><circle cx="7.500" cy="11.200" r="1.500"/><circle cx="12" cy="11.200" r="1.500"/><circle cx="16.500" cy="11.200" r="1.500"/></g>'),
   turn: ic('<path d="M4 11.500C4 8.500 7.600 6.500 12 6.500s8 2 8 5-3.600 5-8 5c-.8 0-1.600-.1-2.400-.2" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/><path d="M12.200 11.500 6.600 16.200 12.200 21Z" fill="currentColor"/>'),
@@ -394,22 +395,41 @@ async function rename() {
 }
 
 /* ---------- Leaderboards ---------- */
-const board = { lang: 'all', by: 'words', at: 0 }, BNAME = { words: 'bWords', levels: 'bLevels', coins: 'bCoins', endless: 'bRun' }, blank = `<svg class="av" viewBox="36 -6 128 146" aria-hidden="true"><rect x="51" y="40" width="98" height="94" rx="44" fill="#9aa6bb"/><path d="M50 190Q50 138 100 138T150 190Z" fill="#9aa6bb"/></svg>`;
+const board = { lang: 'all', by: 'words', who: 'all', at: 0 }, BNAME = { words: 'bWords', levels: 'bLevels', coins: 'bCoins', endless: 'bRun' }, blank = `<svg class="av" viewBox="36 -6 128 146" aria-hidden="true"><rect x="51" y="40" width="98" height="94" rx="44" fill="#9aa6bb"/><path d="M50 190Q50 138 100 138T150 190Z" fill="#9aa6bb"/></svg>`;
 const unit = (k, n) => k === 'coins' ? `${ICON.coin}${n.toLocaleString()}` : k === 'endless' ? `${ICON.flame}${n.toLocaleString()}` : `${n.toLocaleString()}<small>${esc(t(k))}</small>`;
+const scoreOf = u => (board.lang === 'all' ? u.all : u.langs[board.lang] || {})[board.by] || 0;
+const ranked = l => l.filter(u => u && scoreOf(u) > 0).map(u => ({ u, n: scoreOf(u) })).sort((a, b) => b.n - a.n);
+// The rows of the chosen leaderboard, each with its place. A player who is not among the best comes last, between the ones right above and below.
 async function boardRows() {
-  const get = u => (board.lang === 'all' ? u.all : u.langs[board.lang] || {})[board.by] || 0; let l;
-  if (Cloud.on && S.uid) l = (await Cloud.top(board.lang, board.by)).map(x => cleanPublic(x)); else l = LocalSocial.all();
-  return [...l, ...Bots.all].filter(u => u && get(u) > 0).map(u => ({ u, n: get(u) })).sort((a, b) => b.n - a.n);
+  const place = l => l.map((x, i) => ({ ...x, at: i + 1 })), online = Cloud.on && S.uid, self = () => cleanPublic(publicSelf(S), Social.store.me);
+  if (board.who === 'friends') {
+    if (!Social.ready) { if (!await Social.load()) throw new Error('NET'); Social.ready = true; }
+    return place(ranked([self(), ...(await Social.people(Social.friends)).filter(u => !Social.isMe(u))]));
+  }
+  if (!online) return place(ranked([...LocalSocial.all(), ...Bots.all]));
+  const { lang, by } = board, l = (await Cloud.top(lang, by)).map(x => cleanPublic(x)).filter(Boolean), full = l.length >= Cloud.TOP, last = full ? Math.min(...l.map(scoreOf)) : 0;
+  const best = place(ranked([...l, ...Bots.all.filter(u => scoreOf(u) >= last)])), me = self(), n = scoreOf(me); if (!full || !n || best.some(x => Social.isMe(x.u))) return best;
+  const x = await Cloud.near(lang, by, n).catch(() => null); if (!x) return best; const has = new Set(best.map(r => r.u.id)), bots = Bots.all.filter(u => !has.has(u.id)), around = ranked([me, ...x.l.map(u => cleanPublic(u)).filter(u => u && !Social.isMe(u) && !has.has(u.id)), ...bots]);
+  const i = around.findIndex(r => r.u === me), at = x.above + Bots.all.filter(u => scoreOf(u) > n).length + 1; return [...best, ...around.map((r, j) => ({ ...r, at: Math.max(best.length + 1, at + j - i) })).slice(Math.max(0, i - 3), i + 4)];
 }
 function panelBoard(b) {
   const langs = Object.keys(LANGS).sort((x, y) => langName(x).localeCompare(langName(y), uiLang()));
   b.innerHTML = `<header class="phead center"><h1>${esc(t('board'))}</h1></header><select class="field" id="blang" aria-label="${esc(t('pickLang'))}"><option value="all">${esc(t('allLangs'))}</option>${langs.map(l => `<option value="${l}" ${l === board.lang ? 'selected' : ''}>${esc(langName(l))}</option>`).join('')}</select>
+<div class="bwho"><div role="tablist">${[['all', 'everyone'], ['friends', 'fOnly']].map(([k, n]) => `<button role="tab" data-who="${k}" aria-selected="${k === board.who}">${esc(t(n))}</button>`).join('')}</div><button id="bme">${ICON.spot}${esc(t('myPlace'))}</button></div>
 <div class="bmetrics" role="tablist">${BOARDS.map(k => `<button role="tab" data-by="${k}" aria-selected="${k === board.by}">${esc(t(BNAME[k]))}</button>`).join('')}</div><div class="brows" aria-live="polite"></div>${Cloud.on ? '' : `<p class="note center">${esc(t('boardLocal'))}</p>`}`;
   const draw = async () => {
-    const box = $('.brows', b), turn = ++board.at; box.classList.add('wait'); let rows; try { rows = await boardRows(); } catch { if (turn === board.at) { box.classList.remove('wait'); box.innerHTML = `<p class="empty">${ICON.cross}${esc(t('netErr'))}</p>`; } return; } if (turn !== board.at || !box.isConnected) return; box.classList.remove('wait');
-    box.innerHTML = rows.length ? rows.map(({ u, n }, i) => { const hid = S.hide[u.id], me = u.id === S.pid; return `<div class="brow ${me ? 'me' : ''} ${hid ? 'hid' : ''}" style="--i:${Math.min(i, 12)}"><button class="bopen" data-u="${i}"><b class="rank n${i + 1}">${i + 1}</b><span class="bface">${hid ? blank : avatar(u.av, { view: 'head' })}</span><span class="bname">${hid ? `<b>${esc(t('hidden'))}</b>` : `<b dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></b>${itemArt(u.av.title)}`}</span><span class="bval">${hid ? '' : unit(board.by, n)}</span></button>${me ? '' : `<button class="mini" data-h="${i}" aria-label="${esc(t(hid ? 'showAgain' : 'hide'))}" title="${esc(t(hid ? 'showAgain' : 'hide'))}">${hid ? ICON.shut : ICON.eye}</button>`}</div>`; }).join('') : `<p class="empty">${ICON.trophy}${esc(t('nobody'))}</p>`;
+    const box = $('.brows', b), turn = ++board.at, none = (icon, k) => `<p class="empty">${icon}${esc(t(k))}</p>`; if (board.who === 'friends' && !Social.can) { box.classList.remove('wait'); box.innerHTML = none(ICON.friends, 'localNote'); return; } box.classList.add('wait'); let rows; try { rows = await boardRows(); } catch { if (turn === board.at) { box.classList.remove('wait'); box.innerHTML = `<p class="empty">${ICON.cross}${esc(t('netErr'))}</p>`; } return; } if (turn !== board.at || !box.isConnected) return; box.classList.remove('wait');
+    box.innerHTML = rows.length ? rows.map(({ u, n, at }, i) => { const hid = S.hide[u.id], me = u.id === S.pid; return `${i && at > rows[i - 1].at + 1 ? '<p class="bgap" aria-hidden="true">⋮</p>' : ''}<div class="brow ${me ? 'me' : ''} ${hid ? 'hid' : ''}" style="--i:${Math.min(i, 12)}"><button class="bopen" data-u="${i}"><b class="rank n${at}">${at}</b><span class="bface">${hid ? blank : avatar(u.av, { view: 'head' })}</span><span class="bname">${hid ? `<b>${esc(t('hidden'))}</b>` : `<b dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></b>${itemArt(u.av.title)}`}</span><span class="bval">${hid ? '' : unit(board.by, n)}</span></button>${me ? '' : `<button class="mini" data-h="${i}" aria-label="${esc(t(hid ? 'showAgain' : 'hide'))}" title="${esc(t(hid ? 'showAgain' : 'hide'))}">${hid ? ICON.shut : ICON.eye}</button>`}</div>`; }).join('') : board.who === 'friends' && !Social.friends.length ? '' : none(ICON.trophy, 'nobody');
+    if (board.who === 'friends' && !Social.friends.length) box.insertAdjacentHTML('beforeend', none(ICON.friends, 'fNone'));
     $$('[data-u]', box).forEach(x => x.onclick = () => { const u = rows[x.dataset.u].u; Social.viewed(u); viewUser(u, 'board'); }); $$('[data-h]', box).forEach(x => x.onclick = () => { hideUser(rows[x.dataset.h].u); draw(); });
   };
+  // Scrolls to the player's own row and lights it up.
+  $('#bme').onclick = () => {
+    const row = $('.brow.me', b), box = $('#pbody'); if ($('.brows.wait', b)) return; if (!row) { Sound.play('off'); return toast(ICON.trophy, t('noPlace')); }
+    const r = row.getBoundingClientRect(), v = box.getBoundingClientRect(); Sound.play('pop'); box.scrollTo({ top: box.scrollTop + (r.top + r.height / 2 - v.top - v.height / 2) / View.k, behavior: animOn() ? 'smooth' : 'auto' });
+    row.classList.remove('here'); void row.offsetWidth; row.classList.add('here'); $('.bopen', row).focus({ preventScroll: true });
+  };
+  $$('[data-who]', b).forEach(x => x.onclick = () => { board.who = x.dataset.who; Sound.play('tap'); $$('[data-who]', b).forEach(y => y.setAttribute('aria-selected', y === x)); draw(); });
   $('#blang').onchange = e => { board.lang = e.target.value; Sound.play('tap'); draw(); }; $$('[data-by]', b).forEach(x => x.onclick = () => { board.by = x.dataset.by; Sound.play('tap'); $$('[data-by]', b).forEach(y => y.setAttribute('aria-selected', y === x)); draw(); }); draw();
 }
 function hideUser(u) { if (S.hide[u.id]) delete S.hide[u.id]; else S.hide[u.id] = 1; Sound.play(S.hide[u.id] ? 'off' : 'pop'); save(); }
