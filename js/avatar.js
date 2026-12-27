@@ -278,7 +278,7 @@ function avatar(a, o = {}) {
 // A picture of one item on its own, for the shop, passes and wardrobe.
 const VIEW = { shirt: '34 118 132 106', pants: '48 196 104 80', shoes: '54 236 92 50', glasses: '40 60 120 66', look: '34 34 132 118', hat: '20 -34 164 184', extra: '0 6 206 280', scene: '0 0 200 300' };
 function itemArt(id, who) {
-  const k = cut(id).k; let x, v = VIEW[k]; if (k === 'emote') return `<span class="emoteart">${avatar({ ...(S ? S.av : DEFAULT_AV()), extra: '', back: '', ...who }, { cls: 'em-' + cut(id).s })}</span>`; if (k === 'title') return `<span class="titleart" dir="auto">${esc(titleText(id))}</span>`;
+  const k = cut(id).k; let x, v = VIEW[k]; if (k === 'emote') return `<span class="emoteart">${avatar({ ...(S ? S.av : DEFAULT_AV()), extra: '', back: '', ...who }, { cls: 'em-' + cut(id).s })}</span>`; if (k === 'idle') return `<span class="emoteart">${avatar({ ...(S ? S.av : DEFAULT_AV()), extra: '', back: '', ...who }, { cls: 'em-i_' + cut(id).s })}</span>`; if (k === 'title') return `<span class="titleart" dir="auto">${esc(titleText(id))}</span>`;
   if (k === 'shirt') { const s = drawShirt(id), c = s.fill.startsWith('url') ? '#' + cut(baseId(id)).a : s.fill; x = `<defs>${s.defs}</defs>${s.arm ? Depth.tube(s.arm + s.arm2, c, 22) : ''}${s.body}`; }
   else if (k === 'pants') { x = drawPants(id); if (/:overall/.test(baseId(id))) v = '40 134 120 140'; } else if (k === 'shoes') x = drawShoes(id); else if (k === 'glasses') { x = drawGlasses(id); if (/:(clown|skull|kitty|robot|snorkel|beard|stache|[tpbn]-)/.test(id)) v = '22 10 156 130'; }
   else if (k === 'hat') { x = drawHat(id); v = /:[tp]-/.test(id) ? '4 -40 192 170' : /:(space|knight|dino)/.test(id) ? '24 -20 160 176' : '20 -34 164 112'; }

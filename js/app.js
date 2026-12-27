@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -72,14 +72,14 @@ const langOptions = sel => APP_LANGS.map(c => [c, LANGS[c].own]).sort((a, b) => 
 /* ---------- Character editor (used for sign-up and from the profile) ---------- */
 const EDIT_TABS = ['face', 'clothes', 'extra', 'titles'];
 // The sections of each tab: [heading, slot].
-const SECTIONS = { face: [['hair', 'hair'], ['face', 'face'], ['skin', 'skin'], ['faceAcc', 'worn']], clothes: [['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes']], extra: [['pets', 'extra'], ['backs', 'back'], ['necks', 'neck'], ['emotes', 'emote']], titles: [['titles', 'title'], ['scene', 'scene']] };
+const SECTIONS = { face: [['hair', 'hair'], ['face', 'face'], ['skin', 'skin'], ['faceAcc', 'worn']], clothes: [['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes']], extra: [['pets', 'extra'], ['backs', 'back'], ['necks', 'neck'], ['emotes', 'emote'], ['idles', 'idle']], titles: [['titles', 'title'], ['scene', 'scene']] };
 const SORTS = { new: () => t('sNew'), az: () => 'A–Z', za: () => 'Z–A', high: () => t('sHigh'), low: () => t('sLow') };
 function sorted(ids) {
   const by = S && S.set.sort || 'new', age = i => S && S.owned[i] || 0, rank = i => RARITY.indexOf(rarity(i)), name = (a, b) => itemName(a).localeCompare(itemName(b), uiLang());
   return [...ids].sort({ new: (a, b) => age(b) - age(a), az: name, za: (a, b) => name(b, a), high: (a, b) => rank(b) - rank(a) || age(b) - age(a), low: (a, b) => rank(a) - rank(b) || age(b) - age(a) }[by]);
 }
 // An item that comes in several colors has one tile, with a row of the unlocked colors below the strip. The strip with hats and glasses can have two such rows.
-const DYED = { worn: ['glasses', 'hat'] }, dyeSlots = k => ['skin', 'hair', 'face', 'title', 'emote'].includes(k) ? [] : DYED[k] || [k];
+const DYED = { worn: ['glasses', 'hat'] }, dyeSlots = k => ['skin', 'hair', 'face', 'title', 'emote', 'idle'].includes(k) ? [] : DYED[k] || [k];
 const swatch = id => { const { p, a, b } = cut(id), T = themeOf(cut(id).s) || PASS[propOf(cut(id).s)?.pass]; return `<i class="sw dye" style="background:${p === 'gold' ? 'linear-gradient(135deg,#fff6c2,#f2b90f 45%,#a86c00)' : T ? `linear-gradient(135deg,#${T.bg[0]} 50%,#${T.bg[1]} 50%)` : `linear-gradient(135deg,#${a} 62%,#${b} 62%)`}"></i>`; };
 // A character that can be turned around: with the round arrow.
 const model = (av, cls = 'idle') => avatar(av, { cls, rig: 1 }) + `<button type="button" class="turner" title="${esc(t('turnMe'))}" aria-label="${esc(t('turnMe'))}">${ICON.turn}</button>`;
@@ -95,11 +95,14 @@ function steady(box, el, change) {
   const y = box ? box.scrollTop : 0; change(); if (!box) return; el.style.minHeight = '';
   const gap = Math.ceil(y - (box.scrollHeight - box.clientHeight)); if (gap > 0) el.style.minHeight = el.offsetHeight + gap + 'px'; if (box.scrollTop !== y) box.scrollTop = y;
 }
+// Above the idle animations: how many are on, and whether they wait for a quiet minute or never stop.
+const alwaysRow = () => `<label class="srow"><span>${esc(t('idAlways'))}<small>${esc(t('idAlwaysT'))}</small></span><input type="checkbox" role="switch" data-always ${S.set.idle ? 'checked' : ''}><i></i></label>`;
+const idleHead = av => `<p class="note idnote">${esc(t('idPick', { n: Idles.MAX }))} <b dir="ltr">${Idles.of(av).length}/${Idles.MAX}</b></p>${S ? `<div class="card-s idall">${alwaysRow()}</div>` : ''}`;
 function editor(root, av, start = 'face') {
   let tab = start; const icon = { face: ICON.face, clothes: ICON.shirt, extra: itemArt('extra:cat:plain:ff8a3c:ffffff'), titles: ICON.trophy };
   root.innerHTML = `<div class="ed"><div class="edview"></div><div class="edtabs">${EDIT_TABS.map(k => `<button type="button" data-slot="${k}">${icon[k]}<span>${esc(t(k))}</span></button>`).join('')}</div>${S ? `<label class="edsort"><span>${esc(t('sortBy'))}</span><select class="field">${Object.entries(SORTS).map(([k, f]) => `<option value="${k}" ${k === (S.set.sort || 'new') ? 'selected' : ''}>${esc(f())}</option>`).join('')}</select></label>` : ''}<div class="edopts"></div></div>`;
-  let dance = false; // a picked victory emote keeps going until another button is pressed
-  const view = () => { const v = $('.edview', root), sc = av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : ''; const old = $('.rig', v), was = old && Rig.state(old); v.innerHTML = sc + model(av, dance ? emoteCls(av) : 'idle') + (av.title ? itemArt(av.title) : ''); if (was) Rig.follow($('.rig', v), was); look(); };
+  let dance = ''; // a picked victory emote or idle animation keeps going until another button is pressed
+  const view = () => { const v = $('.edview', root), sc = av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : ''; const old = $('.rig', v), was = old && Rig.state(old); v.innerHTML = sc + model(av, dance || 'idle') + (av.title ? itemArt(av.title) : ''); if (was) Rig.follow($('.rig', v), was); look(); };
   const opts = () => steady(root.closest('.popup,.box'), $('.edopts', root), fill), fill = () => {
     $$('.edtabs button', root).forEach(b => b.classList.toggle('on', b.dataset.slot === tab)); const o = $('.edopts', root), was = Object.fromEntries($$('.strip', o).map(x => [x.dataset.s, x.scrollLeft]));
     const b = (k, v, on, inner, cls = 'r-basic') => `<button type="button" class="${cls} ${on ? 'on' : ''}" data-k="${k}" data-v="${esc(v)}">${inner}</button>`, item = (k, i, on, art = i) => `<button type="button" class="${rClass(i)} ${on ? 'on' : ''}" data-k="${k}" data-v="${esc(i)}" title="${esc(itemName(i))} · ${esc(t(RNAME[rarity(i)]))}">${itemArt(art)}</button>`;
@@ -110,22 +113,28 @@ function editor(root, av, start = 'face') {
       if (k === 'hair') return START_HAIR.map(i => b(k, i, av.hair === i, head({ hair: i }))).join('');
       if (k === 'face') return START_FACES.map(i => b(k, i, !av.look && av.face === i, head({ face: i, look: '' }))).join('') + sorted(won('look')).map(i => item('look', i, av.look === i)).join('');
       if (k === 'emote') return sorted([...STARTER.emote, ...won('emote')]).map(i => `<button type="button" class="${rClass(i)} ${av.emote === i ? 'on' : ''}" data-k="emote" data-v="${esc(i)}" title="${esc(itemName(i))} · ${esc(t(RNAME[rarity(i)]))}">${itemArt(i, { ...av, extra: '', back: '' })}<small>${esc(itemName(i))}</small></button>`).join('');
+      if (k === 'idle') { const on = Idles.picked(av); return sorted([...STARTER.idle, ...won('idle')]).filter(i => av.extra || cut(i).s !== 'pet').map(i => { const yes = on.includes(cut(i).s); return `<button type="button" class="${rClass(i)} ${yes ? 'on' : ''}" aria-pressed="${yes}" data-k="idle" data-v="${esc(i)}" title="${esc(itemName(i))} · ${esc(t(RNAME[rarity(i)]))}">${itemArt(i, { ...av, extra: '', back: '' })}<small>${esc(itemName(i))}</small></button>`; }).join(''); }
       const slots = DYED[k] || [k], mine = won(...slots), start = STARTER[k === 'worn' ? 'face' : k] || []; if (!mine.length && !start.length) return `<p class="empty">${ICON.rewards}${esc(t('earnIt'))}</p>`;
       const free = slots.every(s => !av[s]), seen = new Set(), on = i => slots.find(s => av[s] && tileKey(av[s]) === tileKey(i)); // the tile shows the color that is worn, or else the newest one
       return (k === 'title' || TINT.has(k) || k === 'scene' ? '' : b(k, '', free, none)) + sorted([...start, ...mine]).filter(i => !seen.has(tileKey(i)) && seen.add(tileKey(i))).map(i => item(k, i, on(i), on(i) ? av[on(i)] : i)).join('');
     };
-    o.innerHTML = SECTIONS[tab].map(([h, k]) => `<h4 data-ui>${esc(t(h))}</h4><div class="strip ${k}" data-s="${k}">${list(k)}</div>${k === 'hair' ? hairRow(av.hairC) : ''}${dyeSlots(k).map(s => { const l = av[s] ? [...new Set([...colorsOf(av[s]), av[s]])] : []; return l.length > 1 || TINT.has(s) ? `<div class="strip dyes" data-s="${s}C">${l.map(i => `<button type="button" class="r-basic ${av[s] === i ? 'on' : ''}" data-k="${s}" data-dye="1" data-v="${esc(i)}" aria-label="${esc(t('color'))} #${cut(i).a}">${swatch(i)}</button>`).join('')}</div>` : ''; }).join('')}`).join('');
+    o.innerHTML = SECTIONS[tab].map(([h, k]) => `<h4 data-ui>${esc(t(h))}</h4>${k === 'idle' ? idleHead(av) : ''}<div class="strip ${k}" data-s="${k}">${list(k)}</div>${k === 'hair' ? hairRow(av.hairC) : ''}${dyeSlots(k).map(s => { const l = av[s] ? [...new Set([...colorsOf(av[s]), av[s]])] : []; return l.length > 1 || TINT.has(s) ? `<div class="strip dyes" data-s="${s}C">${l.map(i => `<button type="button" class="r-basic ${av[s] === i ? 'on' : ''}" data-k="${s}" data-dye="1" data-v="${esc(i)}" aria-label="${esc(t('color'))} #${cut(i).a}">${swatch(i)}</button>`).join('')}</div>` : ''; }).join('')}`).join('');
     $$('.strip', o).forEach(x => { if (was[x.dataset.s] != null) x.scrollLeft = was[x.dataset.s]; else { const on = $('.on', x); if (on) x.scrollLeft += View.rect(on).left - View.rect(x).left - (x.clientWidth - on.clientWidth) / 2; } }); applyDir(); placeBars();
+    const all = $('[data-always]', o); if (all) all.onchange = () => { S.set.idle = all.checked; save(); Sound.play(all.checked ? 'pop' : 'off'); };
   };
   if ($('.edsort select', root)) $('.edsort select', root).onchange = e => { S.set.sort = e.target.value; save(); Sound.play('tap'); $$('.strip', root).forEach(x => x.removeAttribute('data-s')); opts(); };
   root.onclick = e => {
-    const s = e.target.closest('[data-slot]'), v = e.target.closest('[data-v]'); if (s) { if (dance) { dance = false; view(); } tab = s.dataset.slot; Sound.play('tap'); opts(); return; } if (!v) return;
+    const s = e.target.closest('[data-slot]'), v = e.target.closest('[data-v]'); if (s) { if (dance) { dance = ''; view(); } tab = s.dataset.slot; Sound.play('tap'); opts(); return; } if (!v) return;
     const k = v.dataset.k, x = v.dataset.v; Sound.play('pop');
-    dance = false; const put = (s, x) => { av[s] = x; opts(); };
+    dance = ''; const put = (s, x) => { av[s] = x; opts(); };
     if (v.dataset.dye) put(k, x);
     else if (k === 'worn') { const s = x.split(':')[0]; if (!x) { av.hat = ''; put('glasses', ''); } else put(s, av[s] && tileKey(av[s]) === tileKey(x) ? '' : x); } // tap again to take it off
     else if (k === 'look' || k === 'face') { if (k === 'face') av.face = +x; put('look', k === 'look' ? x : ''); }
-    else if (k === 'emote') { dance = true; put(k, x); view(); return; }
+    else if (k === 'emote') { put(k, x); dance = emoteCls(av); view(); return; }
+    else if (k === 'idle') { // tap again to take it off
+      const n = cut(x).s, l = Idles.picked(av).filter(i => av.extra || i !== 'pet'); if (!l.includes(n) && l.length >= Idles.MAX) { Sound.play('off'); toast(ICON.cross, t('idFull', { n: Idles.MAX })); return; }
+      const off = l.includes(n); av.idles = off ? l.filter(i => i !== n) : [...l, n]; dance = off ? '' : showCls(x, av); opts(); view(); return;
+    }
     else if (['skin', 'hair', 'hairC'].includes(k)) put(k, x.length < 6 ? +x : x);
     else put(k, av[k] && x && tileKey(av[k]) === tileKey(x) ? av[k] : x);
     view(); $('.edview .av', root)?.classList.add('jump');
@@ -407,7 +416,7 @@ function panelUser(b) {
     b.innerHTML = `<header class="phead center"><h1>${esc(t('profile'))}</h1></header><div class="hero">${sceneBg(u.av)}${model(u.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></h2>${itemArt(u.av.title)}</div><div class="acts"><button class="btn go" id="ucos">${esc(t('cosmetics'))}</button>${btn}</div></div>${statRow(u.all.xp, u.all.levels, u.all.words, u.streak)}${mine.length ? `<div class="ptitle"><h2>${esc(t('learning'))}</h2></div>${langTabs(mine, l)}<div class="ustat"></div>` : ''}<div class="achwrap"></div>`;
     const draw = () => { const x = u.langs[l]; if (x) $('.ustat', b).innerHTML = `<div class="stats">${BOARDS.map(k => `<div><b>${x[k].toLocaleString()}</b>${esc(t(k === 'endless' ? 'bRun' : k))}</div>`).join('')}</div>`; achBlock(b, l, a => a.g === 'other' ? u.ach.includes(a.id) : !!x && x.ach.includes(a.id)); };
     draw(); $$('[data-ml]', b).forEach(x => x.onclick = () => { l = x.dataset.ml; Sound.play('tap'); $$('[data-ml]', b).forEach(y => y.setAttribute('aria-selected', y === x)); draw(); });
-    const box = i => `<span class="${rClass(i)}" title="${esc(itemName(i))}">${itemArt(i, u.av)}</span>`, kinds = [['hat', 'hat'], ['glasses', 'faceAcc'], ['look', 'face'], ['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes'], ['extra', 'pets'], ['back', 'backs'], ['neck', 'necks'], ['emote', 'emotes'], ['title', 'titles'], ['scene', 'scene']];
+    const box = i => `<span class="${rClass(i)}" title="${esc(itemName(i))}">${itemArt(i, u.av)}</span>`, kinds = [['hat', 'hat'], ['glasses', 'faceAcc'], ['look', 'face'], ['shirt', 'shirt'], ['pants', 'pants'], ['shoes', 'shoes'], ['extra', 'pets'], ['back', 'backs'], ['neck', 'necks'], ['emote', 'emotes'], ['idle', 'idles'], ['title', 'titles'], ['scene', 'scene']];
     // Everything they wear and own, sorted by kind. What every player starts with is left out.
     $('#ucos').onclick = () => {
       Sound.play('tap'); const special = i => i && !FREE_IDS.has(i), worn = kinds.map(([k]) => u.av[k]).filter(special), own = u.own.filter(special), part = (h, l) => l.length ? `<h3>${esc(h)} <small>${l.length}</small></h3><div class="haul all">${l.map(box).join('')}</div>` : '';
@@ -454,11 +463,11 @@ ${P.tier === 'limited' ? `<p class="sub limnote">${esc(t('limNote'))}</p>` : ''}
   if ($('#pall')) $('#pall').onclick = async () => { const g = take(cl); Sound.play('claim'); confetti(); again(); checkAch(); await ask(`<h2>${esc(t('newReward'))}</h2><div class="haul">${g.c ? `<span>${ICON.coin}<b>${g.c}</b></span>` : ''}${g.items.slice(0, 24).map(i => `<span class="${rClass(i)}">${itemArt(i)}</span>`).join('')}</div>`, [[t('cont'), 'go', 1]]); };
   $$('[data-r]', b).forEach(x => x.onclick = async () => {
     const i = +x.dataset.r, r = P.rewards[i], can = x.classList.contains('can'); if (can) { take([i]); Sound.play(r.coins ? 'coin' : 'claim'); confetti(); again(); checkAch(); } else Sound.play('tap'); if (r.coins) return;
-    const mine = owns(r.item), k = slotOf(r.item), y = await ask(`${can ? `<h2>${esc(t('newReward'))}</h2>` : ''}<div class="try">${tryOn(r.item)}</div>${itemLine(r.item)}`, mine ? [[t('cont'), 'ghost', 0], [t('wear'), 'go', 1]] : [[t('cont'), 'go', 0]]); if (y && !Players.shut('char')) { S.av[k] = r.item; S.st.char++; save(); checkAch(); Sound.play('pop'); }
+    const mine = owns(r.item), y = await ask(`${can ? `<h2>${esc(t('newReward'))}</h2>` : ''}<div class="try">${tryOn(r.item)}</div>${itemLine(r.item)}`, mine ? [[t('cont'), 'ghost', 0], [t('wear'), 'go', 1]] : [[t('cont'), 'go', 0]]); if (y && !Players.shut('char')) { S.av = putOn(S.av, r.item); S.st.char++; save(); checkAch(); Sound.play('pop'); }
   });
 }
-const tryOn = id => { const av = { ...S.av, [slotOf(id)]: id }; return (av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : '') + model(av, cut(id).k === 'emote' ? emoteCls(av) : 'idle') + (cut(id).k === 'title' ? itemArt(id) : ''); };
-const dress = items => ({ ...S.av, ...Object.fromEntries(items.map(it => [slotOf(it.id), it.id])) });
+const tryOn = id => { const av = putOn(S.av, id); return (av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : '') + model(av, showCls(id, av)) + (cut(id).k === 'title' ? itemArt(id) : ''); };
+const dress = items => items.reduce((av, it) => putOn(av, it.id), S.av);
 // The first tap on the UFO of the world map: an achievement and a whole alien outfit.
 function meetAlien() {
   if (!S || S.st.ufo) return; S.st.ufo = 1; for (const id of ALIEN) S.owned[id] ||= Date.now(); save(); badge(); const me = S;
@@ -479,10 +488,10 @@ function panelShop(b) {
   const bundle = (x, i) => `<button class="bundle ${x.left.length ? '' : 'got'}" data-bundle="${i}" style="--i:${i}"><b class="bname" data-ui>${esc(t(x.nm))}</b><span class="bmodel">${avatar(dress(x.items), { rig: 1 })}</span><span class="bitems">${x.items.map(it => `<i class="r-${costRarity(it.cost)}">${itemArt(it.id)}</i>`).join('')}</span><span class="bprice">${x.left.length ? `<s>${ICON.coin}${x.full}</s><b>${ICON.coin}${x.cost}</b>` : ICON.tick + esc(t('owned'))}</span></button>`;
   b.innerHTML = headRow('shop') + stock.map(s => `<section class="stock ${s.k}"><div class="ptitle"><h2>${esc(t(s.k))}</h2>${s.end ? `<small data-end="${s.end}">${esc(t('newIn', { t: left(s.end - Date.now()) }))}</small>` : ''}</div>${s.seed && s.items.every(it => owns(it.id)) ? `<div class="sold"><b>${esc(t('soldOut'))}</b><button class="btn gold" data-fresh="${s.k}">${esc(t('refresh'))} ${ICON.coin}${REFRESH}</button></div>` : ''}${s.bundles ? `<div class="bgrid">${s.bundles.map(bundle).join('')}</div>` : `<div class="goods">${s.items.map(good).join('')}</div>`}</section>`).join('');
   $$('.good', b).forEach(x => x.onclick = async () => {
-    const id = x.dataset.id, c = +x.dataset.cost, k = slotOf(id), mine = owns(id), r = mine ? rarity(id) : costRarity(c); Sound.play('tap');
+    const id = x.dataset.id, c = +x.dataset.cost, mine = owns(id), r = mine ? rarity(id) : costRarity(c); Sound.play('tap');
     const y = await ask(`<div class="try">${tryOn(id)}</div><p class="iline"><b dir="auto">${esc(itemName(id))}</b>${tag(r)}</p>${mine ? '' : `<p class="price">${coinTag(c.toLocaleString())}</p>`}`, [[t('cancel'), 'ghost', 0], ...giftBtn(), [t(mine ? 'wear' : 'buy'), 'go', 1]]); if (!y) return; if (y === 'gift') return Gifts.send([{ id, cost: c }], 1);
     if (!mine) { if (S.coins < c) { Sound.play('wrong'); return toast(ICON.coin, t('notEnough')); } if (owns(id)) return; S.coins -= c; S.owned[id] = Date.now(); if (!FREE.has(itemKey(id))) S.rare[itemKey(id)] ||= r; S.st.buy++; Sound.play('coin'); confetti(); } else Sound.play('pop');
-    if (!Players.shut('char')) { S.av[k] = id; S.st.char++; } save(); badge(); checkAch(); open('shop');
+    if (!Players.shut('char')) { S.av = putOn(S.av, id); S.st.char++; } save(); badge(); checkAch(); open('shop');
   });
   $$('[data-bundle]', b).forEach(x => x.onclick = async () => {
     const o = by.bundles.bundles[x.dataset.bundle], av = dress(o.items), mine = !o.left.length; Sound.play('tap');
@@ -519,12 +528,13 @@ function panelSettings(b) {
   const sw = (k, l) => `<label class="srow"><span>${esc(t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
   const part = (k, body) => `<section class="sset" data-s="${k}"><h2 class="sh">${esc(t(k))}</h2>${body}</section>`, home = !S.guest || store.get('jargon:cur');
   b.innerHTML = headRow('settings') + part('sGen', `<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${Mode.go ? '' : darkCard()}${sw('skip', 'skip')}</div>`)
-    + part('sMove', `<div class="card-s">${sw('sound', 'sound')}${sw('anim', 'anim')}${sw('pan', 'tapPan')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>`) + (Mode.go ? part('dark', `<div class="card-s">${darkCard()}</div>`) : '') + part('uiMode', Mode.card()) + part('size', sizeCard())
+    + part('sMove', `<div class="card-s">${sw('sound', 'sound')}${sw('anim', 'anim')}${alwaysRow()}${sw('pan', 'tapPan')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>`) + (Mode.go ? part('dark', `<div class="card-s">${darkCard()}</div>`) : '') + part('uiMode', Mode.card()) + part('size', sizeCard())
     + part('help', `<details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details><button class="btn go wide tutbtn" id="stut">${ICON.talk || ICON.map}${esc(t('tutAgain'))}</button>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>`)
     + part('sAcct', Players.main ? Players.card() : S.guest ? `<div class="card-s acct"><p><b>${esc(t('guest'))}</b></p><p class="note">${esc(t('guestOn'))}</p><button class="btn go wide" id="gout">${esc(t(home ? 'guestOff' : 'emNew'))}</button>${home ? `<p class="note">${esc(t('guestBack', { x: home }))}</p>` : ''}</div>`
       : `<div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p>${S.uid ? `<p dir="ltr">${esc(Cloud.email)}</p>` : ''}<p class="note">${esc(t(S.uid ? 'pwNote' : 'localNote'))}</p>${Cloud.on ? `<button class="btn ghost wide" id="spw">${esc(t(S.uid ? 'pwChange' : 'pwMake'))}</button>` : ''}<button class="btn ghost wide" id="gin">${esc(t('guest'))}</button>${Players.button()}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`);
   $$('.srow', b).forEach(x => x.onclick = e => { const i = $('input', x); if (!i || e.target === i || e.target.closest('button')) return; e.preventDefault(); if (!i.disabled) { i.focus({ preventScroll: true }); i.click(); } }); // a label would scroll its switch into view
+  $('[data-always]', b).onchange = e => { S.set.idle = e.target.checked; save(); Sound.play(S.set.idle ? 'pop' : 'off'); };
   $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'anim') open('settings'); });
   $('#slang').onchange = async e => { try { await loadLang(e.target.value); } catch { e.target.value = S.lang; return toast(ICON.cross, t('netErr')); } S.lang = e.target.value; guestLang = S.lang; save(); World.texts(); World.langButton(); nav(); open('settings'); };
   Mode.wire(b); wireDark(b);

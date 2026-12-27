@@ -15,6 +15,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/model.js` | the 3D model of the character and its clothes, painted with WebGL and built from the drawings in `js/avatar.js` |
 | `js/stage.js` | the 3D places where conversations happen |
 | `js/things.js` | the 3D objects people hold in conversations |
+| `js/idles.js` | idle animations with things in the hands, and the props of the harder victory animations |
 | `js/faces.js` | cosmetic faces, which pass or shop they come from |
 | `js/versions.js` | the three versions of every language: what each one says differently |
 | `js/social.js` | friends, requests, messages and emojis, blocking |

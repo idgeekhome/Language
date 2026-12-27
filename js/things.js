@@ -103,5 +103,5 @@ const Things = (() => {
   };
   // Every thing is built once for each hand.
   return { jet, has: n => !!MAKE[n], low: n => /^(suitcase|dog|taken)$/.test(n), // carried with the arm down
-     names: Object.keys(MAKE), get: (n, hand) => Model.keep('thing' + n + hand, () => make(n, hand === 'L' ? -1 : 1)) };
+     names: Object.keys(MAKE), add: (n, f) => { MAKE[n] = f; }, get: (n, hand) => Model.keep('thing' + n + hand, () => make(n, hand === 'L' ? -1 : 1)) };
 })();
