@@ -36,7 +36,7 @@ const Tour = {
   // Puts the spotlight around its target and the bubble on the free side of the screen.
   place() {
     const el = $('#tour'), g = $('.guide', el), spot = $('.spot', el), s = this.steps[this.at], x = s.look && ($(s.look) || $('#nav [data-tab=more]')); if (!g) return;
-    g.classList.toggle('low', !!x && !x.closest('#nav')); g.classList.toggle('high', !!x && !!x.closest('#nav')); spot.classList.toggle('none', !x); if (!x) return;
+    const dock = !!x && Mode.go && !x.closest('#nav'); g.classList.toggle('dock', dock); g.classList.toggle('low', !!x && !dock && !x.closest('#nav')); g.classList.toggle('high', !!x && !!x.closest('#nav')); spot.classList.toggle('none', !x); if (!x) return;
     // Signs swing and tabs grow, so the box is taken from their layout, not from how they look at this moment.
     const p = x.closest('#nav') ? View.rect($('#nav')) : null, r = p ? { left: p.left + x.offsetLeft, top: p.top + x.offsetTop, width: x.offsetWidth, height: x.offsetHeight } : View.rect(x), m = p ? 5 : 9;
     Object.assign(spot.style, { left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + m * 2 + 'px', height: r.height + m * 2 + 'px' });

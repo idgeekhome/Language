@@ -33,7 +33,7 @@ const ICON = {
 };
 /* ---------- Small shared pieces ---------- */
 const coinTag = n => `<span class="coins">${ICON.coin}<b>${n}</b></span>`;
-function badge() { $$('.mycoins').forEach(e => e.innerHTML = coinTag(S.coins)); const n = S ? passClaims() : 0, b = $('#nav [data-tab=rewards]'); if (b) b.classList.toggle('dot', n > 0); }
+function badge() { if (!S) return; $$('.mycoins').forEach(e => e.innerHTML = coinTag(S.coins)); const n = S ? passClaims() : 0, b = $('#nav [data-tab=rewards]'); if (b) b.classList.toggle('dot', n > 0); }
 const passClaims = () => Object.keys(S.passes).reduce((n, id) => n + claimable(id).length, 0);
 const claimable = id => { const l = passLevel(id), o = []; for (let i = 0; i < l; i++) if (!S.passes[id].got[i]) o.push(i); return o; };
 // A password box with a button that shows what was typed.

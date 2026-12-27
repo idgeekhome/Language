@@ -303,7 +303,7 @@ summary{min-height:50px;display:flex;align-items:center;justify-content:space-be
 
 /* opening animation */
 #intro{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:linear-gradient(135deg,#ff8516 9%,#ff4c0e 48%,#ff0003 88%);transition:opacity .38s ease-out,transform .38s ease-out}#intro.bye{opacity:0;transform:scale(1.06);pointer-events:none}
-.tap{grid-area:1/1;padding:24px;color:#fff;font:600 24px/1.2 Fredoka,"Noto Sans",system-ui,sans-serif;outline:none}
+.tap{grid-area:1/1;padding:24px;color:#fff;font:600 24px/1.2 Fredoka,"Noto Sans",system-ui,sans-serif;outline:none!important}
 .iw{grid-area:1/1;position:relative;width:min(74%,680px);aspect-ratio:2790/1022}.iw canvas{position:absolute;display:block;transform-origin:50% 70%;will-change:transform,opacity}
 
 /* friends */
