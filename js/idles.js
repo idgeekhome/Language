@@ -1,5 +1,5 @@
 // Idle animations: what a character does while nothing happens. A player has up to ten of them on (S.av.idles). Here are the ones with things in the hands,
-// those things as 3D models, and the props of the harder victory animations. The first ones (yawn, phone, taco...) are in js/rig.js.
+// those things as 3D models, and the props of the harder victory animations. The first ones (yawn, phone...) are in js/rig.js.
 // A pose puts its things in o.props: [model, place, [x, y, z], [turn x, y, z], size, see-through]. Places: R and L are the hands, H the head, B the body with 0, 0, 0 between the feet.
 'use strict';
 const Idles = (() => {
@@ -7,14 +7,37 @@ const Idles = (() => {
 
   /* ---------- Things ---------- */
   const SODA = '#e02d3c', FOIL = '#cfd6e0', WRAP = '#f1dcae', WOODEN = '#a86a2f', STEEL = '#8f97a8', DARK = '#2b3147';
-  const flesh = (k, l) => { for (const [x, h, z, r] of l) k.ball(x, h, z, r, '#fff3cf', 1, .62, 12); };
-  const apple = n => k => { k.ball(-3.6, 1, 0, 14.5, '#e6334a', 1.02, .98, 18).ball(3.6, 1, 0, 14.5, '#e6334a', 1.02, .98, 18).line([[0, 13, 0], [1, 20, 0], [4, 24, 0]], 1.4, '#6b3f22'); k.ball(9, 20, 0, 6.5, '#5cb84a', .35, .6, 10); flesh(k, [[-9, 5, -9, 10], [6, 4, -10, 10], [-1, -4, -10, 10]].slice(0, n)); };
+  // An apple with real bites: where a bite is, the surface is pushed in and shows the flesh. After the last one only the core is left between the two red ends. Bites are given by their direction and size.
+  const NIBS = [[-.95, .05, .3, 10], [-.45, -.12, .9, 10.5], [-.75, .3, -.6, 10], [.5, .08, .85, 10.5], [.98, 0, -.05, 10], [.35, 0, -.95, 10.5], [-.35, 0, -.95, 10]], EATEN = [0, 1, 2, 4, 7];
+  const apple = n => k => {
+    const G = k.kit.g, bites = NIBS.slice(0, EATEN[n]).map(([x, y, z, r]) => { const l = Math.hypot(x, y, z); return [x / l * 16.5, y / l * 16.5, z / l * 16.5, r]; }), M = 36, L = 48;
+    const skin = v => 15.6 * (1 + .1 * v * (1 - v * v)) * (1 - .3 * max(0, abs(v) - .72) / .28); // v: how high, from -1 to 1. A little wider at the top, with a dip at both ends.
+    const depth = (d, v) => { let r = skin(v), cut = 0; for (const [x, y, z, q] of bites) { const b = d[0] * x + d[1] * y + d[2] * z, e = b * b - (x * x + y * y + z * z - q * q); if (b > 0 && e > 0) { const near = max(4.6, b - Math.sqrt(e)); if (near < r) { r = near; cut = 1; } } } return [r, cut]; };
+    const at = (i, j) => { const a = i / M * PI, w = j / L * TAU, v = cos(a), d = [sin(a) * cos(w), v, sin(a) * sin(w)], [r, cut] = depth(d, v); return { p: [d[0] * r, 100 - d[1] * r, d[2] * r], cut }; };
+    const P = Array.from({ length: M + 1 }, (_, i) => Array.from({ length: L }, (_, j) => at(i, j))), C = [[.9, .2, .29], [1, .95, .81], [.96, .84, .5]];
+    // Every little face has its own corners, so that the edge of a bite stays sharp.
+    for (let i = 0; i < M; i++) for (let j = 0; j < L; j++) { const q = [P[i][j], P[i][(j + 1) % L], P[i + 1][(j + 1) % L], P[i + 1][j]], u = q[2].p.map((v, c) => v - q[0].p[c]), w = q[3].p.map((v, c) => v - q[1].p[c]); let N = Model.unit(Model.cross(u, w)); const mid = [q[0].p[0] + q[2].p[0], q[0].p[1] + q[2].p[1] - 200, q[0].p[2] + q[2].p[2]]; if (Model.dot(N, mid) < 0) N = N.map(v => -v); const cuts = q.filter(x => x.cut).length, col = C[cuts === 4 ? 1 : cuts ? 2 : 0]; G.quad(...q.map(x => G.v(x.p, cuts ? N : Model.unit([x.p[0], x.p[1] - 100, x.p[2]]), 0, 0, col))); }
+    k.line([[0, 9, 0], [1, 18, 0], [3, 22, 0]], 1.4, '#6b3f22').ball(8, 18.5, 0, 6, '#5cb84a', .35, .6, 10);
+  };
   const burrito = n => k => { const top = [38, 29, 21, 13][n]; k.turned(0, -20, 0, [[0, 7], [3, 11], [24, 12.5]], FOIL, 18).turned(0, 0, 0, [[0, 12], [top - 5, 11.5], [top, 9]], WRAP, 18); for (let i = 0; i < 7; i++) k.ball(cos(i * .9) * 5.5 * (i ? 1 : 0), top, sin(i * .9) * 5.5 * (i ? 1 : 0), 4, ['#8a4a2a', '#5cb84a', '#ffd23f', '#e23b2e'][i % 4], .7, 1, 8); if (n === 0) k.ball(0, 37, 0, 9.5, WRAP, .45, 1, 14); };
+  // A folded taco shell with its filling. n bites are gone from the left, over the whole height, so nothing is left hanging in the air. TACO: where the left edge is after every bite.
+  const TACO = [-27, -12, 2, 13];
+  const taco = n => k => {
+    const G = k.kit.g, T = 28, edge = h => n ? TACO[n] + 4 - ((h - 13) / 8) ** 2 + 1.3 * abs(sin(h * .55)) : -99, wide = h => 28 * Math.sqrt(max(0, 1 - (h / 29.5) ** 2.4)), C = [[.95, .7, .3], [.88, .58, .2]], S = 26, X = 14;
+    const at = s => { const h = T * sin(abs(s) * PI / 2); return [h, Math.sign(s) * 9.5 * (h / T) ** .55]; }, rows = [];
+    for (let i = 0; i <= S; i++) { const s = i / S * 2 - 1, [h, z] = at(s), [h0, z0] = at(max(-1, s - .04)), [h1, z1] = at(min(1, s + .04)), l = Math.hypot(h1 - h0, z1 - z0) || 1, N = [0, (z1 - z0) / l, (h1 - h0) / l], r = wide(h), a = min(r, max(-r, edge(h))); rows.push({ h, z, N, a, r }); }
+    const put = (q, u, side) => { const x = q.a + (q.r - q.a) * u, d = side * .9, spot = sin(x * .9 + q.h * .5) * sin(q.h * .7 - x * .35) > .55 ? 1 : 0; return G.v([x, 100 - q.h + q.N[1] * d, q.z + q.N[2] * d * (q.z < 0 ? -1 : 1) * (q.z < 0 ? -1 : 1)], [0, q.N[1] * side, q.N[2] * side], 0, 0, C[spot].map(v => side > 0 ? v : v * .85)); };
+    for (const side of [1, -1]) { let prev = null; for (const q of rows) { const row = Array.from({ length: X + 1 }, (_, i) => put(q, i / X, side)); if (prev) for (let i = 0; i < X; i++) G.quad(prev[i], prev[i + 1], row[i + 1], row[i]); prev = row; } }
+    for (const u of [0, 1]) for (let i = 0; i < S; i++) { const N = [u ? 1 : -1, 0, 0], v = [[rows[i], 1], [rows[i + 1], 1], [rows[i + 1], -1], [rows[i], -1]].map(([q, d]) => G.v([q.a + (q.r - q.a) * u, 100 - q.h + q.N[1] * d * .9, q.z + q.N[2] * d * .9], N, 0, 0, [.93, .68, .32])); G.quad(...v); }
+    for (const [e, d] of [[0, -1], [S, 1]]) { const q = rows[e]; k.bar([q.a, q.h, q.z], [q.r, q.h, q.z], 1, '#f0b04a', 1, 6); }
+    const fill = (x, h, z, r, c, sy = .8, sz = 1) => { if (x - r * .5 > edge(h) && abs(x) < 27) k.ball(x, h, z, r, c, sy, sz, 9); };
+    for (let i = 0; i < 12; i++) { const x = -23 + i * 4.2, top = 28 * Math.sqrt(1 - (x / 29) ** 2); for (let h = 6; h < top - 4; h += 5.5) fill(x, h, 0, 4.6, '#8a4a2a', .9, .9); fill(x, top - .5, i % 2 ? 4.5 : -4, 4.8, i % 3 ? '#58b947' : '#7ccf5a', .8); fill(x + 1.5, top + 1.5, i % 2 ? -2 : 2, 3.1, i % 3 === 1 ? '#e23b2e' : '#ffd23f', .9); }
+  };
   const ring3 = (k, R, h, r, c, n = 24, x = 0, z = 0) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; k.bar([x + cos(a) * R, h, z + sin(a) * R], [x + cos(b) * R, h, z + sin(b) * R], r, c, r, 6); } };
   const MAKE = {
     can: k => k.turned(0, -17, 0, [[0, 9], [2, 11.5], [31, 11.5], [34, 9]], SODA, 22).turned(0, -6, 0, [[0, 11.8], [9, 11.8]], '#ffffff', 22).turned(0, 16.6, 0, [[0, 9], [1, 0]], '#dfe5ee', 22).ball(0, 18, 3, 2.6, STEEL, .3, 1, 8),
-    apple0: apple(0), apple1: apple(1), apple2: apple(2), apple3: apple(3),
-    core: k => k.turned(0, -10, 0, [[0, 9], [4, 5], [12, 4], [18, 8], [21, 4]], '#fff3cf', 14).turned(0, 8, 0, [[0, 9], [3, 6]], '#e6334a', 14).line([[0, 11, 0], [2, 18, 0]], 1.3, '#6b3f22'),
+    apple0: apple(0), apple1: apple(1), apple2: apple(2), apple3: apple(3), apple4: apple(4),
+    taco0: taco(0), taco1: taco(1), taco2: taco(2), taco3: taco(3), crumb: k => k.ball(0, 0, 0, 1.9, '#f0b04a', 1, 1, 6),
     burrito0: burrito(0), burrito1: burrito(1), burrito2: burrito(2), burrito3: burrito(3),
     selfie: k => k.box(0, -14, 0, 24, 44, 4.5, DARK, 2).box(0, -11, -2.6, 20, 38, .8, '#8fe0ff', 1).box(-5, 17, 2.4, 9, 9, 2, '#454e6b', 1).ball(-5, 21.5, 4, 2.6, '#8fd0ff', 1, .5, 10),
     flash: k => k.ball(0, 0, 0, 16, '#ffffff', 1, 1, 14),
@@ -61,6 +84,7 @@ const Idles = (() => {
   for (const k in MAKE) Things.add('i-' + k, MAKE[k]);
 
   /* ---------- Poses ---------- */
+  const DEG = PI / 180, TURN = 30; // how far the taco is turned: the bitten end to the viewer, or into the mouth
   const DOWN = m => [m * 49, 50, 0], on = (t, a, b, f = .4) => key(t, [[a, 0], [a + f, 1], [b - f, 1], [b, 0]]);
   // A hand (m: 1 right, -1 left) goes behind the hip, where the body hides it, comes back with something, holds it at `at`, and puts it away in the same place.
   const pocket = (o, t, T, m, at) => {
@@ -73,6 +97,15 @@ const Idles = (() => {
     o.open = max(bites.some(b => t > b - .45 && t < b) ? eat : 0, chew * (.16 + .16 * sin(t * 15))); o.nod += eat * 8 + chew * sin(t * 15) * 1.5; o.pitch += eat * 5; o.tw -= eat * 6 * side; o.shut = max(o.shut, chew * .7); o.reach = 1 + .13 * eat; return eat;
   };
   const LIST = {
+    // A taco from the pocket: a good look at it, four bites from one end to the other with plenty of chewing, and a rub over the belly.
+    taco: [10.2, t => {
+      const B = [2.9, 4.2, 5.5, 6.8], o = rest(), n = B.filter(b => b <= t).length, dig = on(t, .1, 1.5, .5), see = on(t, 1.7, 2.6, .3), yum = on(t, 7.7, 9.9, .5), w = sin(t * 5) * yum;
+      o.R = key(t, [[0, DOWN(1)], [.25, [55, 48, -10]], [.65, [24, 57, -27]], [.95, [24, 57, -27]], [1.3, [54, 48, -8]], [1.9, [27, 12, 48]], [7.1, [27, 12, 48]], [7.8, [2, 36, 31]], [9.4, [2, 36, 31]], [10, DOWN(1)]]);
+      const eat = eating(o, t, B), next = B.findIndex(b => t < b + .56), y = mix(TURN, -TURN, eat) * DEG, c = cos(y), s = sin(y), e = min(17, TACO[max(0, next)] + 14 * eat); // the bitten end is at the lips, and goes in as far as the next bite is long
+      o.R = mix(o.R, [2 + (14 - e) * c, -9, 51 - (14 - e) * s], eat); o.R = add(o.R, [sin(t * 9) * 11 * yum, cos(t * 9) * 8 * yum, 0]); o.L = mix(DOWN(-1), [-32, 45, 18], on(t, 1.2, 7.7, .6) * .7); o.eR = [1, .45, -.2 - dig * .6]; o.eL = [-1, .2, -.4]; o.eats = 1;
+      o.turn += dig * 16 + see * 12; o.tw -= dig * 13; o.hx += -dig * 5 + w * 4; o.lean += dig * 3; o.tilt += dig * 5 - see * 7 + w * 6; o.nod += see * 12 - yum * 6; o.pitch -= yum * 4; o.hy = 1 + eat * 1.5; o.shut = max(o.shut, yum);
+      o.props = t > .8 && n < 4 ? [['i-taco' + n, 'R', [-14 * c, 2, 14 * s], [0, y / DEG, 0], 1]] : []; const u = n ? t - B[n - 1] : 1; if (u < .7) for (let i = 0; i < 8; i++) { const a = i * 2.4, v = 16 + i * 7 % 13; o.props.push(['i-crumb', 'H', [cos(a) * v * u * 1.6, -26 + 20 * u - 150 * u * u, 48 + abs(sin(a)) * v * u], [0, 0, 0], 1 - u]); } return o;
+    }],
     // Opens a can, takes three gulps, burps.
     soda: [9.4, t => {
       const o = rest(), g = [3.3, 4.7, 6].reduce((v, a) => max(v, on(t, a - .35, a + .85, .35)), 0), open = on(t, 1.95, 2.75, .3), burp = on(t, 7.05, 7.5, .15), show = pocket(o, t, 9.4, 1, [27, 8, 46]); const tip = g * (58 + 26 * min(1, max(0, (t - 3) / 3.2))); o.R = mix(o.R, [13, -35, 57], g); o.L = mix(DOWN(-1), [6, 2, 50], open); o.eL = [-1, .3, 0]; o.eR = [1, .5, -.1];
@@ -80,8 +113,9 @@ const Idles = (() => {
     }],
     // Shines the apple on the shirt, four bites, and the core goes over the shoulder.
     apple: [9.6, t => {
-      const B = [3.6, 4.9, 6.2, 7.4], o = rest(), rub = on(t, 1.9, 3, .3), fling = on(t, 8, 9.2, .3); pocket(o, t, 20, 1, [27, 6, 47]); o.R = mix(o.R, [12 + sin(t * 17) * 7, 20, 34], rub); const eat = eating(o, t, B); o.R = mix(o.R, [14, -29, 54], eat); o.R = mix(o.R, [52, -44, 4], fling); if (t > 9) o.R = mix(o.R, DOWN(1), ease(min(1, (t - 9) / .6))); o.turn += fling * 10; o.nod += rub * 10; o.reach += fling * .25;
-      const n = B.filter(b => b <= t).length, u = t - 8.35; if (t > .8 && n < 4) o.props = [['i-apple' + n, 'R', [-9, -9, 6], [0, 0, -8], 1.02]]; else if (n === 4 && u < 0) o.props = [['i-core', 'R', [-7, -8, 5], [0, 0, 10], 1]]; else if (n === 4 && u < 1) o.props = [['i-core', 'B', [62 + u * 34, 184 + 74 * u - 230 * u * u, -10 - 90 * u], [u * 500, 0, u * 300], 1]]; return o;
+      const B = [3.6, 4.9, 6.2, 7.4], o = rest(), rub = on(t, 1.9, 3, .3), fling = on(t, 8, 9.2, .3); pocket(o, t, 20, 1, [27, 12, 47]); o.R = mix(o.R, [20 + sin(t * 17) * 6, 26, 34], rub); const eat = eating(o, t, B); o.R = mix(o.R, [22, -13, 55], eat); o.R = mix(o.R, [52, -44, 4], fling); if (t > 9) o.R = mix(o.R, DOWN(1), ease(min(1, (t - 9) / .6))); o.turn += fling * 10; o.nod += rub * 10; o.reach += fling * .25; o.eats = 1;
+      // It lies on the hand. Between two bites the bitten side looks at the viewer; for the next bite a fresh side turns to the mouth, and the apple goes in as deep as the bite is.
+      const n = B.filter(b => b <= t).length, u = t - 8.35, side = [20, -58, 60, -100][max(0, B.findIndex(b => t < b + .56))], y = eat * side; if (t > .8 && u < 0) o.props = [['i-apple' + n, 'R', [-9, 10, 3], [0, y, 8], 1]]; else if (n === 4 && u < 1) o.props = [['i-apple4', 'B', [62 + u * 34, 184 + 74 * u - 230 * u * u, -10 - 90 * u], [u * 500, 0, u * 300], 1]]; return o;
     }],
     // A burrito in both hands, with big bites, and a happy little dance.
     burrito: [10.4, t => {
@@ -158,13 +192,14 @@ const Idles = (() => {
   function add(a, b) { return a.map((v, i) => v + b[i]); }
   Object.assign(EXTRA, LIST);
   Object.assign(CUES, {
+    taco: [[.7, 'pocket'], ...[2.9, 4.2, 5.5, 6.8].flatMap(b => [[b - .03, 'crunch'], [b + .4, 'chew'], [b + .75, 'chew']]), [8.2, 'yum']],
     soda: [[.7, 'pocket'], [2.25, 'fizz'], [3.35, 'gulp'], [3.7, 'gulp'], [4.75, 'gulp'], [5.1, 'gulp'], [6.05, 'gulp'], [7.15, 'burp'], [8.4, 'pocket']], apple: [[.7, 'pocket'], ...[3.6, 4.9, 6.2, 7.4].flatMap(b => [[b - .03, 'crunch'], [b + .4, 'chew'], [b + .75, 'chew']]), [8.3, 'whoosh']],
     burrito: [[.7, 'pocket'], ...[2.9, 4.3, 5.7, 7.1].flatMap(b => [[b + .1, 'chew'], [b + .45, 'chew'], [b + .8, 'chew']]), [7.7, 'yum'], [9.4, 'pocket']], selfie: [[.7, 'pocket'], [3.12, 'snap'], [5.02, 'snap'], [6.92, 'snap'], [8.8, 'pocket']], chair: [[.8, 'whoosh'], [2.4, 'clack'], [3.4, 'pat'], [11.3, 'clack'], [13, 'whoosh']],
     coffee: [[.7, 'pocket'], [3.8, 'gulp'], [5.6, 'gulp'], [6.5, 'yum']], popcorn: [[.7, 'pocket'], ...[2.8, 3.9, 5].flatMap(b => [[b, 'crunch'], [b + .4, 'chew']]), [6.2, 'pop'], [7.3, 'crunch'], [7.6, 'chew']], yoyo: [[.7, 'pocket'], [2, 'whoosh'], [3.4, 'whoosh'], [4.8, 'whoosh'], [6.6, 'tap']],
     book: [[.7, 'pocket'], [4.35, 'itch'], [5.75, 'itch'], [6.8, 'yum'], [9.6, 'pocket']], basketball: [[.7, 'pocket'], ...[0, 1, 2, 3].map(i => [2.31 + i * .62, 'bounce']), [5.3, 'whoosh']], umbrella: [[1.2, 'splash'], [3, 'pop'], [9.3, 'pocket']], spyglass: [[.7, 'pocket'], [2.3, 'clack'], [7.1, 'clack']],
     bubbles: [[.7, 'pocket'], [2.9, 'bubble'], [3.4, 'bubble'], [5.8, 'bubble'], [6.3, 'bubble']], juggle: [[.7, 'pocket'], ...Array.from({ length: 12 }, (_, i) => [2.1 + i * .4, 'tap'])], dumbbell: [[.7, 'pocket'], [7.9, 'pat']],
   });
-  for (const k of ['yawn', 'itchHead', 'itchArm', 'phone', 'taco', ...Object.keys(LIST)]) { const [T, pose] = EXTRA[k]; EM['i_' + k] = t => pose(loop(t, T + .7)); POSTER['i_' + k] = { yawn: 2.2, itchHead: 1.8, itchArm: 1.6, phone: 4, taco: 2.3, soda: 3.5, apple: 2.6, burrito: 2.3, selfie: 4.7, chair: 6, coffee: 2.6, popcorn: 6.6, yoyo: 2.5, book: 3.6, basketball: 6.4, umbrella: 5.8, spyglass: 4, bubbles: 3.9, juggle: 3.1, dumbbell: 2.6 }[k]; }
+  for (const k of ['yawn', 'itchHead', 'itchArm', 'phone', ...Object.keys(LIST)]) { const [T, pose] = EXTRA[k]; EM['i_' + k] = t => pose(loop(t, T + .7)); POSTER['i_' + k] = { yawn: 2.2, itchHead: 1.8, itchArm: 1.6, phone: 4, taco: 2.3, soda: 3.5, apple: 2.6, burrito: 2.3, selfie: 4.7, chair: 6, coffee: 2.6, popcorn: 6.6, yoyo: 2.5, book: 3.6, basketball: 6.4, umbrella: 5.8, spyglass: 4, bubbles: 3.9, juggle: 3.1, dumbbell: 2.6 }[k]; }
   // Petting is only there for players with a pet, and the picture of it needs none: a hand that strokes to the side.
   EM.i_pet = t => { const o = EM.idle(t), w = sin(t * 5); o.R = [64 + w * 8, 34, 26]; o.eR = [1, .2, -.2]; o.turn = 24; o.tilt = 5; o.nod = 10; o.hy = 6; o.lean = 7; o.shut = .4; return o; }; POSTER.i_pet = .3;
 
@@ -190,8 +225,8 @@ const Idles = (() => {
   dress('row', (o, t) => { const u = loop(t, 1.9), d = key(u, [[0, 0], [.75, 1], [1.05, 1], [1.9, 0]]), dip = u < .9 ? 1 : 0, s = 18 - d * 36, w = sin(t * 1.65); return [['i-boat', 'B', [0, 55, 6], [w * 2, 0, w * 2], [1.2, 1, 1.42]], ['i-oar', 'L', [0, 0, 0], [s, 0, 62 - dip * 9], .9], ['i-oar', 'R', [0, 0, 0], [s, 0, -62 + dip * 9], .9], ['i-wave', 'B', [w * 6, 2, 56], [0, 0, 0], [.9, .7, .7]], ['i-wave', 'B', [-w * 6, -5, -48], [0, 0, 0], [.95, .8, .7]]]; });
 
   /* ---------- Which ones a player has on ---------- */
-  const FIRST = ['yawn', 'itchHead', 'itchArm', 'phone', 'taco', 'pet', 'soda', 'apple', 'burrito', 'selfie', 'chair'], MAX = 10;
-  const start = pet => pet ? ['phone', 'taco', 'soda', 'selfie', 'chair', 'pet'] : ['yawn', 'phone', 'taco', 'soda', 'selfie', 'chair'];
+  const FIRST = ['yawn', 'itchHead', 'itchArm', 'phone', 'pet', 'apple', 'selfie', 'chair'], MAX = 10;
+  const start = pet => pet ? ['yawn', 'phone', 'apple', 'selfie', 'chair', 'pet'] : ['yawn', 'itchHead', 'phone', 'apple', 'selfie', 'chair'];
   const picked = av => Array.isArray(av?.idles) ? av.idles.filter(k => EM['i_' + k]).slice(0, MAX) : start(!!av?.extra);
   const of = (av, pet = !!av?.extra) => { const l = picked(av); return pet ? l : l.filter(k => k !== 'pet'); };
   return { LIST, FIRST, MAX, of, picked, flat: k => ['yawn', 'itchHead', 'itchArm', 'phone'].includes(k) }; // flat: also works where nothing can be drawn in 3D
