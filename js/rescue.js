@@ -58,8 +58,13 @@ const Rescue = {
   async check() {
     const m = this.mine; if (!m || S || this.busy || acting || document.hidden || $('#pw2') || $('#modal.open') && !this.shown) return; this.busy = true; let d;
     try { d = await this.look(m.id); } catch { return; } finally { this.busy = false; } if (S || acting || this.mine?.id !== m.id || Cloud.email) return;
-    if (!d || d.state === 'no') { store.del('jargon:ask'); this.ok = false; if (d) this.drop(m.id); this.shut(); Sound.play('wrong'); return void ask(`<h2>${esc(t('forgot'))}</h2><p>${esc(t('askNo'))}</p>`, [[t('cont'), 'go', 0]]); }
-    if (d.state === 'ok' && !this.ok) { this.ok = true; if (!d.token) { this.shut(); await wait(0); this.status(); } } if (d.token) { this.shut(); this.back(); }
+    if (!d || d.state === 'no') { this.spin(); store.del('jargon:ask'); this.ok = false; if (d) this.drop(m.id); this.shut(); Sound.play('wrong'); return void ask(`<h2>${esc(t('forgot'))}</h2><p>${esc(t('askNo'))}</p>`, [[t('cont'), 'go', 0]]); }
+    if (d.state === 'ok' && !this.ok) { this.ok = true; this.shut(); if (!d.token) this.spin('askOk', true); } if (d.token) { this.shut(); this.spin(); this.back(); }
+  },
+  // Grays out the screen under a turning circle, from an admin's yes until the player is in. Without a text it goes away.
+  spin(text, stop) {
+    $('.rwait')?.remove(); $('#sky').inert = !!text; if (!text) return; const d = document.createElement('div'); d.className = 'rwait'; d.dataset.ui = ''; d.setAttribute('role', 'status');
+    d.innerHTML = `<div><i></i><b>${esc(t(text))}</b>${stop ? `<p>${esc(t('askTime'))}</p><button class="btn ghost">${esc(t('askStop'))}</button>` : ''}</div>`; $('#modal').after(d); applyDir(); if (stop) $('button', d).onclick = () => { const m = this.mine; this.spin(); this.ok = false; store.del('jargon:ask'); if (m) this.drop(m.id); Sound.play('off'); };
   },
   // Closes the window about the request, and never another one.
   shut() { if (this.shown) $('#modal .acts').lastElementChild.click(); },
@@ -73,12 +78,15 @@ const Rescue = {
   back() {
     const m = this.mine; Sound.play('claim');
     page(`<h1>${esc(t('pwNew'))}</h1><p dir="ltr"><b>${esc(m.mail)}</b></p><p>${esc(t('askIn'))}</p>${pwField('pass', 'pwNew', 'new-password')}${pwField('pw2', 'pw2', 'new-password')}${errLine}${safeNote()}`, 'cont', async () => {
-      const pw = cleanPw($('#pass').value), bad = pwProblem(pw) || (pw !== cleanPw($('#pw2').value) ? 'pw2Bad' : null); if (bad) return bad;
-      const d = await this.look(m.id); if (!d?.token) { store.del('jargon:ask'); this.ok = false; return 'askNo'; }
-      let j; try { j = await Cloud.post(Cloud.auth('signInWithCustomToken'), { token: await this.unlock(d, m), returnSecureToken: true }); } catch (e) { return e.message === 'NET' ? 'netErr' : 'askLate'; }
-      await Cloud.post(Cloud.auth('update'), { idToken: j.idToken, password: pw, returnSecureToken: true }); await Cloud.signIn(m.mail, pw); store.del('jargon:ask'); this.ok = false; await this.drop(m.id); try { await into(); } catch { signin(); }
+      const pw = cleanPw($('#pass').value), bad = pwProblem(pw) || (pw !== cleanPw($('#pw2').value) ? 'pw2Bad' : null); if (bad) return bad; this.spin('checking'); try { return await this.enter(m, pw); } finally { this.spin(); }
     }, [['askStop', () => { store.del('jargon:ask'); this.ok = false; this.drop(m.id); signin(); }]]);
     $('#pass').focus({ preventScroll: true });
+  },
+  // Sets the new password and opens the account. Gives back the key of an error.
+  async enter(m, pw) {
+    const d = await this.look(m.id); if (!d?.token) { store.del('jargon:ask'); this.ok = false; return 'askNo'; }
+    let j; try { j = await Cloud.post(Cloud.auth('signInWithCustomToken'), { token: await this.unlock(d, m), returnSecureToken: true }); } catch (e) { return e.message === 'NET' ? 'netErr' : 'askLate'; }
+    await Cloud.post(Cloud.auth('update'), { idToken: j.idToken, password: pw, returnSecureToken: true }); await Cloud.signIn(m.mail, pw); store.del('jargon:ask'); this.ok = false; await this.drop(m.id); try { await into(); } catch { signin(); }
   },
   // Someone who is still signed in hears about a request for their account, and can stop it.
   async guard() {
