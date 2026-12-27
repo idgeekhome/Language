@@ -112,4 +112,6 @@ Every admin can press "Send me a test" in Admin; it comes with the next run, on 
 
 ## Credits
 
+Usernames need at least 3 characters and may have spaces, symbols and any alphabet; only swear words are refused (`nameProblem` in `js/core.js`). Any secret word works too, except swear words. A name is reserved in Firestore as it is when it only has `a-z0-9_`, and as a short code otherwise (`Cloud.nameDoc`), so `firestore.rules` stays the same.
+
 The username filter's word list is built from the [List of Dirty, Naughty, Obscene, and Otherwise Bad Words](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) (CC BY 4.0), trimmed and encoded.

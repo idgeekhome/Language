@@ -7,8 +7,8 @@ const Rescue = {
   // The request this device made: its id, which nobody can guess, and the private key that only this device has.
   get mine() { return store.get('jargon:ask'); },
   clean: v => v.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' '),
-  // Null when a word is good enough. Things that others can see or guess first don't count.
-  problem(v, ...known) { const w = this.clean(v); return [...w].length < 4 || new Set(w).size < 3 || known.some(k => k && this.clean(k) === w) ? 'swBad' : null; },
+  // Null when a word can be used: any word will do, as long as there is one and it has no swear words.
+  problem(v) { const w = this.clean(v); return !w ? 'swNone' : rude(w) ? 'swBad' : null; },
   async hash(word, mail) {
     const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(this.clean(word)), 'PBKDF2', false, ['deriveBits']);
     return Remind.text(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('jargon-secret-word:' + mail), iterations: 600000 }, key, 256));
@@ -18,11 +18,11 @@ const Rescue = {
     const mail = Cloud.email, d = { mail, at: Date.now(), ...(word ? { word: await this.hash(word, mail) } : {}) };
     await Cloud.call('PATCH', fdoc(d), false, `/secrets/${Cloud.tok.uid}?${Object.keys(d).map(k => 'updateMask.fieldPaths=' + k).join('&')}`);
   },
-  field: (id = 'sword', note = 'swordT') => `<label for="${id}">${esc(t('sword'))}</label><input id="${id}" class="field" dir="auto" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="note">${esc(t(note))}</p>`,
+  field: (id = 'sword', note = 'swordT') => `<label for="${id}">${esc(t('sword'))}</label><input id="${id}" class="field" dir="auto" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false">${errFor(id)}<p class="note">${esc(t(note))}</p>`,
   // Adds or changes the word. Changing it needs the password, so nobody can do it on a phone that was left open.
   async word() {
     const who = S, had = !!S.word, y = await ask(`<h2>${esc(t('sword'))}</h2>${this.field()}${had ? pwField('wpass', 'password', 'current-password') : ''}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#sword').focus(), async () => {
-      const w = $('#sword').value, pw = had && cleanPw($('#wpass').value), bad = this.problem(w, S.name, fullName(S), Cloud.email, Cloud.email.split('@')[0], pw); if (bad) return bad;
+      const w = $('#sword').value, pw = had && cleanPw($('#wpass').value), bad = this.problem(w); if (bad) return bad;
       if (had) await Cloud.signIn(Cloud.email, pw); await Cloud.mine(); try { await this.keep(w); } catch (e) { return e.message === 'HTTP403' ? 'askOff' : 'netErr'; }
     });
     if (S !== who) return; if (y) { S.word = 1; save(); toast(ICON.tick, t('sword')); } return y;
