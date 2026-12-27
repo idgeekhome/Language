@@ -45,7 +45,7 @@ const Live = {
   slot(key, p) { const x = this.d.lim[key]; return x ? PASS[x.id] : p; },
   get quiz() { return this.d.quiz || QUIZ_SIZES; },
   /* Who is signed in: an admin, a banned player, or neither. The rules in Firestore are what really decides. */
-  role() { const u = S && !S.guest && Cloud.on && S.uid; isAdmin = !!u && (u === window.JARGON_ADMIN || this.me?.uid === u && !!this.me.admin); document.body.classList.toggle('admode', Admin.on); },
+  role() { const u = S && !S.guest && Cloud.on && S.uid; isAdmin = !!u && (Admin.always(u) || this.me?.uid === u && !!this.me.admin); document.body.classList.toggle('admode', Admin.on); },
   async who() {
     const uid = (await Cloud.token(), Cloud.tok.uid), base = `projects/${Cloud.cfg.projectId}/databases/(default)/documents/`; let r;
     try { r = await Cloud.call('POST', { documents: [`${base}admins/${uid}`, `${base}bans/${uid}`] }, false, ':batchGet'); } catch (e) { if (/^HTTP40[34]$/.test(e.message)) return; throw e; }

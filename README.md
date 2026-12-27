@@ -58,7 +58,7 @@ Guest mode plays without an account. A guest is kept in memory only, so it is go
 
 ## Admins
 
-The first admin is named by account id in both `js/config.js` and `firestore.rules`; the two must match. Other admins are added and removed in the Admin tab. `firestore.rules` is what enforces admin rights and bans, so paste it again whenever it changes.
+The permanent admins are named by account id in both `js/config.js` and `firestore.rules`; the two must match. Other admins are added and removed in the Admin tab. `firestore.rules` is what enforces admin rights and bans, so paste it again whenever it changes.
 
 Changes made in admin mode are one document, `config/live`, that every device reads. Swaps in the shop and of time limited passes end when that part of the shop changes anyway. An open app looks for changes and bans every 5 minutes.
 

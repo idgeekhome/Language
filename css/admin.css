@@ -12,3 +12,5 @@
 .adgo{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 12px}.adgo .ic{width:22px;height:22px}
 .adform{padding:14px 18px;display:grid;gap:10px}.adform>div:not(.langs){display:flex;gap:8px}.adform .field{min-width:0}.adform .note,.adform .err{margin:0}
 .adplayer{flex-wrap:wrap}.adplayer .bopen{flex:1 1 190px}.adplayer .fbtns{flex-wrap:wrap;align-items:center;margin-inline-start:auto;padding:4px}.adplayer .note{margin:0}
+/* On the go: General and Editing hold several parts each, so their headings stay */
+[data-mode=go][data-tab=admin] .sset>.sh{display:block}

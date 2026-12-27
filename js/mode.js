@@ -42,7 +42,8 @@ const Mode = {
   split(k, b) {
     if (!this.go) return; let l = [];
     if (k === 'shop') l = $$('.stock', b).map(e => [$('h2', e).textContent, [e]]);
-    else if (k === 'settings' || k === 'admin') l = $$('.sset', b).map(e => [$('.sh', e).textContent, [e]]);
+    else if (k === 'settings') l = $$('.sset', b).map(e => [$('.sh', e).textContent, [e]]);
+    else if (k === 'admin') { const all = $$('.sset', b), edit = e => !!$('#adon,.adform', e); l = [[t('sGen'), all.filter(e => !edit(e))], [t('adEdit'), all.filter(edit)]]; }
     else if (k === 'profile') { const all = [...b.children].filter(e => !e.matches('.phead,.sbar')), a = all.findIndex(e => e.matches('.ptitle')), z = all.findIndex(e => e.matches('.achwrap')); l = [[t('me'), all.slice(0, a)], [t('learned'), all.slice(a, z)], [t('achievements'), all.slice(z)]]; }
     if (l.length < 2) return; const now = Math.min(this.part[k] || 0, l.length - 1), row = document.createElement('div'), was = this.left?.[0] === k ? this.left[1] : null;
     row.className = 'gochips'; row.setAttribute('role', 'tablist'); row.innerHTML = l.map(([x], i) => `<button role="tab" data-part="${i}" aria-selected="${i === now}">${esc(x)}</button>`).join(''); b.prepend(row);

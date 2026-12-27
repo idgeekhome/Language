@@ -88,9 +88,10 @@ const Admin = {
 
   /* ---------- Admins and bans ---------- */
   async load() { const l = async k => ((await Cloud.call('GET', null, false, `/${k}?pageSize=300`))?.documents || []).map(x => ({ uid: x.name.split('/').pop(), ...undoc(x) })), [a, b] = await Promise.all([l('admins'), l('bans')]); this.admins = a; this.bans = b; },
-  isOne(uid) { return uid === window.JARGON_ADMIN || !!this.admins?.some(a => a.uid === uid); },
+  always: uid => (window.JARGON_ADMINS || []).includes(uid),
+  isOne(uid) { return this.always(uid) || !!this.admins?.some(a => a.uid === uid); },
   ban(uid) { return this.bans?.find(b => b.uid === uid && (b.until === 0 || b.until > Date.now())); },
-  acts(uid) { const one = this.isOne(uid), ban = this.ban(uid); return uid === window.JARGON_ADMIN ? `<small class="note">${esc(t('adOwner'))}</small>` : one ? this.btn('adDrop', 'drop', 'ghost') : ban ? this.btn('adBan', 'ban', 'ghost', ICON.gTime) + this.btn('adUnban', 'free', 'go') : this.btn('adAdd', 'add') + this.btn('adBan', 'ban', 'red'); },
+  acts(uid) { const one = this.isOne(uid), ban = this.ban(uid); return this.always(uid) ? `<small class="note">${esc(t('adOwner'))}</small>` : one ? this.btn('adDrop', 'drop', 'ghost') : ban ? this.btn('adBan', 'ban', 'ghost', ICON.gTime) + this.btn('adUnban', 'free', 'go') : this.btn('adAdd', 'add') + this.btn('adBan', 'ban', 'red'); },
   row(u, note = '') { return `<div class="brow adplayer" data-uid="${esc(u.uid)}" data-name="${esc(u.name + '#' + u.tag)}"><span class="bopen">${u.av ? faceName(u) : `<span class="bface">${blank}</span><span class="bname"><b dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></b></span>`}</span><span class="fbtns">${note ? `<small class="note">${esc(note)}</small>` : ''}${this.acts(u.uid)}</span></div>`; },
   async act(k, uid, name, again) {
     Sound.play('tap'); let until = 0;
@@ -131,7 +132,7 @@ ${part('adText', `<div class="card-s adform"><p class="note">${esc(t('adTextT'))
   const split = (uid, full) => { const [name, tag] = String(full || '?#').split('#'); return { uid, name, tag }; };
   async function draw() {
     if (!Admin.admins) { try { await Admin.load(); } catch (e) { if (live()) lists[0].innerHTML = `<p class="note card-s">${esc(t(e.message === 'HTTP403' ? 'adRules' : 'netErr'))}</p>`; return; } if (!live()) return; }
-    const bans = Admin.bans.filter(x => Admin.ban(x.uid)).sort((x, y) => y.at - x.at), first = { uid: window.JARGON_ADMIN }, all = [first, ...Admin.admins.filter(x => x.uid !== first.uid)], people = await Social.people([...all, ...bans].map(x => x.uid)).catch(() => []), of = x => people.find(u => u.uid === x.uid) || split(x.uid, x.name || (x.uid === S.uid ? fullName(S) : '')); if (!live()) return;
+    const bans = Admin.bans.filter(x => Admin.ban(x.uid)).sort((x, y) => y.at - x.at), all = [...(window.JARGON_ADMINS || []).map(uid => ({ uid })), ...Admin.admins.filter(x => !Admin.always(x.uid))], people = await Social.people([...all, ...bans].map(x => x.uid)).catch(() => []), of = x => people.find(u => u.uid === x.uid) || split(x.uid, x.name || (x.uid === S.uid ? fullName(S) : '')); if (!live()) return;
     lists[0].innerHTML = all.map(x => Admin.row(of(x))).join(''); lists[1].innerHTML = bans.map(x => Admin.row(of(x), x.until ? t('adUntil', { t: whenText(x.until) }) : t('adEver'))).join('') || `<p class="note card-s">${esc(t('adNoBan'))}</p>`;
     $('.adhit', b).innerHTML = Admin.hit ? Admin.row(Admin.hit) : ''; $$('.adlist,.adhit', b).forEach(wire); applyDir();
   }
