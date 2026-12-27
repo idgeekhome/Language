@@ -82,3 +82,151 @@ LP('pt', `Lembretes para praticar|Uma mensagenzinha engraçada na hora que você
 LQ('pt', `Guarde bem a sua senha. Se você esquecer, só um admin pode ajudar você a voltar.|Esqueci a senha|Um admin pode deixar você entrar de novo. Sua palavra secreta ajuda a mostrar que é você: o admin vê se está certa, não a palavra.|Falar com o admin|Seu nome de usuário e qualquer coisa que mostre que é você|Palavra secreta|Se você esquecer a senha, um admin confere esta palavra antes de deixar você entrar. Escolha uma que os outros não adivinhem e que não seja a sua senha.|Deixe vazio se você não tiver uma.|Sua palavra secreta não pode ser um palavrão. Escolha outra.|Seu pedido foi enviado aos admins. Volte a este aparelho: só ele vai entrar na conta.|Depois que um admin aceita, costuma levar um ou dois minutos.|Um admin disse sim. Logo você vai entrar aqui.|Seu pedido não foi aprovado ou é antigo demais. Você pode enviar outro.|Cancelar pedido|Você está quase dentro. Escolha uma nova senha.|Demorou demais. Espere alguns minutos e tente de novo.|Isto ainda não está pronto. Tente mais tarde.|Repita a nova senha|As duas senhas não são iguais.|Alguém pediu aos admins para entrar na sua conta. Foi você?|Sim, fui eu|Não, pare isso|Senhas esquecidas|Nenhum pedido agora.|Aprovar|Recusar|A palavra secreta está certa|A palavra secreta está errada|Nenhuma palavra secreta foi enviada|Este jogador não tem palavra secreta|Nenhum jogador encontrado com este e-mail.|Quem enviou isto vai entrar na conta e escolher uma nova senha. Só aprove se tiver certeza de que é essa pessoa.|Esta é a conta de um admin. Só um admin permanente pode aprovar.|Aprovado. O jogador entra em um ou dois minutos.|Alguém esqueceu a senha. Veja na aba Admin.|Esqueceu a senha? Peça a um admin para deixar você entrar e crie uma palavra secreta nos Ajustes para mostrar que é você|Crie uma chave do GitHub uma única vez e salve aqui. Assim os jogadores entram logo depois que você aprova. Escolha só o repositório deste app.|Criar uma chave do GitHub|Chave do GitHub|Pronto: os jogadores entram logo depois que você aprova. Uma chave nova substitui a antiga.|Esta chave não funciona. Copie a chave inteira e veja se ela é deste repositório e pode gerenciar Actions.|Aprovado, mas não foi possível iniciar a entrada. A chave do GitHub pode estar faltando ou velha demais.|Deixar entrar agora|Digite uma palavra secreta nesta caixa.|Nomes de usuário livres: espaços, símbolos e qualquer alfabeto, a partir de 3 caracteres. Só palavrões são proibidos`);
 LR('pt', `Este é um jogador robô. Não dá para adicionar robôs como amigos.|15 jogadores robôs nos rankings, cada um bom em uma coisa. Você consegue vencer todos?`);
 LS('pt', `Todos|Só amigos|Meu lugar|Você ainda não está nesta lista. Jogue para entrar!|Ranking: um botão que vai até o seu lugar e uma lista só com os seus amigos`);
+LT('pt', `Tenha uma conversa|Você poderia dizer:|Falar|Adoraram conversar com você!|Você chegou ao fim da conversa!|A conversa foi mal|É feito dos tipos de exercícios em que você vai bem, e você sempre conversa com pessoas.|Conversas com gírias nos níveis de 4 estrelas ou mais, nos níveis bônus com tempo e no modo infinito: você responde com palavras, e as pessoas reagem ao que você diz|Os testes são feitos dos tipos de exercícios em que você vai bem, e lá você também conversa com pessoas`,
+`E aí, beleza? Quanto tempo que a gente não se vê!|Estou ótimo, e você?|Estou bem.|Custa dez dólares.|Tudo tranquilo, só de boa!|Não tá muito de papo hoje, né?|Dez dólares? Que papo é esse?
+A galera vai comer alguma coisa mais tarde. Bora?|Claro, eu vou!|Talvez, estou com sono.|Não, eu não gosto de você.|Show, vai ser massa!|Ah, qual é, não seja estraga-prazeres!|Eita, pegou pesado!
+E aí, tá a fim de quê? Eu mataria por uma pizza.|Pizza é uma ótima ideia!|Não sei, você escolhe.|Meus sapatos são azuis.|Você manja muito, parceiro!|Beleza, então pizza.|Hã... maneiros os sapatos, acho?
+Bom, vou nessa. Me dá um toque depois, tá?|Te escrevo hoje à noite!|Tá, tchau.|Me deixa em paz!|Demorou, até mais!|Valeu, falou.|Nossa, tá bom então. Você que sabe.
+Cara, tô morrendo de fome! Esse lugar é sinistro de bom.|Eu também estou com fome!|Eu já comi.|Estou no aeroporto.|Então você vai pirar!|Nem vem, você tem que provar!|Aeroporto? Você tá sentado bem aqui!
+O macarrão apimentado é top. Você aguenta?|Claro, eu adoro pimenta!|Só um pouco, por favor.|Sim, está muito frio hoje.|Mandou bem! Gostei do seu estilo.|Relaxa, a gente pega leve.|Frio? Tô falando da comida, bobo!
+E aí? Que tal? Manda a real.|Nossa, está uma delícia!|Está bom, mas muito apimentado.|Isso é nojento.|Falei! O melhor lugar da cidade.|Haha, você tá vermelho que nem pimentão!|Vixe, o cozinheiro vai ouvir!
+Chegou a conta. Caramba, custa os olhos da cara!|Vamos dividir, é mais justo.|Você pode pagar para mim?|Vou embora sem pagar.|Fechou! Você é gente boa demais.|Tá, mas a próxima é por sua conta.|Tá doido? Isso é mancada!
+Aff, meu voo atrasou de novo. Que zona!|Ah não, que chato!|Meu voo está no horário.|Parabéns!|Né? Já tô de saco cheio.|Que sorte a sua, hein!|Parabéns? Tá me zoando?
+Enfim, e você, tá indo pra onde?|Vou para a praia!|Só vou para casa.|Às três horas.|Mentira! Que inveja!|Lar doce lar, te entendo.|Perguntei onde, não quando, haha!
+Vou pegar um café, tô acabado. Quer um?|Sim, obrigado, que gentil!|Não, obrigado, não tenho sede.|Você está horrível.|É pra já, por minha conta!|De boa, sobra mais pra mim!|Poxa, valeu mesmo...
+Opa, tão chamando meu voo! Tenho que vazar!|Boa viagem!|Tá, até mais.|Senta aí, ainda estou falando!|Valeu, você é demais! Se cuida!|Falou, tchau!|Foi mal, não tenho tempo pra isso!
+Oi, vizinho! Ouviu a festa doida de ontem à noite?|Sim, não dormi nada!|Não, eu dormi muito bem.|Eu quero duas maçãs.|Nem eu, tô um caco.|Sério? Você dorme feito pedra!|Maçãs? Você precisa é dormir!
+Aliás, o café da manhã aqui é da hora. Já provou?|Ainda não, vamos juntos?|Eu nunca tomo café.|O chuveiro está quebrado.|Boa, partiu!|Cara, você tá perdendo!|Que droga, mas eu falava da comida.
+Qual é a boa de hoje? Eu vou deixar rolar.|Quero ver o centro histórico.|Nada, vou ficar aqui.|Ontem choveu.|Legal, esse lugar é imperdível!|Dia de preguiça, te entendo.|Hoje, não ontem! Acorda!
+Hoje a gente vai ver o pôr do sol no terraço. Cola lá!|Adoraria, até mais tarde!|Vou pensar.|Silêncio ou chamo a polícia!|Uhul! Vai bombar!|Sem pressão, é só chegar.|Opa, relaxa aí!
+Uau, o mar tá irado hoje! Vai entrar?|Sim, vamos nadar!|A água está muito fria.|Perdi meu trem.|Bora, bora!|Ah, vai, não seja medroso!|Trem? A gente tá na praia, bobo!
+Já andou de barco? É muito louco.|Não, mas eu adoraria!|Sim, mas passei mal.|Barcos são bobos.|Então hoje é seu dia de sorte!|Tadinho, que barra.|Ei, pega leve! Eu amo meu barco!
+Meu parceiro viu um golfinho mais cedo. Sem zoeira!|Sério? Que incrível!|Eu prefiro gatos.|Vou comer ele no jantar.|Né? Eu pirei!|Haha, mas gato não nada assim!|Quê? Tá maluco?
+Vou capotar já já, esse sol tá me matando.|Beba água e descanse!|Eu também estou com sono.|O sol é uma estrela.|Boa ideia, valeu por cuidar de mim!|Então vamos parar por hoje.|Valeu, professor...
+Ei, que look! Você tá arrasando!|Obrigado, você também!|É velho.|Vire à esquerda aqui.|Ah, para, que fofo!|Velho é estilo, assume!|Esquerda? Tá perdido, é?
+Essa música é a minha cara! Bora dançar?|Sim, vamos dançar!|Eu não danço muito bem.|Essa música é horrível.|Uhul, mostra esse gingado!|E daí? Só vai na onda!|Nossa, que corta-clima.
+De onde você conhece o Leo? A gente é amigo das antigas.|Nós trabalhamos juntos.|Não conheço o Leo.|O Leo está na geladeira.|Que legal, amigo do Leo é meu amigo!|Haha, então você entrou de penetra? Corajoso!|Na geladeira? Você me mata de rir!
+O bolo tá quase no fim. Quer o último pedaço?|Vamos dividir!|Não, obrigado, já comi muito.|Me dá isso agora!|Ah, você é um amor!|Oba! Mais bolo pra mim!|Calma aí! Cadê o por favor?
+Hã? Fala de novo?|Foi mal, não saquei nada.`,
+{ PT: `friend.0.ask Então, tudo fixe? Há séculos que não te via!
+friend.0.good Estou ótimo, e tu?
+friend.0.goodA Tudo na boa, cá vamos andando!
+friend.0.okA Hoje não estás para conversas, pois não?
+friend.0.badA Dez dólares? Estás a falar de quê?
+friend.1.ask A malta vai petiscar qualquer coisa logo. Alinhas?
+friend.1.good Claro, eu alinho!
+friend.1.bad Não, eu não gosto de ti.
+friend.1.goodA Fixe, vai ser um espetáculo!
+friend.1.okA Vá lá, não sejas desmancha-prazeres!
+friend.1.badA Ui, essa doeu!
+friend.2.ask Então, o que te apetece? Eu matava por uma pizza.
+friend.2.ok Não sei, escolhe tu.
+friend.2.bad Os meus sapatos são azuis.
+friend.2.goodA Tens muito bom gosto, pá!
+friend.2.okA Pronto, então pizza.
+friend.2.badA Hã... fixes, os sapatos?
+friend.3.ask Bem, vou bazar. Dá-me um toque depois, ok?
+friend.3.good Escrevo-te logo à noite!
+friend.3.ok Está bem, adeus.
+friend.3.bad Deixa-me em paz!
+friend.3.goodA Altamente, até logo!
+friend.3.okA Fixe, até logo.
+friend.3.badA Pronto, está bem. Como queiras.
+food.0.ask Pá, estou cheio de fome! Este sítio é bestial.
+food.0.good Eu também tenho muita fome!
+food.0.goodA Então vais adorar!
+food.0.okA Nem penses, tens de provar!
+food.0.badA No aeroporto? Mas estás aqui sentado!
+food.1.ask A massa picante é de outro mundo. Aguentas?
+food.1.good Claro, eu adoro picante!
+food.1.goodA És o maior! Gosto do teu estilo.
+food.1.okA Tranquilo, fazemos isso mais leve.
+food.1.badA Frio? Estou a falar da comida, pá!
+food.2.ask Então? Que tal? Sê sincero comigo.
+food.2.ok Está bom, mas muito picante.
+food.2.goodA Eu disse-te! O melhor sítio da cidade.
+food.2.okA Haha, estás vermelho como um tomate!
+food.2.badA Ui, o cozinheiro ainda te ouve!
+food.3.ask Aqui está a conta. Fogo, custa os olhos da cara!
+food.3.ok Podes pagar por mim?
+food.3.goodA Combinado! És cinco estrelas.
+food.3.okA Vá, mas para a próxima pagas tu.
+food.3.badA Estás maluco? Isso não se faz!
+trip.0.ask Fogo, o meu voo está atrasado outra vez. Que seca!
+trip.0.ok O meu voo está a horas.
+trip.0.goodA Não é? Já estou farto.
+trip.0.okA Que sorte a tua!
+trip.0.badA Parabéns? Estás a gozar comigo?
+trip.1.ask Enfim, e tu, vais para onde?
+trip.1.goodA A sério? Que inveja!
+trip.1.okA Lar doce lar, percebo-te.
+trip.2.ask Vou buscar um café, estou de rastos. Queres um?
+trip.2.bad Estás com péssimo aspeto.
+trip.2.goodA É para já, pago eu!
+trip.2.okA Na boa, sobra mais para mim!
+trip.2.badA Ena, muito obrigadinho...
+trip.3.ask Ui, estão a chamar o meu voo! Tenho de bazar!
+trip.3.ok Está bem, até logo.
+trip.3.bad Senta-te, ainda estou a falar!
+trip.3.goodA Obrigado, és o maior! Cuida-te!
+trip.3.okA Pronto, adeus!
+trip.3.badA Desculpa, não tenho tempo para isto!
+hotel.0.ask Olá, vizinho! Ouviste a festa maluca de ontem à noite?
+hotel.0.goodA Nem eu, estou todo partido.
+hotel.0.okA A sério? Dormes como uma pedra!
+hotel.0.badA Maçãs? Tu precisas é de dormir!
+hotel.1.ask Olha, o pequeno-almoço aqui é muito fixe. Já provaste?
+hotel.1.ok Nunca tomo o pequeno-almoço.
+hotel.1.bad O chuveiro está avariado.
+hotel.1.goodA Boa ideia, bora lá!
+hotel.1.okA Pá, não sabes o que perdes!
+hotel.1.badA Que chatice, mas eu falava da comida.
+hotel.2.ask O que vais fazer hoje? Eu vou ao sabor do vento.
+hotel.2.goodA Fixe, isso é imperdível!
+hotel.2.okA Dia de preguiça, percebo-te.
+hotel.3.ask Logo vamos ver o pôr do sol no terraço. Aparece!
+hotel.3.good Adorava, até logo!
+hotel.3.goodA Boa! Vai ser brutal!
+hotel.3.okA Sem stress, aparece se quiseres.
+hotel.3.badA Eh lá, tem calma!
+beach.0.ask Uau, o mar está brutal hoje! Vens?
+beach.0.bad Perdi o meu comboio.
+beach.0.goodA Bora láaa!
+beach.0.okA Vá lá, não sejas medricas!
+beach.0.badA Comboio? Estamos na praia, pá!
+beach.1.ask Já andaste de barco? É uma loucura.
+beach.1.goodA Então hoje é o teu dia de sorte!
+beach.1.badA Ei, calma lá! Eu adoro o meu barco!
+beach.2.ask O meu amigo viu um golfinho há bocado. A sério!
+beach.2.good A sério? Que incrível!
+beach.2.bad Vou comê-lo ao jantar.
+beach.2.goodA Não é? Fiquei parvo!
+beach.2.badA O quê? Estás maluco?
+beach.3.ask Vou cair para o lado, este sol está a matar-me.
+beach.3.good Bebe água e descansa!
+beach.3.ok Eu também tenho sono.
+beach.3.goodA Boa ideia, obrigado por cuidares de mim!
+beach.3.badA Obrigadinho, professor...
+party.0.ask Ei, que pinta! Estás um espetáculo!
+party.0.good Obrigado, tu também!
+party.0.bad Vira à esquerda aqui.
+party.0.goodA Oh, para lá, que querido!
+party.0.okA O velho tem estilo, assume!
+party.0.badA Esquerda? Estás perdido ou quê?
+party.1.ask Adoro esta música! Bora dançar?
+party.1.bad Esta música é horrível.
+party.1.goodA Boa, mostra lá esses passos!
+party.1.okA E depois? Deixa-te levar!
+party.1.badA Fogo, que desmancha-prazeres.
+party.2.ask De onde conheces o Leo? Somos amigos há séculos.
+party.2.bad O Leo está no frigorífico.
+party.2.goodA Que fixe, amigo do Leo é meu amigo!
+party.2.okA Haha, então entraste à socapa? Que lata!
+party.2.badA No frigorífico? Fartas-te de me fazer rir!
+party.3.ask O bolo está quase a acabar. Queres a última fatia?
+party.3.bad Dá-me isso já!
+party.3.goodA Oh, és um amor!
+party.3.okA Boa! Mais bolo para mim!
+party.3.badA Calma aí! Então e o se faz favor?
+huh1 Hã? Diz lá outra vez?
+huh2 Desculpa, não percebi patavina.` });

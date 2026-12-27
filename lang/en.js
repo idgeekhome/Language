@@ -82,3 +82,74 @@ LP('en', `Practice reminders|A funny little message at the time you pick, if you
 LQ('en', `Keep your password safe. If you forget it, only an admin can help you back in.|Forgot password|An admin can let you back in. Your secret word helps to show it's you: the admin sees whether it's right, not the word itself.|Contact admin|Your username, and anything that shows it's you|Secret word|If you forget your password, an admin checks this word before letting you back in. Choose one that others can't guess, and not your password.|Leave it empty if you don't have one.|Your secret word can't be a swear word. Pick a different one.|Your request was sent to the admins. Come back to this device: only this one will be signed in.|After an admin says yes, it usually takes a minute or two.|An admin said yes. You will be signed in here soon.|Your request was not approved, or it is too old. You can send a new one.|Cancel request|You're almost in. Choose a new password.|This took too long. Wait a few minutes and try again.|This isn't ready yet. Try again later.|New password again|The two passwords are not the same.|Someone asked the admins to let them into your account. Was it you?|Yes, it was me|No, stop it|Forgotten passwords|No requests right now.|Approve|Decline|The secret word is right|The secret word is wrong|No secret word was sent|This player has no secret word|No player with a saved email matches this one.|Whoever sent this gets into the account and chooses a new password. Only approve if you're sure it's them.|This is an admin's account. Only a permanent admin can approve it.|Approved. The player gets in within a minute or two.|Someone forgot their password. Look in the Admin tab.|Forgot your password? Ask an admin to let you back in, and set a secret word in Settings to show it's you|Make a GitHub key once and save it here. Then players get in right after you approve. Choose only this app's repository.|Make a GitHub key|GitHub key|Set up: players get in right after you approve. A new key replaces the old one.|This key doesn't work. Copy the whole key, and check that it is for this repository and may manage Actions.|Approved, but the sign-in could not be started. The GitHub key may be missing or too old.|Let them in now|Type a secret word in this box.|Usernames can be almost anything: spaces, symbols and any alphabet, from 3 characters. Only swear words are out`);
 LR('en', `This is a robot player. Robots can't be added as friends.|15 robot players on the leaderboards, each good at something else. Can you beat them all?`);
 LS('en', `Everyone|Friends only|My place|You're not on this list yet. Play to get on it!|Leaderboard: a button that jumps to your place, and a list with only your friends`);
+LT('en', `Have a conversation|You could say:|Say it|They loved talking to you!|You got through the conversation!|That talk went badly|It's made of the kinds of exercises you do well in, and you always talk to people.|Conversations with slang in levels with 4 stars or more, timed bonus levels and endless mode: you answer with words, and people react to what you say|Quizzes are built from the kinds of exercises you do well in, and you talk to people there too`,
+`Yo, what's up? Haven't seen you in ages!|I'm doing great, and you?|I'm fine.|It costs ten dollars.|Can't complain, just chilling!|Not much of a talker today, huh?|Ten bucks? What are you on about?
+Some of us are gonna grab a bite later. You in?|Sure, count me in!|Maybe, I'm a bit tired.|No, I don't like you.|Sweet, it's gonna be a blast!|Come on, don't be a party pooper!|Ouch, that was harsh!
+So, what are you craving? I could kill for a pizza.|Pizza sounds amazing!|I don't know, you choose.|My shoes are blue.|You've got great taste, buddy!|Fine, pizza it is.|Uh, cool shoes, I guess?
+Alright, gotta run. Hit me up later, okay?|I'll text you tonight!|Okay, bye.|Leave me alone!|Awesome, catch you later!|Cool, see ya.|Wow, okay then. Whatever.
+Man, I'm starving! This place is insanely good.|Me too, I'm really hungry!|I already ate something.|I'm at the airport.|Then you're in for a treat!|No way, you've gotta try a bite!|The airport? You're sitting right here!
+The spicy noodles are fire. Can you handle the heat?|Of course, I love spicy food!|Only a little, please.|Yes, it's very cold today.|Legend! I like your style.|No worries, we'll go easy on you.|Cold? I'm talking about the food, silly!
+And? How is it? Be honest with me.|Wow, this is really delicious!|It's okay, but very spicy.|This is disgusting.|Told you! Best spot in town.|Haha, your face is all red!|Geez, the cook can hear you!
+Here's the bill. Yikes, it costs an arm and a leg!|Let's split it, that's fair.|Can you pay for me?|I'm leaving without paying.|Deal! You're a real one.|Fine, but next time it's on you.|Are you nuts? That's not cool!
+Ugh, my flight's late again. What a mess!|Oh no, that's really annoying!|My flight is on time.|Congratulations!|Right? I'm so over it.|Lucky you! Must be nice.|Congrats? Are you kidding me?
+Anyway, where are you off to?|I'm going to the beach!|I'm just going home.|At three o'clock.|No way, I'm so jealous!|Home sweet home, I get it.|I asked where, not when, haha!
+I'm gonna grab a coffee, I'm dead tired. Want one?|Yes please, that's very kind!|No thanks, I'm not thirsty.|You look terrible.|You got it, my treat!|Fair enough, more for me!|Gee, thanks a lot...
+Oh snap, they're calling my flight! Gotta dash!|Have a great trip!|Okay, see you.|Sit down, I'm still talking!|Thanks, you're the best! Take care!|Yeah, bye!|Sorry, no time for this!
+Hey neighbor! Did you hear that crazy party last night?|Yes, I couldn't sleep at all!|No, I slept very well.|I'd like two apples.|Same here, I'm totally wiped out.|Seriously? You sleep like a rock!|Apples? You must be really tired!
+The breakfast here is awesome, by the way. Tried it yet?|Not yet, shall we go together?|I never eat breakfast.|The shower is broken.|Great idea, let's roll!|Man, you're missing out!|That sucks, but I meant the food.
+What are you up to today? I'm just gonna wing it.|I want to see the old town.|Nothing, I'm staying here.|It rained yesterday.|Nice, that place is a must!|A lazy day, I feel you.|Today, not yesterday! Wake up!
+We're watching the sunset on the roof tonight. Swing by!|I'd love to, see you tonight!|I'll think about it.|Be quiet or I'll call the police!|Yay! It's gonna be lit!|No pressure, the door's open.|Whoa, chill out!
+Wow, the sea is unreal today! Coming in?|Yes, let's go swimming!|The water is too cold.|I missed my train.|Let's gooo!|Oh come on, don't be a chicken!|A train? We're at the beach, silly!
+Ever been on a boat? It's mind-blowing.|No, but I'd love to try!|Yes, but I felt sick.|Boats are stupid.|Then today's your lucky day!|Poor thing, that's rough.|Hey, watch it! I love my boat!
+My buddy saw a dolphin earlier. No joke!|Really? That's incredible!|I like cats better.|I'll eat it for dinner.|I know, right? I freaked out!|Haha, cats can't swim like that, though!|What? That's messed up!
+I'm gonna crash soon, this sun is killing me.|Drink some water and rest!|I'm tired too.|The sun is a star.|Good call, thanks for looking out!|Then let's call it a day.|Thanks, professor...
+Hey, nice outfit! You look sharp!|Thank you, you look great too!|It's old.|Turn left here.|Aw, stop it, you're sweet!|Old is cool, own it!|Left? Are you lost or what?
+This song is my jam! Wanna dance?|Yes, let's dance!|I can't dance very well.|This music is awful.|Woohoo, show me your moves!|Who cares? Just go with the flow!|Wow, what a buzzkill.
+How do you know Leo? We go way back.|We work together.|I don't know Leo.|Leo is in the fridge.|Oh nice, any friend of Leo's is a friend of mine!|Haha, so you just crashed the party? Bold!|In the fridge? You crack me up!
+The cake's almost gone. Want the last piece?|Let's share it!|No thanks, I'm full.|Give it to me now!|Aw, you're a sweetheart!|Score! More cake for me!|Easy, tiger! Say please!
+Huh? Come again?|Sorry, you totally lost me there.`,
+{ GB: `friend.0.ask Alright, mate? Haven't seen you in donkey's years!
+friend.0.bad It costs ten pounds.
+friend.0.badA Ten quid? What are you on about?
+friend.1.ask Some of us are off for a cheeky bite later. You up for it?
+friend.1.goodA Lovely, it'll be a right laugh!
+friend.1.okA Oh, come on, don't be a spoilsport!
+friend.2.ask So, what do you fancy? I could murder a pizza.
+friend.2.goodA You've got great taste, mate!
+friend.3.ask Right, gotta dash. Give us a bell later, yeah?
+friend.3.goodA Brilliant, ta-ra!
+friend.3.okA Cheers, bye.
+food.0.ask Blimey, I'm starving! This place is proper good.
+food.1.ask The spicy noodles are banging. Can you handle the heat?
+food.3.ask Here's the bill. Crikey, it costs a bomb!
+food.3.goodA Deal! You're a star.
+food.3.badA Are you mental? That's well out of order!
+trip.0.ask Ugh, my flight's late again. What a shambles!
+trip.0.goodA I know! I'm absolutely fed up.
+trip.2.ask I'm gonna grab a cuppa, I'm knackered. Want one?
+trip.2.badA Oh, cheers for that...
+hotel.0.goodA Same here, I'm absolutely shattered.
+hotel.1.ask The breakfast here is ace, by the way. Tried it yet?
+hotel.3.goodA Get in! It'll be mint!
+beach.0.goodA Get in!
+party.0.ask Hiya, nice outfit! You look well smart!
+party.1.okA Who cares? Just have a go!
+party.3.okA Result! More cake for me!`,
+AU: `friend.0.ask G'day, how ya going? Haven't seen you in yonks!
+friend.0.goodA Not too bad, mate, just cruising!
+friend.1.ask Some of us are grabbing some tucker this arvo. You keen?
+friend.1.good Yeah, I'm keen!
+friend.1.goodA Ripper, it'll be a cracker!
+friend.1.okA Come on, don't be a wet blanket!
+friend.2.ask So, what do you feel like? I could smash a pizza.
+friend.2.goodA You've got great taste, mate!
+friend.3.ask Righto, gotta shoot through. Gimme a buzz later, yeah?
+friend.3.goodA Too easy, catch ya!
+friend.3.okA No worries, hooroo.
+food.0.ask Mate, I'm starving! The tucker here is bonza.
+food.3.goodA Deal! You're a legend.
+food.3.badA Have you got roos loose in the top paddock? Not on!
+trip.2.ask I'm gonna grab a coffee, I'm wrecked. Want one?
+hotel.0.goodA Same here, I'm stuffed.
+hotel.1.ask The brekkie here is ripper, by the way. Tried it yet?
+beach.0.okA Come on, don't be a sook!` });
