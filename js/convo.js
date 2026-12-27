@@ -35,7 +35,7 @@ Object.assign(Lesson, {
     const c = this.cv, tk = REPLY.map(k => this.cvText(k).split(' ').filter(Boolean)), out = []; c.replies = tk; this.want = tk[2]; this.answer = tk[2].join('\u0001');
     for (const l of tk) { const left = [...out]; for (const x of l) { const i = left.indexOf(x); if (i < 0) out.push(x); else left.splice(i, 1); } }
     const more = this.quiz ? 0 : Math.max(0, this.stars - 4) * 2, others = shuffle([...Array(c.c.turns).keys()].filter(i => i !== c.turn).flatMap(i => REPLY.flatMap(k => this.T.cv[`${c.c.id}.${i}.${k}`].split(' ')))).filter(x => /\p{L}/u.test(x) && !out.some(y => bare(y) === bare(x)));
-    const ideas = this.own ? '' : `<div class="ideas" dir="auto"><b>${esc(t('convoSay'))}</b>${shuffle([2, 1, 0]).map(i => `<span data-idea="${i}">${tx(this.unspaced(this.cvText(REPLY[i], this.N), S.lang), S.lang)}</span>`).join('')}</div>`;
+    const ideas = this.own ? '' : `<div class="ideas" dir="auto"><b>${esc(t('convoSay'))}</b>${this.scatter(2, [1, 0], 'ideaSpot').map(i => `<span data-idea="${i}">${tx(this.unspaced(this.cvText(REPLY[i], this.N), S.lang), S.lang)}</span>`).join('')}</div>`;
     return this.tray(out.concat([...new Set(others)].slice(0, more)), this.lang, 'words').replace(/(<div class="tiles[^>]*>)/, (m, a) => a + ideas);
   },
   // Which of the three replies was meant. Small slips are understood too, but count as one point at most.
