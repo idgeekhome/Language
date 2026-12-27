@@ -1,0 +1,21 @@
+# Sends the funny reminders to practice, see reminders/send.js.
+# Every hour, because it is evening somewhere. "Run workflow" sends a test to the admins' phones right away.
+name: Practice reminders
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reminders
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node reminders/send.js
+        env:
+          JARGON_REMINDERS: ${{ secrets.JARGON_REMINDERS }}
+          JARGON_TEST: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}

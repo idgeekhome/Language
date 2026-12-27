@@ -41,6 +41,28 @@ service cloud.firestore {
                             && request.resource.data.data is string && request.resource.data.data.size() < 300000
                             && request.resource.data.by == request.auth.uid;
     }
+    // Reminders to practice: the public key of the sender, and the account it signs in with. Only the permanent admins can set it up.
+    match /config/push {
+      allow get: if true;
+      allow create, update: if request.auth != null && request.auth.uid in permanent()
+                            && request.resource.data.keys().hasOnly(['key', 'sender', 'by', 'at'])
+                            && request.resource.data.key is string && request.resource.data.key.size() < 100
+                            && request.resource.data.sender is string && request.resource.data.sender.size() < 130
+                            && request.resource.data.by == request.auth.uid;
+    }
+    // The phones that want reminders. Players see only their own; the sender sees all of them, and can only note on which day it sent one or remove a phone that is gone.
+    function sends() { return request.auth != null && request.auth.uid == get(/databases/$(db)/documents/config/push).data.sender; }
+    match /push/{id} {
+      allow read, delete: if request.auth != null && (resource.data.uid == request.auth.uid || sends());
+      allow create, update: if request.resource.data.uid is string && owns(request.resource.data.uid)
+                            && id.matches(request.auth.uid + '_[a-z0-9]{8}')
+                            && request.resource.data.keys().hasOnly(['uid', 'sub', 'lang', 'tz', 'day', 'sent'])
+                            && request.resource.data.sub is string && request.resource.data.sub.size() < 1500
+                            && request.resource.data.lang is string && request.resource.data.lang.size() < 6
+                            && request.resource.data.tz is string && request.resource.data.tz.size() < 60
+                            && request.resource.data.day is int;
+      allow update: if sends() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sent']) && request.resource.data.sent is int;
+    }
     // A player's whole save: only its owner and admins can see or change it. "rev" counts what admins changed, "ops" lists the last of it and "lock" says what is locked.
     // A device that has not seen the newest change yet can't save over it: it gets that change first.
     function same(k, d) { return request.resource.data.get(k, d) == resource.data.get(k, d); }
