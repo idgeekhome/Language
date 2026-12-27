@@ -154,18 +154,18 @@ setInterval(look, 400); // characters that appeared since the last move
 
 // A pet that is tapped gets petted by its character, and then shows a heart for a moment.
 document.addEventListener('click', e => petPal(e.target.closest?.('.mypet')));
-function petPal(p) {
-  const svg = p && p.ownerSVGElement, el = svg && (svg.closest('.m3') || svg); if (!el || el.petting || $('.love', el)) return; const r = p.getBBox(); el.petting = true; Sound.play('tap');
+function petPal(p, quiet) {
+  const svg = p && p.ownerSVGElement, el = svg && (svg.closest('.m3') || svg); if (!el || el.petting || $('.love', el)) return; const r = p.getBBox(); el.petting = true; if (!quiet) Sound.play('tap');
   if (!Rig.pat(el, r) && animOn()) { svg.classList.add('pats'); setTimeout(() => svg.classList.remove('pats'), 1500); }
-  setTimeout(() => { el.petting = false; if (el.isConnected) heart(el, r); }, animOn() ? 1150 : 0);
+  setTimeout(() => { el.petting = false; if (el.isConnected) heart(el, r, quiet); }, animOn() ? 1150 : 0);
 }
 // Tapping someone in a profile makes them stumble: backwards seen from the front, forwards seen from behind.
 document.addEventListener('click', e => { const el = e.target.closest?.('.hero .rig, .pinfo .model .rig, .try .rig'); if (el && e.target.closest('[data-j]') && !e.target.closest('.mypet')) Rig.stumble(el); });
-function heart(svg, r) {
+function heart(svg, r, quiet) {
   if (svg.matches('.m3')) { const top = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); top.setAttribute('viewBox', '0 -30 200 320'); top.setAttribute('class', 'hearts'); svg.append(top); setTimeout(() => top.remove(), 3000); svg = top; } // above the hand that pets
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('transform', `translate(${r.x + r.width / 2} ${r.y - 13})`); g.innerHTML = `<path class="love" d="${EMBLEM.heart}" transform="scale(1.500)" fill="#ff3d6e" stroke="#fff" stroke-width="1.800" stroke-linejoin="round" paint-order="stroke"/>`.replace(' transform="scale(1.500)"', ''); g.setAttribute('transform', g.getAttribute('transform') + ' scale(1.5)');
-  svg.append(g); svg.style.overflow = 'visible'; Sound.play('pop'); setTimeout(() => g.remove(), 3000);
+  svg.append(g); svg.style.overflow = 'visible'; if (!quiet) Sound.play('pop'); setTimeout(() => g.remove(), 3000);
 }
 
 /* ---------- Scroll bars that always show when something is cut off ---------- */
@@ -477,19 +477,19 @@ function meetAlien() {
     if (y && S === me && !Players.shut('char')) { S.av = av; S.st.char++; save(); Sound.play('pop'); checkAch(); }
   }, animOn() ? 900 : 0);
 }
-const itemLine = id => `<p class="iline"><b dir="auto">${esc(itemName(id))}</b>${rTag(id)}</p>`;
+const itemLine = id => `<p class="iline"><b dir="auto">${esc(itemName(id))}</b>${rTag(id)}</p>${kindTag(id)}`;
 
 const left = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); const u = (n, unit) => new Intl.NumberFormat(uiLang(), { style: 'unit', unit, unitDisplay: 'narrow' }).format(n); return d ? u(d, 'day') + ' ' + u(h, 'hour') : h ? u(h, 'hour') + ' ' + u(m % 60, 'minute') : u(m, 'minute'); };
 const giftBtn = () => S.guest || Players.main ? [] : [[t('gift'), 'gold', 'gift']];
 function panelShop(b) {
   if (Players.closed(b, 'shop', 'shop')) return;
   const by = Object.fromEntries(shopStock().map(s => [s.k, s])), stock = ['goldItems', 'bundles', 'daily', 'weekly', 'monthly', 'colors'].map(k => by[k]).filter(s => Admin.on || !Live.hid(s.k)), tag = c => `<span class="rtag r-${c}">${esc(t(RNAME[c]))}</span>`;
-  const good = (it, i) => { const r = owns(it.id) ? rarity(it.id) : costRarity(it.cost), gold = cut(it.id).p === 'gold'; return `<button class="good r-${r} ${gold ? 'gold' : ''} ${owns(it.id) ? 'got' : ''}" data-id="${it.id}" data-cost="${it.cost}" style="--i:${i}">${itemArt(it.id)}<b class="gn" dir="auto">${cut(it.id).k === 'title' ? esc(t('title')) : esc(itemName(it.id))}</b>${tag(r)}<span>${owns(it.id) ? ICON.tick + esc(t('owned')) : ICON.coin + it.cost.toLocaleString()}</span></button>`; };
+  const good = (it, i) => { const r = owns(it.id) ? rarity(it.id) : costRarity(it.cost), gold = cut(it.id).p === 'gold'; return `<button class="good r-${r} ${gold ? 'gold' : ''} ${owns(it.id) ? 'got' : ''}" data-id="${it.id}" data-cost="${it.cost}" style="--i:${i}">${itemArt(it.id)}<b class="gn" dir="auto">${cut(it.id).k === 'title' ? esc(t('title')) : esc(itemName(it.id))}</b>${kindTag(it.id)}${tag(r)}<span>${owns(it.id) ? ICON.tick + esc(t('owned')) : ICON.coin + it.cost.toLocaleString()}</span></button>`; };
   const bundle = (x, i) => `<button class="bundle ${x.left.length ? '' : 'got'}" data-bundle="${i}" style="--i:${i}"><b class="bname" data-ui>${esc(t(x.nm))}</b><span class="bmodel">${avatar(dress(x.items), { rig: 1 })}</span><span class="bitems">${x.items.map(it => `<i class="r-${costRarity(it.cost)}">${itemArt(it.id)}</i>`).join('')}</span><span class="bprice">${x.left.length ? `<s>${ICON.coin}${x.full}</s><b>${ICON.coin}${x.cost}</b>` : ICON.tick + esc(t('owned'))}</span></button>`;
   b.innerHTML = headRow('shop') + stock.map(s => `<section class="stock ${s.k}"><div class="ptitle"><h2>${esc(t(s.k))}</h2>${s.end ? `<small data-end="${s.end}">${esc(t('newIn', { t: left(s.end - Date.now()) }))}</small>` : ''}</div>${s.seed && s.items.every(it => owns(it.id)) ? `<div class="sold"><b>${esc(t('soldOut'))}</b><button class="btn gold" data-fresh="${s.k}">${esc(t('refresh'))} ${ICON.coin}${REFRESH}</button></div>` : ''}${s.bundles ? `<div class="bgrid">${s.bundles.map(bundle).join('')}</div>` : `<div class="goods">${s.items.map(good).join('')}</div>`}</section>`).join('');
   $$('.good', b).forEach(x => x.onclick = async () => {
     const id = x.dataset.id, c = +x.dataset.cost, mine = owns(id), r = mine ? rarity(id) : costRarity(c); Sound.play('tap');
-    const y = await ask(`<div class="try">${tryOn(id)}</div><p class="iline"><b dir="auto">${esc(itemName(id))}</b>${tag(r)}</p>${mine ? '' : `<p class="price">${coinTag(c.toLocaleString())}</p>`}`, [[t('cancel'), 'ghost', 0], ...giftBtn(), [t(mine ? 'wear' : 'buy'), 'go', 1]]); if (!y) return; if (y === 'gift') return Gifts.send([{ id, cost: c }], 1);
+    const y = await ask(`<div class="try">${tryOn(id)}</div><p class="iline"><b dir="auto">${esc(itemName(id))}</b>${tag(r)}</p>${kindTag(id)}${mine ? '' : `<p class="price">${coinTag(c.toLocaleString())}</p>`}`, [[t('cancel'), 'ghost', 0], ...giftBtn(), [t(mine ? 'wear' : 'buy'), 'go', 1]]); if (!y) return; if (y === 'gift') return Gifts.send([{ id, cost: c }], 1);
     if (!mine) { if (S.coins < c) { Sound.play('wrong'); return toast(ICON.coin, t('notEnough')); } if (owns(id)) return; S.coins -= c; S.owned[id] = Date.now(); if (!FREE.has(itemKey(id))) S.rare[itemKey(id)] ||= r; S.st.buy++; Sound.play('coin'); confetti(); } else Sound.play('pop');
     if (!Players.shut('char')) { S.av = putOn(S.av, id); S.st.char++; } save(); badge(); checkAch(); open('shop');
   });

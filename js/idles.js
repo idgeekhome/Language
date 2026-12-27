@@ -1,4 +1,4 @@
-// Idle animations: what a character does while nothing happens. A player has up to six of them on (S.av.idles). Here are the ones with things in the hands,
+// Idle animations: what a character does while nothing happens. A player has up to ten of them on (S.av.idles). Here are the ones with things in the hands,
 // those things as 3D models, and the props of the harder victory animations. The first ones (yawn, phone, taco...) are in js/rig.js.
 // A pose puts its things in o.props: [model, place, [x, y, z], [turn x, y, z], size, see-through]. Places: R and L are the hands, H the head, B the body with 0, 0, 0 between the feet.
 'use strict';
@@ -26,8 +26,10 @@ const Idles = (() => {
     corn: k => k.ball(0, 0, 0, 4, '#fff6d8', .9, 1, 8).ball(3, 1.5, 1, 3, '#ffe08a', 1, 1, 7),
     yo: k => { for (const s of [-1, 1]) k.disc(0, 0, s * 3.6, 12, 4.6, '#7a4fe0', 24).disc(0, 0, s * 6.2, 6.5, 1.2, '#ffd23f', 18); k.disc(0, 0, 0, 5, 4, '#ffffff', 12); },
     cord: k => k.bar([0, 0, 0], [0, -100, 0], .8, '#ffffff', .8, 6),
-    read: k => { for (const s of [-1, 1]) k.turn(0, s * 16, 0).box(s * 17, -20, -1.6, 34, 42, 2.4, '#c9342c', 1).box(s * 16.5, -18, 1, 31, 38, 4, '#fff8e8', 1); k.turn(0, 0, 0).box(0, -20, -3, 4, 42, 3, '#a02822', 1); },
-    page: k => k.box(15.5, -18, 0, 31, 38, .6, '#fffdf4', 0),
+// An open book in two halves that turn around the spine: the covers look at the viewer, the pages at the reader.
+    readR: k => k.box(17, -21, 1.6, 34, 44, 2, '#2f62d8', 1).box(16, -19, -1.4, 31, 40, 4, '#fff8e8', .6).art(`<rect x="3" y="3" width="26" height="36" rx="3" fill="none" stroke="#ffd23f" stroke-width="2"/><path d="M16 9l3 6.200 6.800 1-4.900 4.800 1.200 6.800L16 24.600l-6.100 3.200 1.200-6.800-4.900-4.800 6.800-1Z" fill="#ffd23f"/><path d="M9 33H23" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>`, 17, -20, 2.8, 32, 42, null, '#2f62d8').box(0, -21, .6, 4, 44, 3.4, '#1d47a8', 1),
+    readL: k => k.box(-17, -21, 1.6, 34, 44, 2, '#2f62d8', 1).box(-16, -19, -1.4, 31, 40, 4, '#fff8e8', .6).art(`<path d="M8 12H24M8 18H24M8 24H18" stroke="#a9c1f5" stroke-width="2.400" stroke-linecap="round"/>`, -17, -20, 2.8, 32, 42, null, '#2f62d8'),
+    page: k => k.box(15.5, -18, 0, 31, 40, .6, '#fffdf4', 0),
     ball: k => { k.ball(0, 0, 0, 17, '#f08a2c', 1, 1, 26); const line = f => { for (let i = 0; i < 28; i++) k.bar(f(i / 28 * TAU), f((i + 1) / 28 * TAU), .8, '#5a3218', .8, 5); }, R = 17; line(a => [cos(a) * R, sin(a) * R, 0]); line(a => [cos(a) * R, 0, sin(a) * R]); for (const s of [-1, 1]) line(a => { const x = s * (7 + 4.5 * cos(a * 2)), q = Math.sqrt(R * R - x * x); return [x, sin(a) * q, cos(a) * q]; }); },
     drop: k => k.ball(0, 0, 0, 1.7, '#7fc8f0', 3.4, 1, 6),
     puff: k => { for (const [x, h, r] of [[-24, 0, 13], [-8, 5, 18], [12, 4, 17], [27, -1, 12], [2, -4, 15]]) k.ball(x, h, 0, r, '#aab8cc', .8, .8, 12); },
@@ -73,8 +75,8 @@ const Idles = (() => {
   const LIST = {
     // Opens a can, takes three gulps, burps.
     soda: [9.4, t => {
-      const o = rest(), g = [3.3, 4.7, 6].reduce((v, a) => max(v, on(t, a - .35, a + .85, .35)), 0), open = on(t, 1.95, 2.75, .3), burp = on(t, 7.05, 7.5, .15), show = pocket(o, t, 9.4, 1, [27, 8, 46]); o.R = mix(o.R, [16, -40, 48], g); o.L = mix(DOWN(-1), [6, 2, 50], open); o.eL = [-1, .3, 0]; o.eR = [1, .5, -.1];
-      o.nod += -13 * g + open * 9 - burp * 5; o.pitch -= g * 4; o.shut = max(g, burp); o.open = g * .22 + burp * .75; o.hy += abs(sin(t * 6)) * g; o.reach = 1.08; o.hx += burp * 3; if (show) o.props = [['i-can', 'R', [-8, -7, 5], [-46 * g, 0, 10 + 8 * g], 1]]; return o;
+      const o = rest(), g = [3.3, 4.7, 6].reduce((v, a) => max(v, on(t, a - .35, a + .85, .35)), 0), open = on(t, 1.95, 2.75, .3), burp = on(t, 7.05, 7.5, .15), show = pocket(o, t, 9.4, 1, [27, 8, 46]); const tip = g * (58 + 26 * min(1, max(0, (t - 3) / 3.2))); o.R = mix(o.R, [13, -35, 57], g); o.L = mix(DOWN(-1), [6, 2, 50], open); o.eL = [-1, .3, 0]; o.eR = [1, .5, -.1];
+      o.yaw = 40 * g; o.nod += -13 * g + open * 9 - burp * 5; o.pitch -= g * 4; o.shut = max(g, burp); o.open = g * .22 + burp * .75; o.hy += abs(sin(t * 6)) * g; o.reach = 1.08 + .2 * g; o.hx += burp * 3; if (show) o.props = [['i-can', 'R', [-8 - 5 * g, -7 + 7 * g, 5 - 3 * g], [tip, 0, 10 * (1 - g)], 1]]; return o;
     }],
     // Shines the apple on the shirt, four bites, and the core goes over the shoulder.
     apple: [9.6, t => {
@@ -84,7 +86,7 @@ const Idles = (() => {
     // A burrito in both hands, with big bites, and a happy little dance.
     burrito: [10.4, t => {
       const B = [2.9, 4.3, 5.7, 7.1], o = rest(), show = pocket(o, t, 10.4, 1, [16, 8, 48]), two = on(t, 1.6, 8.6, .5), joy = on(t, 7.5, 8.7, .3); o.L = mix(DOWN(-1), [2, 18, 46], two); const eat = eating(o, t, B); o.R = mix(o.R, [10, -4, 54], eat); o.L = mix(o.L, [-3, 6, 52], eat); o.hx += sin(t * 9) * 5 * joy; o.tilt += sin(t * 9) * 6 * joy; o.shut = max(o.shut, joy); o.eL = [-1, .5, -.1];
-      const n = min(3, B.filter(b => b <= t).length); if (show) o.props = [['i-burrito' + n, 'R', [-9, -5, 6], [-16 * eat - 8, 0, 14], 1]]; return o;
+      const n = min(3, B.filter(b => b <= t).length); if (show) o.props = [['i-burrito' + n, 'R', [-9, -5, 6], [22 * eat - 8, 0, 14 - 8 * eat], 1]]; return o;
     }],
     // Three pictures with the phone held far out: a smile, a peace sign, and a wink with the tongue almost out.
     selfie: [9.8, t => {
@@ -100,7 +102,7 @@ const Idles = (() => {
     }],
     // Blows on the coffee, and two careful sips.
     coffee: [8.6, t => {
-      const o = rest(), show = pocket(o, t, 8.6, 1, [18, 12, 48]), sip = max(on(t, 3.5, 4.7, .4), on(t, 5.3, 6.5, .4)), blow = on(t, 2, 3.2, .3), ah = on(t, 6.4, 7.1, .25), two = on(t, 1.6, 7.1, .5); o.L = mix(DOWN(-1), [-4, 14, 47], two); o.R = mix(o.R, [14, -22, 51], sip); o.L = mix(o.L, [-9, -20, 50], sip); o.nod += blow * 9 - sip * 7 - ah * 4; o.open = blow * .22 + ah * .5; o.shut = max(sip, ah); o.eL = [-1, .6, 0]; o.eR = [1, .6, 0]; o.reach = 1.06; if (show) { o.props = [['coffee', 'R', [-12, 3, 0], [-24 * sip, 0, 0], .62]]; for (let i = 0; i < 3; i++) { const u = loop(t * .5 + i / 3, 1); o.props.push(['i-bubble', 'R', [-13 + sin(t * 2 + i * 2) * 5 * u, 30 + u * 34, 6], [0, 0, 0], .2 + u * .35, .3 * (1 - u) * (1 - sip)]); } } return o;
+      const o = rest(), show = pocket(o, t, 8.6, 1, [18, 12, 48]), sip = max(on(t, 3.5, 4.7, .4), on(t, 5.3, 6.5, .4)), blow = on(t, 2, 3.2, .3), ah = on(t, 6.4, 7.1, .25), two = on(t, 1.6, 7.1, .5); o.L = mix(DOWN(-1), [-4, 14, 47], two); o.R = mix(o.R, [15, -20, 61], sip); o.L = mix(o.L, [-13, -20, 61], sip); o.yaw = 26 * sip; o.nod += blow * 9 - sip * 7 - ah * 4; o.open = blow * .22 + ah * .5; o.shut = max(sip, ah); o.eL = [-1, .6, 0]; o.eR = [1, .6, 0]; o.reach = 1.06 + .16 * sip; if (show) { o.props = [['coffee', 'R', [-12 - 2 * sip, 3, 0], [42 * sip, 0, 0], .62]]; for (let i = 0; i < 3; i++) { const u = loop(t * .5 + i / 3, 1); o.props.push(['i-bubble', 'R', [-13 + sin(t * 2 + i * 2) * 5 * u, 30 + u * 34, 6], [0, 0, 0], .2 + u * .35, .3 * (1 - u) * (1 - sip)]); } } return o;
     }],
     // Popcorn: a few handfuls, then one high up in the air and caught with the mouth.
     popcorn: [10, t => {
@@ -114,8 +116,10 @@ const Idles = (() => {
     }],
     // Reads, turns a page, and laughs about it.
     book: [10.6, t => {
-      const o = rest(), show = pocket(o, t, 10.6, 1, [24, 20, 46]), w = on(t, 1.5, 8.9, .5), pg = key(t, [[4.6, 0], [5.3, 1]]), ha = on(t, 6.4, 8.2, .3), scan = sin(t * 3.4) * w * (1 - ha); o.L = mix(DOWN(-1), [-24, 20, 46], w); o.L[1] += ha * sin(t * 22); o.R[1] += ha * sin(t * 22); o.nod += w * 15 - ha * 14; o.turn += scan * 6; o.open = ha * (.5 + .2 * sin(t * 22)); o.shut = ha; o.hy += ha * abs(sin(t * 11)) * 3; o.eL = [-1, .6, -.2]; o.eR = [1, .6, -.2];
-      if (show) { const p = [-24 * w - 8 * (1 - w), -2, 6], tilt = [-26, 0, 0], k = .3 + .7 * w; o.props = [['i-read', 'R', p, tilt, [k, 1, 1]]]; if (pg > .02 && pg < .98) o.props.push(['i-page', 'R', [p[0], p[1], p[2] + 5], [-26, 180 * pg, 0], 1]); } return o;
+      const o = rest(), T = 10.6, show = pocket(o, t, T, 1, [36, 24, 44]), w = on(t, 1.7, 8.7, .6), pg = [4.3, 5.7].map(a => key(t, [[a, 0], [a + .6, 1]])), flip = pg.reduce((v, u) => max(v, sin(u * PI)), 0), ha = on(t, 6.7, 8.2, .3), scan = sin(t * 3.4) * w * (1 - ha);
+      o.L = mix(DOWN(-1), [-36, 24, 44], w); o.L = mix(o.L, [-14, 0, 50], flip * .8); for (const h of [o.L, o.R]) h[1] += ha * sin(t * 22); o.nod += w * 14 - ha * 14; o.tilt += scan * 3; o.open = ha * (.5 + .2 * sin(t * 22)); o.shut = ha; o.hy += ha * abs(sin(t * 11)) * 3; o.eL = [-1, .6, -.2]; o.eR = [1, .6, -.2]; o.reach = 1.06;
+      // Closed, both covers lie on each other; opened, they stand like a flat V around the pages.
+      if (show) { const r = min(t, T - t), z = .5 + .5 * key(r, [[1.2, 0], [1.8, 1]]), p = [-35 * z, 3, 5], V = 14 * w; o.props = [['i-readR', 'R', p, [16 * w, V, 0], z], ['i-readL', 'R', p, [16 * w, -V - 176 * (1 - w), 0], z]]; for (const u of pg) if (u > .02 && u < .98) o.props.push(['i-page', 'R', [p[0], p[1] + 9 * sin(u * PI), p[2] - 4], [16, V + (180 - 2 * V) * u, 0], 1]); } return o;
     }],
     // A basketball: a few bounces, and then it spins on one finger.
     basketball: [10, t => {
@@ -157,7 +161,7 @@ const Idles = (() => {
     soda: [[.7, 'pocket'], [2.25, 'fizz'], [3.35, 'gulp'], [3.7, 'gulp'], [4.75, 'gulp'], [5.1, 'gulp'], [6.05, 'gulp'], [7.15, 'burp'], [8.4, 'pocket']], apple: [[.7, 'pocket'], ...[3.6, 4.9, 6.2, 7.4].flatMap(b => [[b - .03, 'crunch'], [b + .4, 'chew'], [b + .75, 'chew']]), [8.3, 'whoosh']],
     burrito: [[.7, 'pocket'], ...[2.9, 4.3, 5.7, 7.1].flatMap(b => [[b + .1, 'chew'], [b + .45, 'chew'], [b + .8, 'chew']]), [7.7, 'yum'], [9.4, 'pocket']], selfie: [[.7, 'pocket'], [3.12, 'snap'], [5.02, 'snap'], [6.92, 'snap'], [8.8, 'pocket']], chair: [[.8, 'whoosh'], [2.4, 'clack'], [3.4, 'pat'], [11.3, 'clack'], [13, 'whoosh']],
     coffee: [[.7, 'pocket'], [3.8, 'gulp'], [5.6, 'gulp'], [6.5, 'yum']], popcorn: [[.7, 'pocket'], ...[2.8, 3.9, 5].flatMap(b => [[b, 'crunch'], [b + .4, 'chew']]), [6.2, 'pop'], [7.3, 'crunch'], [7.6, 'chew']], yoyo: [[.7, 'pocket'], [2, 'whoosh'], [3.4, 'whoosh'], [4.8, 'whoosh'], [6.6, 'tap']],
-    book: [[.7, 'pocket'], [4.7, 'itch'], [6.6, 'yum']], basketball: [[.7, 'pocket'], ...[0, 1, 2, 3].map(i => [2.31 + i * .62, 'bounce']), [5.3, 'whoosh']], umbrella: [[1.2, 'splash'], [3, 'pop'], [9.3, 'pocket']], spyglass: [[.7, 'pocket'], [2.3, 'clack'], [7.1, 'clack']],
+    book: [[.7, 'pocket'], [4.35, 'itch'], [5.75, 'itch'], [6.8, 'yum'], [9.6, 'pocket']], basketball: [[.7, 'pocket'], ...[0, 1, 2, 3].map(i => [2.31 + i * .62, 'bounce']), [5.3, 'whoosh']], umbrella: [[1.2, 'splash'], [3, 'pop'], [9.3, 'pocket']], spyglass: [[.7, 'pocket'], [2.3, 'clack'], [7.1, 'clack']],
     bubbles: [[.7, 'pocket'], [2.9, 'bubble'], [3.4, 'bubble'], [5.8, 'bubble'], [6.3, 'bubble']], juggle: [[.7, 'pocket'], ...Array.from({ length: 12 }, (_, i) => [2.1 + i * .4, 'tap'])], dumbbell: [[.7, 'pocket'], [7.9, 'pat']],
   });
   for (const k of ['yawn', 'itchHead', 'itchArm', 'phone', 'taco', ...Object.keys(LIST)]) { const [T, pose] = EXTRA[k]; EM['i_' + k] = t => pose(loop(t, T + .7)); POSTER['i_' + k] = { yawn: 2.2, itchHead: 1.8, itchArm: 1.6, phone: 4, taco: 2.3, soda: 3.5, apple: 2.6, burrito: 2.3, selfie: 4.7, chair: 6, coffee: 2.6, popcorn: 6.6, yoyo: 2.5, book: 3.6, basketball: 6.4, umbrella: 5.8, spyglass: 4, bubbles: 3.9, juggle: 3.1, dumbbell: 2.6 }[k]; }
@@ -186,7 +190,7 @@ const Idles = (() => {
   dress('row', (o, t) => { const u = loop(t, 1.9), d = key(u, [[0, 0], [.75, 1], [1.05, 1], [1.9, 0]]), dip = u < .9 ? 1 : 0, s = 18 - d * 36, w = sin(t * 1.65); return [['i-boat', 'B', [0, 55, 6], [w * 2, 0, w * 2], [1.2, 1, 1.42]], ['i-oar', 'L', [0, 0, 0], [s, 0, 62 - dip * 9], .9], ['i-oar', 'R', [0, 0, 0], [s, 0, -62 + dip * 9], .9], ['i-wave', 'B', [w * 6, 2, 56], [0, 0, 0], [.9, .7, .7]], ['i-wave', 'B', [-w * 6, -5, -48], [0, 0, 0], [.95, .8, .7]]]; });
 
   /* ---------- Which ones a player has on ---------- */
-  const FIRST = ['yawn', 'itchHead', 'itchArm', 'phone', 'taco', 'pet', 'soda', 'apple', 'burrito', 'selfie', 'chair'], MAX = 6;
+  const FIRST = ['yawn', 'itchHead', 'itchArm', 'phone', 'taco', 'pet', 'soda', 'apple', 'burrito', 'selfie', 'chair'], MAX = 10;
   const start = pet => pet ? ['phone', 'taco', 'soda', 'selfie', 'chair', 'pet'] : ['yawn', 'phone', 'taco', 'soda', 'selfie', 'chair'];
   const picked = av => Array.isArray(av?.idles) ? av.idles.filter(k => EM['i_' + k]).slice(0, MAX) : start(!!av?.extra);
   const of = (av, pet = !!av?.extra) => { const l = picked(av); return pet ? l : l.filter(k => k !== 'pet'); };
