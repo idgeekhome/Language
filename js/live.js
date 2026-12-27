@@ -10,7 +10,7 @@ const Live = {
     const o = v => v && typeof v === 'object' ? Object.entries(v) : [], num = (v, hi) => Number.isInteger(v) && v > 0 && v <= hi, d = { text: {}, off: {}, price: {}, lim: {}, shop: {}, hide: {}, quiz: null }; x ||= {};
     for (const [l, all] of o(x.text)) if (APP_LANGS.includes(l)) for (const [k, s] of o(all)) if (/^\w+\.\w+$/.test(k) && TEXTS.includes(k.split('.')[0]) && typeof s === 'string' && s.trim()) (d.text[l] ||= {})[k] = s.replace(/[<>]/g, '').slice(0, 800);
     const real = id => Object.hasOwn(PASS, id) && !!PASS[id].rewards && id !== 'learner';
-    for (const [id] of o(x.off)) if (real(id)) d.off[id] = 1; for (const [id, n] of o(x.price)) if (real(id) && num(n, 99999)) d.price[id] = n;
+    for (const [id] of o(x.off)) if (real(id) || id === 'learner') d.off[id] = 1; for (const [id, n] of o(x.price)) if (real(id) && num(n, 99999)) d.price[id] = n;
     for (const [k, v] of o(x.lim)) if (v && real(v.id) && PASS[v.id].tier === 'limited') d.lim[k] = { id: v.id, end: +v.end || 0 };
     for (const [k, v] of o(x.shop)) if (v && (v.nm ? Object.hasOwn(BUNDLES, v.nm) : itemOk(v.id) && num(v.cost, 99999))) d.shop[k] = v.nm ? { nm: v.nm, end: +v.end || 0 } : { id: v.id, cost: v.cost, end: +v.end || 0 };
     for (const [k] of o(x.hide)) d.hide[k] = 1; const q = Array.isArray(x.quiz) ? [...new Set(x.quiz.filter(n => num(n, 50)))].sort((a, b) => a - b).slice(0, 4) : []; if (q.length) d.quiz = q; return d;

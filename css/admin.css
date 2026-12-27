@@ -15,6 +15,7 @@
 /* On the go: General and Editing hold several parts each, so their headings stay */
 [data-mode=go]:is([data-tab=admin],[data-tab=aduser]) #pbody .sset>.sh{display:block}
 /* Changing one player */
+.adchat{width:100%;display:flex;align-items:center;gap:10px;padding:10px 14px;text-align:start}.adchat .ic{width:26px;height:26px;flex:none}.adchat b{flex:1;min-width:0;overflow-wrap:anywhere}.adchat small{color:var(--mute);flex:none;max-width:34%}
 .edwait{opacity:.6;pointer-events:none}.adhit>.btn.wide,.edcos+.btn,.edpasses+.btn{margin-top:10px}
 .ednums,.edpasses{padding:14px 18px;display:grid;gap:12px}.ednum{display:flex;align-items:center;gap:8px}.ednum label{flex:1 1 90px;display:flex;align-items:center;gap:6px;font-weight:800;margin:0}.ednum label .ic{width:22px;height:22px}.ednum .field{flex:0 1 150px;min-width:0;margin:0}
 .edpasses form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}.edpasses form>b{flex:1 1 150px}.edpasses form>span{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.edpasses .field{width:76px;margin:0}

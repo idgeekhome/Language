@@ -166,6 +166,9 @@ for (const p of PASSES) {
 const ALIEN = ['shirt:hoodie:greenie:3a2f8a:8ee07a', 'pants:cargo:saucer:241d5c:b8a8ff', 'shoes:high:saucer:8ee07a:3a2f8a', 'look:visitor:plain:ffffff:000000', ...['hat:p-alien-mothership', 'glasses:p-alien-visor', 'extra:p-alien-buddy-p', 'extra:p-alien-tanks-b', 'extra:p-alien-beacon-n', 'scene:p-alien-landing'].map(s => s + ':plain:8f7ae8:8ee07a')];
 for (const id of ALIEN) RARE[itemKey(id)] = 'awesome';
 const passLevel = id => S.passes[id] ? Math.min(PASS[id].n, Math.floor(S.passes[id].xp / stepXp(id))) : 0;
+// The pass that earns XP: the chosen one, or while an admin has disabled that, another one the player has. Null when all of them are disabled.
+const passNow = () => !Live.off(S.pass) ? S.pass : (l => l.find(id => !passDone(id)) || l[0] || null)(Object.keys(S.passes).filter(id => PASS[id] && !Live.off(id)));
+const passXp = xp => { const id = passNow(); if (id) S.passes[id].xp += xp; };
 const passDone = id => S.passes[id] && passLevel(id) >= PASS[id].n;
 
 /* Shop stock is worked out from the date, so everyone sees the same items until they pay for an early refresh. */

@@ -114,6 +114,26 @@ service cloud.firestore {
                             && request.resource.data.m is list && request.resource.data.m.size() <= 12 && !banned()
                             && get(/databases/$(db)/documents/links/$(pair(request.auth.uid, request.resource.data.to))).data.state == 'yes';
     }
+    // Messages between two friends, in a chat named with both ids in order. Admins can read every chat. The time is always the server's.
+    // A message can't be changed, and it can only be deleted once it is a day old. The chat itself has to be updated with every message, so none can stay out of an admin's list.
+    function inChat(pair) { return request.auth != null && request.auth.uid in pair.split('_'); }
+    function writes(pair) { return inChat(pair) && !banned() && request.resource.data.from == request.auth.uid && request.resource.data.at == request.time
+                                   && get(/databases/$(db)/documents/links/$(pair)).data.state == 'yes'; }
+    function dayOld() { return resource.data.at < request.time - duration.value(1, 'd'); }
+    match /chats/{pair} {
+      allow read: if request.auth != null && (request.auth.uid in resource.data.who || isAdmin());
+      allow create, update: if writes(pair) && request.resource.data.keys().hasOnly(['who', 'from', 'at'])
+                            && request.resource.data.who == get(/databases/$(db)/documents/links/$(pair)).data.who;
+      allow delete: if (inChat(pair) || isAdmin()) && dayOld();
+      match /m/{id} {
+        allow read: if inChat(pair) || isAdmin();
+        allow create: if writes(pair) && request.resource.data.keys().hasOnly(['from', 'at', 'text', 'e'])
+                      && request.resource.data.text is string && request.resource.data.text.size() <= 200
+                      && request.resource.data.e is int
+                      && getAfter(/databases/$(db)/documents/chats/$(pair)).data.at == request.time;
+        allow delete: if (inChat(pair) || isAdmin()) && dayOld();
+      }
+    }
     // Gifts from the shop: what is in it, each with its price, and which paper is around it. Only a friend can send one, and only the one it is for can open it.
     match /gifts/{id} {
       allow read, delete: if request.auth != null && resource.data.to == request.auth.uid;

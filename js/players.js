@@ -44,13 +44,18 @@ const Players = {
   /* ---------- The shared account ---------- */
   button() { return isAdmin ? `<button class="btn ghost wide" id="gmain">${esc(t('mainGo', { x: `${MAIN.name} #${MAIN.tag}` }))}</button>` : ''; },
   card() { return `<div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p><p class="note">${esc(t('mainOn', { x: fullName(S) }))}</p><button class="btn go wide" id="gout">${esc(t('mainOff'))}</button></div>`; },
+  // Makes the shared account, the first time an admin opens or changes it.
+  async make() {
+    const p = newPlayer(MAIN.name, await Cloud.claim(MAIN.name, MAIN.tag, MAIN.uid), S.lang, DEFAULT_AV()); p.uid = MAIN.uid; p.made = 1;
+    await Cloud.call('PATCH', { fields: Cloud.sheet(p) }, false, '/players/' + MAIN.uid); await Cloud.call('PATCH', { fields: Cloud.card(p) }, false, '/board/' + MAIN.uid); return p;
+  },
   async play() {
-    if (acting || this.main || !isAdmin) return; acting = true; const was = S, { cont, tab, ...dev } = Device.get(); let p, fresh = false;
+    if (acting || this.main || !isAdmin) return; acting = true; const was = S, { cont, tab, ...dev } = Device.get(); let p;
     try {
       if (was.up !== was.synced) await Cloud.push(); const d = await Cloud.call('GET', null, false, '/players/' + MAIN.uid);
-      if (d) p = JSON.parse(d.fields.save.stringValue); else { p = newPlayer(MAIN.name, await Cloud.claim(MAIN.name, MAIN.tag, MAIN.uid), S.lang, DEFAULT_AV()); p.made = 1; fresh = true; }
+      p = d ? JSON.parse(d.fields.save.stringValue) : await this.make();
     } catch (e) { return Admin.fail(e); } finally { acting = false; }
-    if (S !== was) return; dropPlayer(); S = upgrade({ ...p, uid: MAIN.uid }); S.synced = fresh ? 0 : p.up; if (fresh) { save(); Cloud.push().catch(() => { }); } Device.set(dev); await enter(false); toast(ICON.tick, fullName(S));
+    if (S !== was) return; dropPlayer(); S = upgrade({ ...p, uid: MAIN.uid }); S.synced = p.up; Device.set(dev); await enter(false); toast(ICON.tick, fullName(S));
   },
   // Back to the admin's own account, which stayed signed in all the time. Nothing can be saved any more when they are not an admin now.
   async home(lost) {
@@ -124,7 +129,7 @@ function panelPlayer(b) {
   const c = Players.cur, part = (k, body) => `<section class="sset"><h2 class="sh">${esc(t(k))}</h2>${body}</section>`, head = `<header class="phead center"><h1>${esc(t('admin'))}</h1></header>`; if (!c) return open('admin');
   if (!c.p) {
     b.innerHTML = `${head}<p class="empty">${esc(t('checking'))}</p>`; const live = () => tabNow === 'aduser' && Players.cur === c;
-    (async () => { if (!Admin.admins) await Admin.load(); if (c.uid === S.uid) c.p = S; else { const x = await Players.get(c.uid); if (!x) throw new Error('GONE'); c.p = x.p; } })().then(() => { if (live()) open('aduser'); }).catch(e => { if (live()) $('.empty', b).textContent = t(e.message === 'GONE' ? 'fMiss' : e.message === 'HTTP403' ? 'adRules' : 'netErr'); }); return;
+    (async () => { if (!Admin.admins) await Admin.load(); if (c.uid === S.uid) c.p = S; else { let x = await Players.get(c.uid); if (!x && c.uid === MAIN.uid) x = { p: await Players.make() }; if (!x) throw new Error('GONE'); c.p = x.p; } })().then(() => { if (live()) open('aduser'); }).catch(e => { if (live()) $('.empty', b).textContent = t(e.message === 'GONE' ? 'fMiss' : e.message === 'HTTP403' ? 'adRules' : 'netErr'); }); return;
   }
   if (c.uid === S.uid) c.p = S; const p = c.p, who = `<div class="hero">${sceneBg(p.av)}${model(p.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(p.name)} <small>#${esc(p.tag)}</small></h2>${itemArt(p.av.title || STARTER.title[0])}</div>`;
   if (!Players.may(c.uid)) { b.innerHTML = `${head}${who}</div><div class="card-s"><p class="empty">${ICON.lock}${esc(t('edOwn'))}</p></div>`; return; }
