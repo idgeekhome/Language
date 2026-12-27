@@ -105,7 +105,7 @@ const UI_21 = `dkAuto dkT dkPhone dkOwn hang hangT a_chal a_chalall a_hang a_han
 nStar5 nStar6 nChal nChalall nHang nHangok nQuiz nQuizok nEndless nNight nEarly c62 c63 c64 c65 c66 h4`.split(/\s+/);
 // Added with the idle animations.
 const UI_22 = `idles idPick idFull idAlways idAlwaysT id_yawn id_itchHead id_itchArm id_phone id_taco id_pet id_soda id_apple id_burrito id_selfie id_chair
-id_coffee id_popcorn id_yoyo id_book id_basketball id_umbrella id_spyglass id_bubbles id_juggle id_dumbbell c67 c68 c69`.split(/\s+/);
+id_coffee id_popcorn id_yoyo id_book id_basketball id_umbrella id_spyglass id_bubbles id_juggle id_dumbbell c67 c68 c69 kEmote kIdle`.split(/\s+/);
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
