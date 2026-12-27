@@ -199,7 +199,7 @@ const Lesson = {
   timeUp() { this.left = 0; if (this.waiting) return; $$('.opt').forEach(o => { if (o.dataset.v === this.answer) o.classList.add('yes'); }); const s = this.seg; this.result(false, s.k === 'match' ? null : s.k === 'talk' ? showP(this.lang, s.x[1]) : s.k === 'choose' ? this.N.w[s.w] : this.speak, t('timeUp')); },
   // Moves the speaker's mouth while the voice (or the little talking sounds) plays.
   talk(sel, text) {
-    const av = $(`${sel} .av`, $('#lbody')), n = clamp(Math.round(text.length / 2.5), 3, 16); if (av) { av.classList.add('talking'); setTimeout(() => av.classList.remove('talking'), n * 110); }
+    const page = $('#lbody'); if (!page) return; const av = $(`${sel} .av`, page), n = clamp(Math.round(text.length / 2.5), 3, 16); if (av) { av.classList.add('talking'); setTimeout(() => av.classList.remove('talking'), n * 110); }
     if (!this.say(text)) for (let i = 0; i < n; i++) setTimeout(() => Sound.play('talk', i % 4), i * 105);
   },
   react(a, ok) { if (a) a.classList.contains('rig') ? Rig.react(a, ok) : a.classList.add(ok ? 'cheer' : 'shake'); },

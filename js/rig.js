@@ -196,9 +196,15 @@ const Rig = (() => {
       const o = rest(), w = key(t, [[.3, 0], [1.5, 1], [3.7, 1], [4.7, 0]]), y = key(t, [[.5, 0], [1.4, 1], [2.9, 1], [3.6, 0]]), s = key(t, [[1.4, 0], [2.1, 1], [2.8, -1], [3.5, 0]]); o.open = y; o.shut = key(t, [[.4, 0], [1, 1], [3.4, 1], [3.8, 0], [4.2, 0], [4.3, 1], [4.4, 0]]);
       o.nod = -10 * w; o.hy = 1 - w * 2; o.lean = s * 7; o.bend = s * 10; o.tilt = s * 5; o.hx = -s * 5; o.reach = 1 + .5 * w; both(o, m => key(t, [[0, [m * 49, 50, 0]], [.8, [m * 36, 8, 34]], [1.6, [m * 52, -78, 6]], [3.6, [m * 58, -74, 6]], [4.3, [m * 78, 4, 6]], [5.2, [m * 49, 50, 0]]])); o.eL = [-1, .4, 0]; o.eR = [1, .4, 0]; return o;
     }],
-    look: [7.6, t => {
-      const o = rest(), a = key(t, [[.2, 0], [.8, 1], [2.3, 1], [3.1, -1], [4.8, -1], [5.5, 0]]), up = key(t, [[5.4, 0], [5.9, 1], [6.8, 1], [7.4, 0]]), n = key(t, [[1.2, 0], [1.5, 1], [1.8, 0], [3.8, 0], [4.1, 1], [4.4, 0]]); o.turn = a * 52; o.tw = a * 14; o.hx = a * 5; o.hy = 1; o.bend = a * 3; o.tilt = a * 4 + n * 3; o.nod = n * 6 - up * 16;
-      const h = key(t, [[3, 0], [3.5, 1], [4.6, 1], [5.2, 0]]); o.L = mix([-49, 50, 2], [-37, -40, 34], h); o.eL = [-1, .5, 0]; o.reach = 1 + .15 * h; o.lf = [-18 - max(0, -a) * 3, 0, 0]; return o; // a hand above the eyes to see further
+    // An itch on the head: the hand goes up and scratches in two bursts, the head leans into it.
+    itchHead: [4.8, t => {
+      const o = rest(), w = key(t, [[.2, 0], [.9, 1], [3.7, 1], [4.5, 0]]), on = key(t, [[.9, 0], [1.05, 1], [2, 1], [2.15, 0], [2.45, 0], [2.6, 1], [3.5, 1], [3.65, 0]]), s = sin(t * 24) * on;
+      o.R = key(t, [[.2, [49, 50, 2]], [.55, [80, -14, 16]], [.9, [60, -72, 14]], [3.7, [60, -72, 14]], [4.1, [80, -14, 14]], [4.6, [49, 50, 2]]]); o.R = [o.R[0] - s * 2, o.R[1] + s * 7, o.R[2] + s * 2]; o.eR = [1, .5, .2]; o.reach = 1 + .42 * w; o.tilt = 5 * w + s * 1.2; o.nod = 4 * w; o.hx = 2 * w; o.bend = 3 * w; o.shut = key(t, [[1.1, 0], [1.3, .55], [3.4, .55], [3.7, 0]]); return o;
+    }],
+    // An itch on the arm: one arm comes forward and the other hand rubs up and down along it.
+    itchArm: [4.6, t => {
+      const o = rest(), w = key(t, [[.2, 0], [.9, 1], [3.5, 1], [4.3, 0]]), on = key(t, [[.9, 0], [1.1, 1], [2, 1], [2.15, 0], [2.4, 0], [2.55, 1], [3.3, 1], [3.45, 0]]), s = sin(t * 21) * on;
+      o.L = mix([-49, 50, 2], [-22, 30, 44], w); o.eL = [-1, .2, .1]; o.R = mix([49, 50, 2], [-34 + s * 5, 19 - s * 5, 41 + s * 4], w); o.eR = [1, .3, .5]; o.reach = 1 + .16 * w; o.nod = 11 * w; o.turn = -13 * w; o.tilt = -4 * w; o.tw = -7 * w + s * .8; o.hy = w; return o;
     }],
     // The phone comes out of the back pocket: the hand goes behind the hip, where the body hides it, and brings the phone around. It goes back the same way.
     phone: [11.6, t => {
@@ -245,9 +251,9 @@ const Rig = (() => {
       const o = rest(), P = .62, go = key(t, [[0, 1], [1.05, 1], [1.4, 0]]), foot = q => { const v = loop(t / P + q, 1); return v < .5 ? { z: mix(17, -17, v * 2), h: 0 } : { z: mix(-17, 17, ease(v * 2 - 1)), h: sin((v - .5) * TAU) * 13 }; }, l = foot(0), r = foot(.5), s = sin(t / P * TAU);
       o.side3 = go; o.pitch = 5 * go; o.hy = 1 + (2 - abs(s) * 3) * go; o.lf = mix([-18, 0, 0], [-10, l.h, l.z], go); o.rf = mix([18, 0, 0], [10, r.h, r.z], go); o.la = -l.h * go; o.ra = r.h * go; o.tw = s * 9 * go; o.L = mix([-49, 50, 0], [-44, 46, -s * 26], go); o.R = mix([49, 50, 0], [44, 46, s * 26], go); return o;
     }],
-  }, BORED = ['yawn', 'look', 'phone'];
+  }, BORED = ['yawn', 'itchHead', 'itchArm', 'phone'];
   // Sounds that go with them: [seconds, sound]. Every time the thumb comes down on the phone there is a click.
-  const CUES = { stumble: [[0, 'stumble']], trip: [[0, 'stumble'], [.4, 'pop']], petBack: [[0, 'pat']], dizzy: [[.9, 'dizzy']], phone: [[.7, 'pocket'], [9.25, 'sent'], [10.45, 'pocket']], taco: [[.7, 'pocket'], ...BITES.flatMap(b => [[b - .03, 'crunch'], [b + .4, 'chew'], [b + .75, 'chew']]), [8.2, 'yum']], rocket: [[0, 'sputter'], [.5, 'rocket'], [2.3, 'pop']] }; for (let t = PI / 2 / 17; t < 9.3; t += TAU / 17) if (typing(t)) CUES.phone.push([t, 'key']);
+  const CUES = { itchHead: [1.05, 1.4, 1.75, 2.6, 2.95, 3.3].map(t => [t, 'itch']), itchArm: [1.1, 1.45, 1.8, 2.5, 2.85, 3.15].map(t => [t, 'itch']), stumble: [[0, 'stumble']], trip: [[0, 'stumble'], [.4, 'pop']], petBack: [[0, 'pat']], dizzy: [[.9, 'dizzy']], phone: [[.7, 'pocket'], [9.25, 'sent'], [10.45, 'pocket']], taco: [[.7, 'pocket'], ...BITES.flatMap(b => [[b - .03, 'crunch'], [b + .4, 'chew'], [b + .75, 'chew']]), [8.2, 'yum']], rocket: [[0, 'sputter'], [.5, 'rocket'], [2.3, 'pop']] }; for (let t = PI / 2 / 17; t < 9.3; t += TAU / 17) if (typing(t)) CUES.phone.push([t, 'key']);
   // Between two poses: 0 is the first, 1 the second.
   const blend = (a, b, u) => { const o = { ...b }; for (const k in a) o[k] = k in b ? mix(a[k], b[k], u) : a[k]; return o; };
   const POSTER = { idle: 0, cheer: .55, wave: .15, clap: .16, twist: .21, disco: .2, moonwalk: .6, stomp: 1, robot: .3, flip: 1, headspin: 1.6, spin: 2.7, dab: .8, floss: .3, worm: .9, bow: 1.2, salute: 1, jacks: .48, drums: 2, guitar: 3.4, hula: .8, chicken: .3, running: .3, swim: .5, flex: .6, kicks: .28, cartwheel: .95, handstand: 2, float: 2, ballet: 3.8 }; // the moment shown when motion is off

@@ -239,7 +239,9 @@ const Stage = (() => {
       const svg = f.pal ??= f.el.querySelector('svg'); if (!svg) return; if (!f.el.querySelector('.mypet')) { svg.style.display = 'none'; f.pal = 0; return; } const p = Model.at(V, [x, FLOOR, 24]), u = 1 / (1 - p[2] / 1000), px = w / rw * u, X = w / 2 + p[0] * px, Y = h / 2 + (p[1] * u - cy) * h / rh; const r = f.box ??= { w: f.el.offsetWidth, h: f.el.offsetHeight, x: f.el.offsetParent.offsetLeft + f.el.offsetLeft, y: f.el.offsetParent.offsetTop + f.el.offsetTop }; if ((f.n = (f.n || 0) + 1) % 40 === 0) f.box = null;
       const s = min(r.w / 200, r.h / 320), sx = r.x + r.w / 2, sy = r.y + r.h / 2 + (281 - 130) * s; svg.style.transformOrigin = `${r.w / 2}px ${r.h / 2 + 151 * s}px`; svg.style.transform = `translate(${(X - sx).toFixed(1)}px,${(Y - sy).toFixed(1)}px) scale(${(px / s).toFixed(3)})`;
     }
-    const run = now => { if (!c.isConnected) { done = 1; return; } if (!document.hidden) draw(now); requestAnimationFrame(run); }; for (const f of st) Rig.put(f.el, t0, true); draw(t0); requestAnimationFrame(run); return s;
+    // A long sentence needs more room above the heads: the scene grows until all of it can be read.
+    const room = new ResizeObserver(() => { let up = 0; for (const b of el.querySelectorAll('.bub')) if (b.offsetHeight) up = max(up, 6 - b.offsetTop - b.offsetParent.offsetTop); if (up > 1) el.style.height = min(460, el.clientHeight + up / .34) + 'px'; }); for (const b of el.querySelectorAll('.bub')) room.observe(b);
+    const run = now => { if (!c.isConnected) { done = 1; room.disconnect(); return; } if (!document.hidden) draw(now); requestAnimationFrame(run); }; for (const f of st) Rig.put(f.el, t0, true); draw(t0); requestAnimationFrame(run); return s;
   }
   return { open, place, PLACE, Kit, get built() { return built; } };
 })();
