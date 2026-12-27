@@ -58,8 +58,13 @@ const Rescue = {
   async check() {
     const m = this.mine; if (!m || S || this.busy || acting || document.hidden || $('#pw2') || $('#modal.open') && !this.shown) return; this.busy = true; let d;
     try { d = await this.look(m.id); } catch { return; } finally { this.busy = false; } if (S || acting || this.mine?.id !== m.id || Cloud.email) return;
-    if (!d || d.state === 'no') { store.del('jargon:ask'); this.ok = false; if (d) this.drop(m.id); this.shut(); Sound.play('wrong'); return void ask(`<h2>${esc(t('forgot'))}</h2><p>${esc(t('askNo'))}</p>`, [[t('cont'), 'go', 0]]); }
-    if (d.state === 'ok' && !this.ok) { this.ok = true; if (!d.token) { this.shut(); await wait(0); this.status(); } } if (d.token) { this.shut(); this.back(); }
+    if (!d || d.state === 'no') { this.spin(); store.del('jargon:ask'); this.ok = false; if (d) this.drop(m.id); this.shut(); Sound.play('wrong'); return void ask(`<h2>${esc(t('forgot'))}</h2><p>${esc(t('askNo'))}</p>`, [[t('cont'), 'go', 0]]); }
+    if (d.state === 'ok' && !this.ok) { this.ok = true; this.shut(); if (!d.token) this.spin('askOk', true); } if (d.token) { this.shut(); this.spin(); this.back(); }
+  },
+  // Grays out the screen under a turning circle, from an admin's yes until the player is in. Without a text it goes away.
+  spin(text, stop) {
+    $('.rwait')?.remove(); $('#sky').inert = !!text; if (!text) return; const d = document.createElement('div'); d.className = 'rwait'; d.dataset.ui = ''; d.setAttribute('role', 'status');
+    d.innerHTML = `<div><i></i><b>${esc(t(text))}</b>${stop ? `<p>${esc(t('askTime'))}</p><button class="btn ghost">${esc(t('askStop'))}</button>` : ''}</div>`; $('#modal').after(d); applyDir(); if (stop) $('button', d).onclick = () => { const m = this.mine; this.spin(); this.ok = false; store.del('jargon:ask'); if (m) this.drop(m.id); Sound.play('off'); };
   },
   // Closes the window about the request, and never another one.
   shut() { if (this.shown) $('#modal .acts').lastElementChild.click(); },
@@ -73,12 +78,15 @@ const Rescue = {
   back() {
     const m = this.mine; Sound.play('claim');
     page(`<h1>${esc(t('pwNew'))}</h1><p dir="ltr"><b>${esc(m.mail)}</b></p><p>${esc(t('askIn'))}</p>${pwField('pass', 'pwNew', 'new-password')}${pwField('pw2', 'pw2', 'new-password')}${errLine}${safeNote()}`, 'cont', async () => {
-      const pw = cleanPw($('#pass').value), bad = pwProblem(pw) || (pw !== cleanPw($('#pw2').value) ? 'pw2Bad' : null); if (bad) return bad;
-      const d = await this.look(m.id); if (!d?.token) { store.del('jargon:ask'); this.ok = false; return 'askNo'; }
-      let j; try { j = await Cloud.post(Cloud.auth('signInWithCustomToken'), { token: await this.unlock(d, m), returnSecureToken: true }); } catch (e) { return e.message === 'NET' ? 'netErr' : 'askLate'; }
-      await Cloud.post(Cloud.auth('update'), { idToken: j.idToken, password: pw, returnSecureToken: true }); await Cloud.signIn(m.mail, pw); store.del('jargon:ask'); this.ok = false; await this.drop(m.id); try { await into(); } catch { signin(); }
+      const pw = cleanPw($('#pass').value), bad = pwProblem(pw) || (pw !== cleanPw($('#pw2').value) ? 'pw2Bad' : null); if (bad) return bad; this.spin('checking'); try { return await this.enter(m, pw); } finally { this.spin(); }
     }, [['askStop', () => { store.del('jargon:ask'); this.ok = false; this.drop(m.id); signin(); }]]);
     $('#pass').focus({ preventScroll: true });
+  },
+  // Sets the new password and opens the account. Gives back the key of an error.
+  async enter(m, pw) {
+    const d = await this.look(m.id); if (!d?.token) { store.del('jargon:ask'); this.ok = false; return 'askNo'; }
+    let j; try { j = await Cloud.post(Cloud.auth('signInWithCustomToken'), { token: await this.unlock(d, m), returnSecureToken: true }); } catch (e) { return e.message === 'NET' ? 'netErr' : 'askLate'; }
+    await Cloud.post(Cloud.auth('update'), { idToken: j.idToken, password: pw, returnSecureToken: true }); await Cloud.signIn(m.mail, pw); store.del('jargon:ask'); this.ok = false; await this.drop(m.id); try { await into(); } catch { signin(); }
   },
   // Someone who is still signed in hears about a request for their account, and can stop it.
   async guard() {
@@ -92,20 +100,37 @@ const Rescue = {
   // Admins hear about new requests when they open the app or come back to it.
   async news() { if (!isAdmin) return; const was = store.get('jargon:asks') || 0; await this.load(); const last = Math.max(0, ...this.open.map(x => x.at)); if (last > was) { store.set('jargon:asks', last); toast(ICON.warn, t('adAskNew'), 4200); } },
   async adminList(box, live) {
-    if (!box) return; const none = k => `<p class="note card-s">${esc(t(k))}</p>`, who = {}; let faces = [];
-    try { const l = await this.load(); await Promise.all([...new Set(l.map(x => x.mail))].map(async m => { who[m] = (await OnlineSocial.list('secrets', 'mail', 'EQUAL', 1, m))[0]; })); faces = await Social.people(Object.values(who).filter(Boolean).map(x => x.key)); } catch (e) { if (live()) box.innerHTML = none(e.message === 'HTTP403' ? 'adRules' : 'netErr'); return; } if (!live()) return;
+    if (!box) return; const none = k => `<p class="note card-s">${esc(t(k))}</p>`, who = {}; let faces = [], key;
+    try { const l = await this.load(); key = Admin.always(Cloud.tok.uid) && await Cloud.call('GET', null, false, '/config/signin').then(x => x ? 1 : 0, () => false); await Promise.all([...new Set(l.map(x => x.mail))].map(async m => { who[m] = (await OnlineSocial.list('secrets', 'mail', 'EQUAL', 1, m))[0]; })); faces = await Social.people(Object.values(who).filter(Boolean).map(x => x.key)); } catch (e) { if (live()) box.innerHTML = none(e.message === 'HTTP403' ? 'adRules' : 'netErr'); return; } if (!live()) return;
     store.set('jargon:asks', Math.max(store.get('jargon:asks') || 0, ...this.open.map(x => x.at)));
     const word = x => !x.word ? ['nope', 'adWordNot'] : !who[x.mail]?.word ? ['nope', 'adWordNone'] : who[x.mail].word === x.word ? ['yep', 'adWordOk'] : ['nope', 'adWordBad'];
     const face = x => { const u = faces.find(f => f.uid === who[x.mail]?.key); return u ? `<div class="adface">${faceName(u)}</div>` : `<p class="note">${esc(t('adAskWho'))}</p>`; }, boss = x => who[x.mail] && Admin.isOne(who[x.mail].key);
     const about = x => { const [c, k] = word(x); return `${face(x)}<p dir="ltr"><b>${esc(x.mail)}</b></p>${who[x.mail] ? `<p class="adword ${c}">${c === 'yep' ? ICON.tick : ICON.warn}<span>${esc(t(k))}</span></p>` : ''}${x.note ? `<p class="adsaid" dir="auto">${esc(x.note)}</p>` : ''}${boss(x) ? `<p class="note">${esc(t('adAskAdm'))}</p>` : ''}`; };
-    box.innerHTML = this.list.map(x => `<div class="card-s adreset" data-r="${esc(x.key)}">${about(x)}<p class="note">${esc(whenText(x.at))}</p><div class="fbtns">${x.state === 'ok' ? `<p class="note">${esc(t('adAskWait'))}</p>` : Admin.btn('adYes', 'ok', 'go')}${Admin.btn(x.state === 'ok' ? 'askStop' : 'adNoB', 'no', 'ghost')}</div></div>`).join('') || none('adAskNone'); applyDir();
+    box.innerHTML = this.list.map(x => `<div class="card-s adreset" data-r="${esc(x.key)}">${about(x)}<p class="note">${esc(whenText(x.at))}</p><div class="fbtns">${x.state === 'ok' ? `<p class="note">${esc(t('adAskWait'))}</p>${Admin.btn('runGo', 'run', 'go')}` : Admin.btn('adYes', 'ok', 'go')}${Admin.btn(x.state === 'ok' ? 'askStop' : 'adNoB', 'no', 'ghost')}</div></div>`).join('') || none('adAskNone'); if (key !== false) this.setup(box, key); applyDir();
     box.onclick = async e => {
       const k = e.target.closest('[data-adm]')?.dataset.adm, x = k && this.list.find(r => r.key === e.target.closest('[data-r]').dataset.r); if (!x) return; Sound.play('tap');
       if (k === 'ok' && boss(x) && !Admin.always(Cloud.tok.uid)) { Sound.play('wrong'); return toast(ICON.warn, t('adAskAdm'), 3800); }
       if (k === 'ok' && !await ask(`<div class="adbox"><h2>${esc(t('adYes'))}</h2>${about(x)}<p>${esc(t('adAskQ'))}</p></div>`, [[t('cancel'), 'ghost', 0], [t('adYes'), 'go', 1]])) return;
-      try { if (x.state === 'ok') await this.drop(x.key); else await this.answer(x.key, k); Sound.play('claim'); } catch (err) { Admin.fail(err); } if (live()) this.adminList(box, live);
+      try { if (k === 'run') await this.start(); else if (x.state === 'ok') await this.drop(x.key); else { await this.answer(x.key, k); if (k === 'ok') await this.start(); } Sound.play('claim'); } catch (err) { Admin.fail(err); } if (live()) this.adminList(box, live);
+    };
+  },
+  /* The job on GitHub is started right after a yes, because GitHub's own timer can be hours late. That needs a GitHub key that can only manage the jobs of this repository. Admins can read it, players can't. */
+  JOB: 'https://api.github.com/repos/idgeekhome/language/actions/workflows/sign-ins.yml/dispatches',
+  NEW: 'https://github.com/settings/personal-access-tokens/new?name=Jargon+sign-ins&description=Starts+the+job+that+lets+players+back+in&target_name=idgeekhome&expires_in=366&actions=write',
+  async run(key) {
+    key ||= undoc(await Cloud.call('GET', null, false, '/config/signin') || {}).key; if (!key) return false;
+    try { return (await fetch(this.JOB, { method: 'POST', headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json' }, body: JSON.stringify({ ref: 'main' }) })).status < 300; } catch { return false; }
+  },
+  // Starts the job and tells the admin when that did not work.
+  async start() { if (await this.run().catch(() => false)) return; Sound.play('wrong'); toast(ICON.warn, t('runFail'), 5000); },
+  // Where a permanent admin saves the key. It is tried out before it is kept.
+  setup(box, has) {
+    box.insertAdjacentHTML('beforeend', `<form class="card-s adform adkey"><p class="note">${esc(t(has ? 'runOk' : 'runT'))}</p><a class="link" href="${this.NEW}" target="_blank" rel="noopener">${esc(t('runNew'))}</a><label for="adkey">${esc(t('runKey'))}</label><div><input id="adkey" class="field" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button class="btn go">${esc(t('save'))}</button></div>${errLine}</form>`);
+    const f = $('.adkey', box), b = $('button', f); f.onsubmit = async e => {
+      e.preventDefault(); const key = $('#adkey').value.trim(), no = k => { $('.err', f).textContent = t(k); Sound.play('wrong'); }; if (b.disabled) return; if (!/^github_pat_\w{20,250}$/.test(key)) return no('runBad'); b.disabled = true; // the older kind of key can do far too much
+      try { if (!await this.run(key)) return no('runBad'); await OnlineSocial.put('/config/signin', { key, by: Cloud.tok.uid, at: Date.now() }); $('.note', f).textContent = t('runOk'); $('#adkey').value = $('.err', f).textContent = ''; Sound.play('claim'); toast(ICON.tick, t('runOk'), 3500); } catch (x) { Admin.fail(x); } finally { b.disabled = false; }
     };
   },
   answer(id, state) { return Cloud.call('POST', { writes: [{ update: { name: `projects/${Cloud.cfg.projectId}/databases/(default)/documents/resets/${id}`, ...fdoc({ state, by: Cloud.tok.uid }) }, updateMask: { fieldPaths: ['state', 'by'] }, updateTransforms: [{ fieldPath: 'when', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: true } }] }, false, ':commit'); },
 };
-setInterval(() => Rescue.check(), 20000); document.addEventListener('visibilitychange', () => Rescue.check());
+setInterval(() => Rescue.check(), 20000); setInterval(() => Rescue.ok && Rescue.check(), 6000); document.addEventListener('visibilitychange', () => Rescue.check());

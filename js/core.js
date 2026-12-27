@@ -112,7 +112,8 @@ const UI_23 = 'qMore c70 c71'.split(' ');
 const UI_24 = 'rmd rmdT rmdPc rmdApp rmdNo rmdAcc rmdWait rmdOn rmdMake rmdMakeT rmdCopy rmdOk c72 rmdAt rmdTest rmdTestT rmdFirst'.split(' ');
 // Added with the secret word and the way back in without a password. "pwSafe" replaces the older text, from when nobody could help.
 const UI_25 = `pwSafe forgot forgotT askGo askNote sword swordT swordNo swBad askSent askTime askOk askNo askStop askIn askLate askOff pw2 pw2Bad wasYou wasMe wasNot
-adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adAskQ adAskAdm adAskWait adAskNew c73`.split(/\s+/);
+adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adAskQ adAskAdm adAskWait adAskNew c73
+runT runNew runKey runOk runBad runFail runGo`.split(/\s+/);
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {

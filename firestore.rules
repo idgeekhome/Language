@@ -74,6 +74,15 @@ service cloud.firestore {
                             && request.resource.data.get('word', '') is string && request.resource.data.get('word', '').size() < 60
                             && request.resource.data.at is int;
     }
+    // The GitHub key that starts the job for forgotten passwords. It can only manage the jobs of the repository. Admins can read it, so that their app can start the job; only the permanent ones can change it.
+    match /config/signin {
+      allow get: if isAdmin();
+      allow delete: if request.auth != null && request.auth.uid in permanent();
+      allow create, update: if request.auth != null && request.auth.uid in permanent()
+                            && request.resource.data.keys().hasOnly(['key', 'by', 'at'])
+                            && request.resource.data.key is string && request.resource.data.key.matches('github_pat_[A-Za-z0-9_]{20,250}')
+                            && request.resource.data.by == request.auth.uid;
+    }
     // Requests to get back into an account. Anyone can make one, because whoever does is not signed in. Its long random id is only known to the device that made it, and that is what lets it look at the request or take it back.
     // An admin can only say yes or no. rescue/approve.js does the rest: it checks who said yes, and leaves a way in that only that device can open.
     match /resets/{id} {

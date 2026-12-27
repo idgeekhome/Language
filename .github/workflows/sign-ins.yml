@@ -1,5 +1,5 @@
 # Signs players in who forgot their password, after an admin said yes in the app, see rescue/approve.js.
-# GitHub starts it about every five minutes, often a bit later. "Run workflow" does it right away.
+# The app starts it when an admin approves. GitHub also starts it about every five minutes, but that can be hours late. "Run workflow" does it by hand.
 name: Forgotten passwords
 on:
   schedule:
