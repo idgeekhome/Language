@@ -116,6 +116,11 @@ adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adA
 runT runNew runKey runOk runBad runFail runGo swNone c76`.split(/\s+/);
 const UI_26 = 'botNote c74'.split(' ');
 const UI_27 = 'everyone fOnly myPlace noPlace c75'.split(' ');
+// Added with the Level creator.
+const UI_LC = `creator lcPic lcChoose lcBack lcConvo lcMany lcExtra lcLetters lcLines lcOften lcMiss lcNew lcMod lcTry lcLang lcSeg lcAdd lcLive lcVoice lcNeed lcEmpty lcWord lcLine lcPict lcWhat lcFrom lcRom lcGaps lcUse lcText lcTextT
+lcPlace lcThey lcYou lcWrong lcAuto lcMine lcTheirs lcMore lcDel lcDelT lcHold lcLines2 lcWrong2 lcFull lcGood lcOk lcBad lcThen lcAlso`.split(/\s+/);
+// Added with the slang conversations.
+const UI_28 = 'convo convoSay convoSend convo2 convo1 convo0 quizMix c80 c81'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -152,6 +157,18 @@ function LP(code, u) { u = u.split('|'); UI_24.forEach((x, i) => DATA[code].ui[x
 function LQ(code, u) { u = u.split('|'); UI_25.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LC(code, u) { u = u.split('|'); UI_LC.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+// Slang conversations (js/convo.js), in the order of CONVOS. Every line is a turn: the question, then a good, a so-so and a bad reply, then what the other one
+// answers to each. The last line is for sentences that make no sense. In languages without spaces, the replies still have them between the words.
+// Versions have either all of it, or lines like "friend.0.ask text" for what is different.
+function LT(code, u, text, alt) {
+  const D = DATA[code], P = ['ask', 'good', 'ok', 'bad', 'goodA', 'okA', 'badA'], cv = s => {
+    const o = {}, l = s.split('\n'); if (/^\w+(\.\d\.\w+)? /.test(l[0]) && !l[0].includes('|')) { for (const x of l) { const i = x.indexOf(' '); o[x.slice(0, i)] = x.slice(i + 1); } return o; }
+    for (const c of LT.ORDER) for (let i = 0; i < 4; i++) l.shift().split('|').forEach((x, j) => o[`${c}.${i}.${P[j]}`] = x); [o.huh1, o.huh2] = l[0].split('|'); return o;
+  };
+  if (u) { u = u.split('|'); UI_28.forEach((x, i) => D.ui[x] = u[i]); } D.cv = cv(text); for (const v in alt) ((D.alt ||= {})[v] ||= {}).cv = cv(alt[v]);
+}
+LT.ORDER = ['friend', 'food', 'trip', 'hotel', 'beach', 'party'];
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }

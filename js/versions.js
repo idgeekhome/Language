@@ -111,7 +111,7 @@ const changes = s => (s || '').split('|').filter(Boolean).map(x => { const [, i,
 function versionText(l, id) {
   const v = verList(l).find(x => x.id === id), T = v && v.from ? { ...versionText(l, v.from) } : { ...DATA[l] }; if (!v) return T;
   for (const [k, r, s] of [['w', 'r', v.w], ['p', 'pr', v.p]]) for (const [i, text, rom] of changes(s)) { if (T[k] === DATA[l][k] || !T[k].mine) { T[k] = Object.assign([...T[k]], { mine: 1 }); if (T[r]) T[r] = [...T[r]]; } T[k][i] = text; if (T[r] && rom) T[r][i] = rom; }
-  return Object.assign(T, { voice: v.voice }, DATA[l].alt?.[id]);
+  const own = DATA[l].alt?.[id]; return Levels.version(Object.assign(T, { voice: v.voice }, own, own?.cv ? { cv: { ...T.cv, ...own.cv } } : {}), l, id);
 }
 // A few words that show what is special about a version, for the list where players pick one.
 const verTaste = v => { const w = changes(v.w).map(x => x[1]); return (w.length > 1 ? w.slice(0, 3) : [...w, ...changes(v.p).map(x => x[1].replace(/ /g, v.w === undefined || LANGS[v.code].join === undefined ? ' ' : ''))].slice(0, 2)).join(', '); };

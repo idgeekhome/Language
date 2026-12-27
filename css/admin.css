@@ -24,3 +24,31 @@
 :is(.rmdset,.rmdtest) .btn{margin:4px 0 14px}
 /* Players who forgot their password. */
 .adreset{display:grid;gap:8px;overflow-wrap:anywhere}.adreset p{margin:0}.adface{display:flex;align-items:center;gap:10px;text-align:start}.adword{display:flex;align-items:center;gap:8px;font-weight:700;text-align:start}.adword .ic{width:24px;height:24px;flex:none}.adword.yep{color:var(--greend)}.adword.nope{color:var(--red)}.adsaid{background:var(--sel);border-radius:14px;padding:10px 14px;text-align:start;white-space:pre-wrap}.adreset .fbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.box .adface,.box .adword{justify-content:center}
+/* The Level creator. */
+.lcpick{padding:14px 16px;display:grid;gap:12px}.lcpick label,.lcfields label,.lctext label,.lcline label{display:grid;gap:5px;font-weight:800;font-size:15px;text-align:start}
+.lcchips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}.lcchips::-webkit-scrollbar{display:none}.lcchips.wrap{flex-wrap:wrap;margin:0;padding:8px 0}
+.lcchips button{flex:none;min-height:42px;padding:6px 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg);font:800 15px/1.2 Nunito,"Noto Sans",system-ui,sans-serif;white-space:nowrap}.lcchips.wrap button{white-space:normal}.lcchips .never{border-style:dashed;color:var(--mute)}
+.lcchips :is([aria-checked=true],[aria-pressed=true]){background:#7a4fe0;border-color:#7a4fe0;color:#fff}
+.lcstep{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:2px solid var(--line);font-weight:700}.lcstep span{flex:1;min-width:0}.lcstep b{min-width:30px;text-align:center;font-size:19px}.lcstep .btn{min-width:46px;padding:0;font-size:22px}
+.lcacts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding:12px 0 8px}.lcacts.end{padding-bottom:20px}.lcacts.end .btn{flex:1 1 120px}
+#lcq{margin:4px 0 12px;background:var(--card)}
+.lcrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--card);border-radius:20px;padding:12px 14px;margin-bottom:10px;--mute:#5d6b84}[data-theme=dark] .lcrow{--mute:#a9b6d2}
+.lcrow>.pic{font-size:32px;width:46px;text-align:center;flex:none}.lcmain{flex:1 1 170px;min-width:0;text-align:start;overflow-wrap:anywhere;font-size:18px}.lcmain>small{display:block;color:var(--mute);font-size:14px}.lcmain p{margin:0 0 6px;font-size:15px}.lcmain p>span{display:block;color:var(--mute)}
+.lcrow.adoff>:is(.pic,.lcplace,.lcmain){opacity:.55}.lcmiss{color:var(--red);font-weight:700;font-size:14px}
+.lctags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.lctags em{font:800 13px/1 Nunito,"Noto Sans",system-ui,sans-serif;padding:5px 9px;border-radius:99px;background:var(--line)}.lctags .new{background:var(--greend);color:#fff}.lctags .mod{background:#7a4fe0;color:#fff}.lctags .off{background:var(--redd);color:#fff}
+.lcbtns{display:flex;gap:8px;margin-inline-start:auto}.lcbtns .ic,.lchead .btn .ic{width:18px;height:18px}
+.lcplace{width:92px;height:69px;border-radius:12px;flex:none;display:block}.lcprop{width:52px;height:72px;display:block}.lcprop.none{display:grid;place-items:center;font-size:26px;color:var(--mute)}
+.lchead{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.lchead h1{flex:1;min-width:0}
+.lcform>.card-s,.lcform>.lcline{padding:14px 16px;display:grid;gap:12px}.lcform .note{margin:0}.lctext{display:grid;gap:6px;margin-bottom:12px}.lctext .rom{min-height:42px;font-size:15px}.lcfields .lcemoji{font-size:28px;width:110px}
+.lcat{display:flex;align-items:center;justify-content:space-between;font-weight:800;gap:12px}.lcat button{padding:3px;border:2px solid var(--line);border-radius:16px}
+.lcline{text-align:start}.lcline>span{font-weight:800;font-size:15px;margin-bottom:-6px}.lcnum{display:flex;justify-content:space-between;align-items:center;min-height:36px}.lcnum>b{width:32px;height:32px;border-radius:50%;background:#7a4fe0;color:#fff;display:grid;place-items:center}
+.lcsay{text-align:start;border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-height:50px;overflow-wrap:anywhere;font-weight:700}.lcsay small{display:block;color:var(--mute)}.lcwrong{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lcline .ans{margin-inline-start:22px;color:var(--mute)}.lcline textarea{resize:vertical;min-height:46px}
+.lchold{display:flex;gap:8px}.lchold button{flex:1;min-width:0;border:2px solid var(--line);border-radius:14px;padding:6px 4px;display:grid;justify-items:center;gap:2px}.lchold small{font-weight:700;overflow-wrap:anywhere}
+.lcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:12px}.lcgrid button{border:3px solid var(--line);border-radius:16px;padding:4px;display:grid;place-items:center}.lcgrid .on{border-color:#7a4fe0}
+#lcadd{white-space:nowrap;flex:none}
+/* An admin has eight buttons in the bar of Classic: on a phone the open one keeps its picture instead of its name. */
+@container (max-width:460px){body:not([data-mode=go]) #nav:has(button:nth-child(8)) button{min-width:42px}body:not([data-mode=go]) #nav:has(button:nth-child(8)) button.on span{display:none}body:not([data-mode=go]) #nav:has(button:nth-child(8)) button.on .ic{opacity:1;transform:none}}@container (max-width:370px){body:not([data-mode=go]) #nav:has(button:nth-child(8)) button{min-width:36px}}
+.ptitle:has(#lcadd){flex-wrap:wrap;gap:8px}.ptitle #lcadd{min-width:max-content}
+/* On the go has the name of the page in its bar, but the way back from a form stays. */
+[data-mode=go] #pbody .lchead{display:flex}[data-mode=go] .lchead h1{display:none}
+@container (min-width:700px){.lcchips{flex-wrap:wrap;overflow:visible}}
