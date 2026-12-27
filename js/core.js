@@ -97,6 +97,7 @@ const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor
 // The Admin tab, and the page of a banned player.
 const UI_19 = `admin adMode adModeT adText adTextT adNone adHold adAdmins adAdd adAddQ adDrop adOwner adBan adUnban adBans adNoBan adLong adEver adUntil adSwap adMore adPrice adReset adOn adOff adOffNow adKeep adQuiz adQuizT adLive adRules banT banE banU banAgain adEdit`.split(' ');
 // Added with the UI mode.
+const UI_20 = 'tabUi c58 c59 c60 c61'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -120,6 +121,7 @@ function LI(code, u) { u = u.trim().split(/[\n|]/); UI_19.forEach((x, i) => DATA
 function LG(code, u) {
   u = u.trim().split(/[\n|]/); const D = DATA[code], put = (keys, o) => keys.forEach(k => o[k] = u.shift()); put(UI_17, D.ui); put(TITLES_17, D.titles); put(NAMES_17, D.names);
 }
+function LK(code, u) { u = u.split('|'); UI_20.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
@@ -154,7 +156,7 @@ const newPlayer = (name, tag, lang, av) => ({
   v: 4, v17: 1, v18: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ver: {}, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, ufo: 0, char: 0, talk: 0, best: 0 },
-  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, skip: true, intro: true, level: 'easy', pan: false },
+  set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, skip: true, intro: true, pan: false }, v20: 1,
 });
 // Bring a save from an earlier version up to date.
 function upgrade(p) {
@@ -166,10 +168,11 @@ function upgrade(p) {
   }
   if (p && !p.v17) v17(p);
   if (p && !p.v18) v18(p);
+  if (p && p.v >= 4 && !p.v20) v20(p);
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
-  p.v = 4; p.set.level = 'easy'; for (const k of TINT) if (!FREE_IDS.has(p.av[k])) p.owned[p.av[k]] ||= Date.now();
+  p.v = 4; p.v20 = 1; p.set.level = 'easy'; for (const k of TINT) if (!FREE_IDS.has(p.av[k])) p.owned[p.av[k]] ||= Date.now();
   for (const s of [p.st, ...Object.values(p.prog).map(x => x.s).filter(Boolean)]) while (s.star.length < 6) s.star.push(0);
   return p;
 }
@@ -178,6 +181,13 @@ function v17(p) {
   p.v17 = 1; p.av.emote ||= STARTER.emote[0]; for (const id in p.passes) for (const i in p.passes[id].got) { const r = PASS[id]?.rewards[i]; if (r?.item && !FREE_IDS.has(r.item)) p.owned[r.item] ||= Date.now(); }
   p.un ||= {}; if (p.st.star[3]) p.un.hard = 1; if (p.st.star[4]) p.un.hard = p.un.insane = 1; if (p.set.level !== 'easy' && !p.un[p.set.level]) p.set.level = 'easy';
   if (!p.av.look && p.av.face > 6 && !p.av.glasses) p.av.glasses = 'glasses:beard:plain:53301c:ffffff';
+}
+// Harder and Insane are opened in every language separately. They stay open in the languages they were opened in.
+function v20(p) {
+  p.v20 = 1; const had = p.un || {}, star = l => p.prog[l].s?.star || [], all = Object.keys(p.prog); let any = false;
+  for (const l of all) { const u = {}; if (star(l)[3] || star(l)[4]) u.hard = 1; if (star(l)[4]) u.insane = 1; if (u.hard) { p.prog[l].un = u; any = true; } }
+  if (!any && had.hard && all.length) p.prog[p.prog[p.learn?.lang] ? p.learn.lang : all.sort((a, b) => p.prog[b].n - p.prog[a].n)[0]].un = { ...had }; // no language was counted back then
+  for (const l of all) if (p.prog[l].un?.[p.set.level]) p.prog[l].lv = p.set.level; delete p.un; delete p.set.level;
 }
 // Badges, rain and lightning are gone. A badge someone owned becomes another item with the same emblem.
 function v18(p) {

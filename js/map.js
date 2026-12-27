@@ -14,7 +14,7 @@ const SPRITES = {
 };
 const LOOKS = { iceberg2: 'iceberg', iceberg3: 'iceberg' }; // drawn like another one
 // More islands, ice and boats in the open water above and below the map on tall screens.
-const MORE = [['volcisle', 260, -190], ['isle', 1320, -120], ['ship2', 820, -330], ['iceberg', 1560, -300], ['iceberg2', 420, -480], ['iceberg3', 1150, -560], ['seastack', 660, -80], ['isle', 1480, 1290], ['buoy', 380, 1290], ['atoll', 860, 1390], ['sailboat', 1220, 1480], ['volcisle', 360, 1530], ['lighthouse', 1620, 1580], ['isle', 900, 1700], ['seastack', 240, 1760], ['ship', 1380, 1800], ['sailboat', 420, -760], ['iceberg', 1500, -820], ['buoy', 900, -900]];
+const MORE = [['volcisle', 260, -190], ['isle', 1320, -120], ['seastack', 660, -80], ['iceberg2', 980, -60], ['isle', 1480, 1290], ['buoy', 380, 1290], ['atoll', 860, 1390], ['sailboat', 1220, 1480], ['volcisle', 360, 1530]];
 // Where to look when a continent is chosen, and where its name goes.
 const CONTS = {
   na: { box: [70, 225, 780, 725], at: [300, 420] }, sa: { box: [335, 690, 620, 1155], at: [480, 865] }, eu: { box: [760, 265, 1115, 530], at: [935, 428] },
@@ -114,18 +114,16 @@ const World = {
     const px = tall ? .035 : .07; return this.boxOf({ l: W * px, r: W * (1 - px), t: top, b: low }, 9);
   },
   ring() {
-    const f = this.home(), W = View.w, H = View.h, vw = W / f.z, vh = H / f.z, L = f.x - vw / 2, T = f.y - vh / 2, m = Math.min(vw, vh) * .5;
-    const e = this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95), t: Math.min(10, T + vh * .08), b: Math.max(1330, T + vh * .88), m };
-    const world = { l: Math.max(W * .02, W / 2 + (e.l - f.x) * f.z), r: Math.min(W * .98, W / 2 + (e.r - f.x) * f.z), t: Math.max(H * .035, H / 2 + (e.t - f.y) * f.z), b: Math.min(H * .965, H / 2 + (e.b - f.y) * f.z) };
+    const f = this.home(), W = View.w, H = View.h, vw = W / f.z, L = f.x - vw / 2, go = Mode.go, wide = H < W;
+    const e = this.edge = { l: Math.min(-150, L + vw * .05), r: Math.max(2050, L + vw * .95) }; // where planes come from and go to
+    const world = { l: wide ? Math.max(W * .02, W / 2 + (e.l - f.x) * f.z) : W * .02, r: wide ? Math.min(W * .98, W / 2 + (e.r - f.x) * f.z) : W * .98, t: go ? View.top + (H > 500 ? 72 : 56) : H * .035, b: go ? H - (H > 500 ? 84 : 58) : H * .965 };
     const g = (W + H) / 34 * .5; this.lay = { world: this.boxOf({ l: world.l - g, r: world.r + g, t: world.t - g * .8, b: world.b + g }, 14), cont: this.around(this.form), open: this.boxOf({ l: -W * .45, r: W * 1.45, t: -H * .45, b: H * 1.45 }, 6) }; this.fits = null;
   },
-  // How far the camera has moved away from the frame the clouds belong to.
-  off(c) { const f = this.base ||= this.frame(), k = c.z / f.z; return { k, x: View.w / 2 * (1 - k) + (f.x - c.x) * c.z, y: View.h / 2 * (1 - k) + (f.y - c.y) * c.z }; },
   // The opening on the screen at this moment.
+  // It belongs to the screen, not to the map: however far the player zooms in, there are clouds all around.
   hole() {
-    const a = this.now, s = this.flying ? this.go : this.off(this.cam), P = this.pts ||= new Float32Array(a.P.length); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
-    for (let i = 0; i < P.length; i += 4) { const x = P[i] = a.P[i] * s.k + s.x, y = P[i + 1] = a.P[i + 1] * s.k + s.y; P[i + 2] = a.P[i + 2]; P[i + 3] = a.P[i + 3]; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
-    return { P, n: a.n, l, r, t, b, q: a.r * s.k, k: s.k };
+    const { P, n, r: q } = this.now; let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < P.length; i += 4) { const x = P[i], y = P[i + 1]; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+    return { P, n, l, r, t, b, q };
   },
   // Whether a point on the screen is inside the opening.
   inside(x, y) { const h = this.hole(), P = h.P; let on = false; for (let i = 0, j = P.length - 4; i < P.length; j = i, i += 4) if (P[i + 1] > y !== P[j + 1] > y && x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) on = !on; return on; },
@@ -133,8 +131,14 @@ const World = {
   limit(c) {
     const f = this.frame(), W = View.w, H = View.h;
     if (this.mode === 'cont') { const z = clamp(c.z, f.z * .8, f.z * 2.5), rx = W * .24 / f.z, ry = H * .24 / f.z; return { z, x: clamp(c.x, f.x - rx, f.x + rx), y: clamp(c.y, f.y - ry, f.y + ry) }; }
-    const z = clamp(c.z, f.z, f.z * 7), e = this.edge, fit = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
-    return { z, x: fit(c.x, e.l - e.m + W / 2 / z, e.r + e.m - W / 2 / z), y: fit(c.y, e.t - e.m + H / 2 / z, e.b + e.m - H / 2 / z) };
+    return this.within({ ...c, z: clamp(c.z, f.z, f.z * 7) });
+  },
+  // How much of the screen is covered above and below the world by signs and tabs.
+  pads() { const H = View.h, go = Mode.go; return go ? [View.top + 62, Mode.low] : H < View.w ? [107, 107] : [View.top + (View.w <= 820 ? 112 : 96), 98]; },
+  // The land ends a little before the clouds do. Where all of it fits on the screen, it stays in the middle.
+  within({ x, y, z }) {
+    const W = View.w / 2 / z, H = View.h / 2 / z, [a, b] = this.pads(), fit = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
+    return { z, x: fit(x, 55 - 60 / z + W, 1795 + 60 / z - W), y: fit(y, 208 - a / z + H, 1172 + b / z - H) };
   },
   // Zoom while the point under the pointer stays where it is.
   zoom(k, x, y) { this.gliding = null; const c = this.cam, px = (x - View.w / 2) / c.z + c.x, py = (y - View.h / 2) / c.z + c.y, z = this.limit({ ...c, z: c.z * k }).z; this.cam = this.limit({ z, x: px - (x - View.w / 2) / z, y: py - (y - View.h / 2) / z }); this.soon(); },
@@ -143,6 +147,11 @@ const World = {
     if (this.mode !== 'world' || !this.inside(x, y)) return; const a = { ...this.cam }, to = this.limit({ z: a.z, x: a.x + (x - View.w / 2) / a.z, y: a.y + (y - View.h / 2) / a.z }), far = Math.hypot(to.x - a.x, to.y - a.y) * a.z; if (far < 2) return;
     if (!animOn()) { this.cam = to; return this.soon(); } const ms = clamp(far * 1.5, 380, 850); let t = 0, last = 0;
     const go = now => { if (this.gliding !== go || this.busy || this.mode !== 'world') return; t += last ? Math.min(40, now - last) : 0; last = now; const p = Math.min(1, t / ms), u = 1 - (1 - p) ** 3; this.cam = { z: a.z, x: a.x + (to.x - a.x) * u, y: a.y + (to.y - a.y) * u }; this.soon(); if (p < 1) requestAnimationFrame(go); else this.gliding = null; }; this.gliding = go; requestAnimationFrame(go);
+  },
+  // After a flick the map keeps going and slows down.
+  coast(vx, vy) {
+    if (!animOn() || Math.hypot(vx, vy) * this.cam.z < .15) return; let last = 0;
+    const go = now => { if (this.gliding !== go || this.busy) return; const dt = last ? Math.min(40, now - last) : 16, was = this.cam; last = now; this.cam = this.limit({ z: was.z, x: was.x + vx * dt, y: was.y + vy * dt }); const k = Math.exp(-dt / 260); vx *= k; vy *= k; this.soon(); if (Math.hypot(vx, vy) * was.z > .02 && (this.cam.x !== was.x || this.cam.y !== was.y)) requestAnimationFrame(go); else this.gliding = null; }; this.gliding = go; requestAnimationFrame(go);
   },
   texts() { $$('#labels [data-t]').forEach(e => e.textContent = t(e.dataset.t)); Paint.names(); if ($('#langBtn .cl-text')) { this.langButton(); $('#boardBtn .cl-text').textContent = t('board'); this.diffButton(); $('#backBtn').setAttribute('aria-label', t('map')); } },
   // Fingers and mice report more often than the screen can show: the next frame picks up the newest camera.
@@ -155,21 +164,22 @@ const World = {
   },
   // The wooden signs hang loose: when the map is moved they swing along with it, and come to rest again. Each one is a little lighter or heavier.
   sway(ms) {
-    const c = this.cam, was = this.swayAt, s = this.swing ||= $$('body > .signbtn').map((e, i) => ({ e, k: [95, 125, 110, 140][i % 4], amp: [1, .86, 1.12, .95][i % 4], x: 0, y: 0, vx: 0, vy: 0 })); this.swayAt = c;
-    if (!ms || !was) { for (const b of s) if (b.x || b.y) { b.x = b.y = b.vx = b.vy = 0; b.e.style.translate = ''; } this.swayAt = ms ? c : null; return; }
+    const c = this.cam, was = this.swayAt, s = this.swing ||= $$('body > .signbtn').sort((a, b) => (b.id === 'backBtn') - (a.id === 'backBtn')).map((e, i) => ({ e, k: [95, 125, 110, 140][i % 4], amp: [1, .86, 1.12, .95][i % 4], x: 0, y: 0, vx: 0, vy: 0 })); this.swayAt = c;
+    const put = b => { const go = Mode.go; b.e.style.translate = !go && (b.x || b.y) ? `${b.x.toFixed(2)}px ${b.y.toFixed(2)}px` : ''; b.e.style.transform = go && b.e.id !== 'backBtn' && (b.x || b.y) ? `rotate(${(b.x * (b.e.id === 'langBtn' ? .24 : .5)).toFixed(2)}deg) translateY(${(b.y * .4).toFixed(2)}px)` : ''; };
+    if (!ms || !was) { for (const b of s) if (b.x || b.y) { b.x = b.y = b.vx = b.vy = 0; put(b); } this.swayAt = ms ? c : null; return; }
     const dt = Math.min(.034, ms / 1000), z = c.z, free = this.flying ? 0 : 1, speed = (a, b) => clamp((a - b) * z / dt * free, -1500, 1500), zoom = clamp(Math.log(z / was.z) / dt * free, -3, 3), px = speed(was.x, c.x) * .016, py = speed(was.y, c.y) * .012 + zoom * 4;
     for (const b of s) {
       if (!px && !py && !b.x && !b.y) continue; for (let i = 0; i < 2; i++) { const h = dt / 2; b.vx += ((px * b.amp - b.x) * b.k - b.vx * 5.5) * h; b.vy += ((py * b.amp - b.y) * b.k - b.vy * 6.5) * h; b.x += b.vx * h; b.y += b.vy * h; }
       if (b.x !== (b.x = clamp(b.x, -17, 17))) b.vx = 0; if (b.y !== (b.y = clamp(b.y, -10, 10))) b.vy = 0;
-      if (!px && !py && Math.hypot(b.x, b.y) < .06 && Math.hypot(b.vx, b.vy) < 1) b.x = b.y = b.vx = b.vy = 0; b.e.style.translate = b.x || b.y ? `${b.x.toFixed(2)}px ${b.y.toFixed(2)}px` : '';
+      if (!px && !py && Math.hypot(b.x, b.y) < .06 && Math.hypot(b.vx, b.vy) < 1) b.x = b.y = b.vx = b.vy = 0; put(b);
     }
   },
   // Puts the camera and the clouds down where they belong.
-  jump(c) { cancelAnimationFrame(this.raf); this.flying = false; this.base = this.frame(); this.now = this.lay[this.sky || this.mode]; this.cam = { ...c }; this.key = ''; Paint.dirty = true; },
+  jump(c) { cancelAnimationFrame(this.raf); this.flying = false; this.now = this.lay[this.sky || this.mode]; this.cam = { ...c }; this.key = ''; Paint.dirty = true; },
   // Flies to another view. The clouds part on the way, and gather again around the new place. The signs are pulled up until it is over.
   fly(to, ms = 1300) {
     cancelAnimationFrame(this.raf); if (!animOn()) { this.jump(to); return Promise.resolve(); }
-    const a = { ...this.cam }, la = Math.log(a.z), lb = Math.log(to.z), A = this.now, B = this.lay[this.sky || this.mode], o = this.off(a), mix = (x, y, u) => x + (y - x) * u, part = !this.sky; this.busy = this.flying = true; this.go = o; document.body.classList.add('flying');
+    const a = { ...this.cam }, la = Math.log(a.z), lb = Math.log(to.z), A = this.now, B = this.lay[this.sky || this.mode], mix = (x, y, u) => x + (y - x) * u, part = !this.sky; this.busy = this.flying = true; document.body.classList.add('flying');
     // While zooming, the place that is flown to moves in a straight line across the screen.
     const pan = Math.abs(lb - la) < .05, at = e => { const z = Math.exp(mix(la, lb, e)), u = pan ? e : (1 / z - 1 / a.z) / (1 / to.z - 1 / a.z); return { x: mix(a.x, to.x, u), y: mix(a.y, to.y, u), z }; };
     if (lb > la) Paint.sharpen(to, 20); // drawn before leaving, so the place is sharp on arrival
@@ -179,7 +189,7 @@ const World = {
         // Time goes on by at most 40 ms per picture, so a hiccup slows the flight down for a moment and never makes it jump.
         t0 += last ? Math.min(40, now - last) : 0; last = now; const p = clamp(t0 / ms, 0, 1), e = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2, v = part ? 1 + Math.sin(p * Math.PI) ** 2 * .16 : 1; this.cam = at(e);
         const cx = mix(A.cx, B.cx, e), cy = mix(A.cy, B.cy, e); for (let i = 0; i < N.P.length; i += 4) { N.P[i] = cx + (mix(A.P[i], B.P[i], e) - cx) * v; N.P[i + 1] = cy + (mix(A.P[i + 1], B.P[i + 1], e) - cy) * v; N.P[i + 2] = mix(A.P[i + 2], B.P[i + 2], e); N.P[i + 3] = mix(A.P[i + 3], B.P[i + 3], e); }
-        N.r = mix(A.r, B.r, e); this.now = N; this.go = { k: mix(o.k, 1, e), x: mix(o.x, 0, e), y: mix(o.y, 0, e) }; if (p < 1) this.raf = requestAnimationFrame(step); else done();
+        N.r = mix(A.r, B.r, e); this.now = N; if (p < 1) this.raf = requestAnimationFrame(step); else done();
       };
       this.raf = requestAnimationFrame(step);
     });
@@ -201,25 +211,26 @@ const World = {
     }
     this.fits = { key, c }; return { ...c };
   },
-  // The whole world.
+  // The whole world. It is always as wide as on a computer: on an upright phone it fills the height, and the player drags it sideways.
   home() {
-    const W = View.w, H = View.h; if (Mode.go) { const top = View.top + 60, z = Math.min(W / 1800, (H - top - Mode.low) / (H < W ? 965 : 700)); return { x: 925, y: 690 + (Mode.low - top) / 2 / z, z }; } if (H < W) return { x: 925, y: 690, z: Math.min(W / 1900, (H - 215) / 965) }; const z = W / 1800;
-    return { x: 925, y: 690 - (W <= 820 ? (View.top + 110) / 2 / z : 0), z }; // in the middle between the two rows of signs and the tabs
+    const W = View.w, H = View.h, [a, b] = this.pads(), tall = (H - a - b) / 964, z = H < W ? Math.max(Math.min(W / 1900, tall), H < 500 ? Math.min(W / 1900, H / 1050) : 0) : Math.max(tall, H / 1400, W / 1900);
+    return this.within({ x: this.hx ?? 925, y: 690, z });
   },
   // The chosen language, if it is widely spoken on this continent.
   lang() { const l = S && S.learn && S.learn.lang; return l && this.cont && PINS[l] && PINS[l][this.cont] ? l : null; },
   // How hard the levels are depends on the difficulty that was picked. A golden pin with the endless mode joins them once a hard level is done.
   pins() {
-    const l = this.lang(); if (!l) return []; const d = DIFF[S.set.level].stars, p = d.map((s, i) => [...PINS[l][this.cont][i].slice(0, 2), s]);
+    const l = this.lang(); if (!l) return []; const d = DIFF[levelNow(l)].stars, p = d.map((s, i) => [...PINS[l][this.cont][i].slice(0, 2), s]);
     return endlessOpen(l) ? [...p, [...GOLD_PINS[l][this.cont], 0]] : p;
   },
   // 'part' opens the sky for a flight into a level. Otherwise the clouds belong to the view: the world or a continent.
   clouds(m) { this.sky = m === 'part' ? 'open' : null; if (!this.sky) { document.body.classList.remove('flying'); if (!this.busy) this.jump(this.cam); } },
-  diffButton() { const b = $('#diffBtn'), k = S ? S.set.level : 'easy'; $('.lvic', b).innerHTML = k === 'insane' ? '🔥🔥🔥' : ICON.flame; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
+  diffButton() { const b = $('#diffBtn'), k = levelNow(); $('.lvic', b).innerHTML = k === 'insane' ? '🔥🔥🔥' : ICON.flame; $('.cl-text', b).textContent = t(DIFF[k].nm); b.dataset.level = k; b.setAttribute('aria-label', t('diff') + ': ' + t(DIFF[k].nm)); },
   // The signs have to be out of sight before they change.
   signs(view) { const go = () => { document.body.dataset.view = view; this.langButton(); }; if (!animOn()) return go(); document.body.classList.add('flying'); clearTimeout(this.sign); this.sign = setTimeout(go, 330); },
   async toWorld(quiet) {
-    if (this.busy) return; this.mode = 'world'; this.cont = null; Device.set({ cont: null }); $('#pins').innerHTML = ''; this.asides(true); this.signs('world'); if (!quiet) { Sound.play('down'); this.arrive(); }
+    if (this.busy) return; if (this.cont) this.hx = CONTS[this.cont].at[0]; this.mode = 'world'; this.cont = null; // the world opens where the player was
+    Device.set({ cont: null }); $('#pins').innerHTML = ''; this.asides(true); this.signs('world'); if (!quiet) { Sound.play('down'); this.arrive(); }
     this.sky = null; await this.fly(this.frame());
   },
   // Flies to a continent to learn one of its languages. Without a continent, the one that fits the language best (listed first in PINS).
@@ -232,17 +243,17 @@ const World = {
   },
   // Back in the place where the player was when the app was closed.
   resume(k) { const d = Device.get(); this.form = d.form || 0; this.turn = d.turn || 0; this.lay.cont = this.around(this.form); this.fits = null; this.mode = 'cont'; this.cont = k; document.body.dataset.view = 'cont'; this.langButton(); this.clouds('close'); this.jump(this.frame()); this.dropPins(); },
-  langButton() { const l = this.lang(); $('#langBtn .cl-text').textContent = l ? langName(l) : t('pickLang'); Mode.bar(); if (this.mode !== 'cont') Mode.levels(); },
+  langButton() { const l = this.lang(); $('#langBtn .cl-text').textContent = l ? langName(l) : t('pickLang'); this.diffButton(); Mode.bar(); if (this.mode !== 'cont') Mode.levels(); },
   dropPins() {
     $('#pins').innerHTML = this.pins().map(([x, y, s], i) => `<div class="pinwrap" data-x="${x}" data-y="${y}" style="z-index:${y | 0}"><button class="pin ${s ? '' : 'golden'}" data-pin="${i}" style="--i:${i}" aria-label="${esc(langName(S.learn.lang))} ${s ? s + '★' : esc(t('endless'))}"><svg viewBox="0 0 48 64"><ellipse cx="24" cy="61" rx="10" ry="3" fill="#000" opacity=".25"/><path d="M24 2C11 2 2 12 2 24 2 38 24 60 24 60S46 38 46 24C46 12 37 2 24 2Z" fill="${s ? '#e8112d' : '#ffc21f'}" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<path d="M8 20C9 12 15 7 21 6" fill="none" stroke="#fff6c2" stroke-width="4" stroke-linecap="round"/>'}<circle cx="24" cy="23" r="${s ? 10 : 12}" fill="#fff" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<text x="24" y="31" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#a86c00">?</text>'}</svg><span class="pstars">${s ? '★'.repeat(s) : '?'}</span></button></div>`).join('');
     Mode.levels(); this.key = ''; Paint.dirty = true; this.asides(); this.pins().forEach((_, i) => setTimeout(() => Sound.play('pin'), animOn() ? 180 + i * 160 : 0));
   },
-  // Pins keep their size on screen while the map shrinks on small phones, so a drawing that would end up behind one steps aside.
+  // Pins keep their size on screen while the map shrinks on small phones, so a drawing that would end up behind one gets smaller. The closer the player zooms in, the bigger it is again.
   asides(none) {
     const { z, x: X, y: Y } = this.cam, at = this.mode === 'cont' && !none ? $$('.pinwrap').map(w => ({ w, x: (w.dataset.x - X) * z + View.w / 2, y: (w.dataset.y - Y) * z + View.h / 2, n: w.wide ||= $('.pstars', w).offsetWidth })) : [];
     // The stars sit on the right of a pin, or on the left when they would cover another pin or leave the screen.
     const pins = at.map(p => { const bad = s => { const l = s ? p.x - 20 - p.n : p.x + 20, r = l + p.n; return (l < 24 || r > View.w - 24) + at.filter(q => q !== p && l < q.x + 22 && r > q.x - 22 && p.y - 60 < q.y && p.y - 32 > q.y - 60).length; }, left = bad(1) < bad(0); p.w.classList.toggle('left', left); return [p.x - 17 - (left ? p.n : 0), p.y - 56, p.x + 17 + (left ? 0 : p.n), p.y - 3]; });
-    for (const i of Paint.items) if (i.layer === 1) { const l = (i.x - X) * z + View.w / 2, t = (i.y - Y) * z + View.h / 2, w = i.w * z, h = i.h * z; i.aside = pins.some(([a, b, c, d]) => l + w * .12 < c && l + w * .88 > a && t + h * .1 < d && t + h > b); }
+    for (const i of Paint.items) if (i.layer === 1) { const mx = (i.x + i.w / 2 - X) * z + View.w / 2, low = (i.y + i.h - Y) * z + View.h / 2, w = i.w * z * .38, h = i.h * z * .9, free = k => !pins.some(([a, b, c, d]) => mx - w * k < c && mx + w * k > a && low - h * k < d && low > b); i.small = [1, .85, .7, .58, .47].find(free) || .38; }
     this.asideAt = none ? '' : X + ',' + Y + ',' + z; Paint.dirty = true;
   },
   hit(x, y) {
@@ -259,13 +270,14 @@ const World = {
       if (!d || !at.has(e.pointerId)) return; at.set(e.pointerId, { x: View.x(e), y: View.y(e) });
       if (at.size > 1) { const g = spread(), [a, b] = [...at.values()]; if (gap > 0 && g > 0) this.zoom(g / gap, (a.x + b.x) / 2, (a.y + b.y) / 2); gap = g; return; }
       const dx = View.x(e) - d.x, dy = View.y(e) - d.y; if (!d.moved && Math.hypot(dx, dy) < 9) return; d.moved = true;
-      this.cam = this.limit({ z: this.cam.z, x: d.cx - dx / this.cam.z, y: d.cy - dy / this.cam.z }); this.soon();
+      const now = performance.now(), gone = Math.max(1, now - (d.at || now - 16)), c = this.cam; this.cam = this.limit({ z: c.z, x: d.cx - dx / c.z, y: d.cy - dy / c.z }); this.soon();
+      const f = Math.min(1, gone / 45); d.vx = (d.vx || 0) * (1 - f) + (this.cam.x - c.x) / gone * f; d.vy = (d.vy || 0) * (1 - f) + (this.cam.y - c.y) / gone * f; d.at = now;
     });
     // With a mouse, the continent under it turns yellow on the world map.
     let spot = 0; const light = (k, hand) => { if (k !== Paint.lit) { Paint.lit = k; Paint.dirty = true; } const c = k || hand ? 'pointer' : ''; if (m.style.cursor !== c) m.style.cursor = c; };
     const look = () => { spot = 0; const e = this.mouse, free = e && !this.busy && !(d && d.moved) && tabNow === 'map' && document.body.dataset.view && !Lesson.on; if (!free || !e.target.closest || !e.target.closest('#map')) return light(null); const x = View.x(e), y = View.y(e), lab = e.target.closest('.clabel'), ride = !lab && (Paint.find(x, y, rides) || (this.mode === 'world' ? Paint.find(x, y, sights, .1) : !e.target.closest('.pin') && Paint.find(x, y, objects))); light(this.mode !== 'world' || ride ? null : lab ? lab.dataset.cont : this.hit(x, y), ride); };
     addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; this.mouse = e; spot ||= requestAnimationFrame(look); }); document.addEventListener('pointerleave', () => { this.mouse = null; light(null); }); this.dark = () => light(null);
-    const end = e => { at.delete(e.pointerId); const rest = [...at.values()][0]; if (rest) grab(rest.x, rest.y, true); else setTimeout(() => { if (!at.size) d = null; }, 0); };
+    const end = e => { at.delete(e.pointerId); const rest = [...at.values()][0]; if (rest) grab(rest.x, rest.y, true); else if (d && d.moved && e.type === 'pointerup' && performance.now() - d.at < 60) this.coast(d.vx, d.vy); if (!rest) setTimeout(() => { if (!at.size) d = null; }, 0); };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
     m.addEventListener('wheel', e => { e.preventDefault(); if (!this.busy && document.body.dataset.view) this.zoom(Math.exp(-clamp(e.deltaY, -120, 120) / 420), View.x(e), View.y(e)); }, { passive: false });
     m.addEventListener('click', e => {

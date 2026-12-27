@@ -52,7 +52,7 @@ const Lesson = {
   on: false,
   async start({ lang, stars, cont, chal = '', endless = false, quiz = 0 }) {
     await Promise.all([loadLang(lang), loadLang(S.lang)]);
-    Object.assign(this, { lang, stars: endless ? 1 : stars, cont, chal, endless, quiz, diff: DIFF[chal || endless || quiz ? 'easy' : S.set.level], score: 0, pay: 0, on: true, i: 0, right: 0, wrong: 0, combo: 0, best: 0, hinted: false, hints: quiz ? 0 : DIFF[chal || endless ? 'easy' : S.set.level].hints, met: [], waiting: false, learned: new Set() });
+    Object.assign(this, { lang, stars: endless ? 1 : stars, cont, chal, endless, quiz, diff: DIFF[chal || endless || quiz ? 'easy' : levelNow(lang)], score: 0, pay: 0, on: true, i: 0, right: 0, wrong: 0, combo: 0, best: 0, hinted: false, hints: quiz ? 0 : DIFF[chal || endless ? 'easy' : levelNow(lang)].hints, met: [], waiting: false, learned: new Set() });
     this.ver = verOf(lang, cont); this.T = versionText(lang, this.ver?.id); this.own = lang === S.lang; this.N = this.own ? this.T : DATA[S.lang]; // own: practising the language they already speak, so pictures and sound stand in for translations
     this.prog = progOf(lang); // prog.x holds words that were missed lately
     this.segs = quiz ? this.planQuiz() : endless ? [this.endlessSeg()] : this.plan(); this.total = this.segs.filter(s => s.k !== 'new').length; this.limit = 0; this.goals = endless || quiz ? [] : this.makeGoals();
@@ -323,7 +323,7 @@ ${this.passBar(before)}</main><footer id="lfoot"><div class="inner"><button clas
     S.xp += xp; S.passes[S.pass].xp += xp; addCoins(coins); this.prog.n++; this.prog.xp = (this.prog.xp || 0) + xp; this.prog.c = (this.prog.c || 0) + coins; x.levels++; x.conts[this.cont] = 1; const p = this.prog.s, bump = (o, k, n = 1) => { o[k] += n; }, both = f => { f(x); f(p); }; // counted for the player and for the language
     both(o => { o.star[st - 1]++; bump(o, 'obj', won.length); if (!this.wrong) { bump(o, 'perfect'); if (st > 3) bump(o, 'perf4'); } if (won.some(g => g.k === 'gTime')) bump(o, 'time'); if (all) bump(o, 'allobj'); o.combo = Math.max(o.combo, this.best); });
     x.talk += this.talked || 0; this.talked = 0; for (const w of this.learned) this.prog.w[w] = (this.prog.w[w] || 0) + 1;
-    const next = this.chal ? '' : D === DIFF.easy && st === 4 ? 'hard' : D === DIFF.hard && st === 5 ? 'insane' : ''; if (next && !S.un?.[next]) { (S.un ||= {})[next] = 1; setTimeout(() => S && toast(ICON.flame, t('unlocked', { x: t(DIFF[next].nm) }), 3500), 1500); }
+    const next = this.chal ? '' : D === DIFF.easy && st === 4 ? 'hard' : D === DIFF.hard && st === 5 ? 'insane' : ''; if (next && !levelOpen(next, this.lang)) { (this.prog.un ||= {})[next] = 1; const where = langName(this.lang); setTimeout(() => S && toast(ICON.flame, t('unlocked', { x: t(DIFF[next].nm) }) + ' · ' + where, 3500), 1500); }
     this.streaks(); // a boat or plane only turns up after a level with three stars or more
     if (st > 2 && !this.chal && !S.chal && Math.random() < .5) { S.chal = { s: pick(['ship', 'ship2', 'sailboat', 'plane', 'plane2']), end: Date.now() + 300000, lang: this.lang, cont: this.cont }; setTimeout(() => toast(ICON[S && S.chal && S.chal.s.startsWith('plane') ? 'plane' : 'boat'], t('chalOn'), 7000), 2200); } save(); badge();
     const line = (l, n, c = '') => n ? `<div class="${c}"><span>${l}</span><b dir="ltr">${n > 0 ? '+' : '−'}${Math.abs(n)}</b></div>` : '';

@@ -26,7 +26,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/land.js` | continent outlines, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 | `js/art.js` | the map's vector drawings (landmarks, nature, vehicles) |
 | `js/wonders.js` | what landmarks do when they are tapped, and their moving parts (clock hands, sails, beam) |
-| `js/paint.js` | paints the map: land as finished pictures, everything that moves on one canvas above it |
+| `js/paint.js` | paints the map: land as finished pictures, what stands still as another one, what moves and the clouds on canvases above them |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
 | `js/lesson.js` | generated levels, endless mode, boat and plane challenges, bonus objectives, results |
 | `js/quiz.js` | the Quiz tab: questions about learned words and sentences, no hints, results at the end |

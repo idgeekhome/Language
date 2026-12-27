@@ -1,5 +1,5 @@
 :root{--sea:#3ad3d0;--sea2:#2fc3c4;--c1:#fff;--c2:#cdeffb;--sky1:#3fb4f0;--sky2:#9be0ff;--bg:#e6f7ff;--card:#fff;--ink:#22304a;--mute:#5d6b84;--line:#d5e3ee;--go:#ff5a1f;--god:#cf3a08;--green:#35b84b;--greend:#23893a;--red:#ec3350;--redd:#b81c38;--gold:#ffc21a;--goldd:#d19100;--sel:#dff3ff;--selb:#46b4f2;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);color-scheme:light}
-[data-theme=dark]{--sea:#10566d;--sea2:#0d4a60;--c1:#626d8b;--c2:#434d69;--sky1:#101b3d;--sky2:#2b4a78;--bg:#151d33;--card:#212c48;--ink:#eef3ff;--mute:#a9b6d2;--line:#3a4869;--sel:#27466b;--selb:#4fb0ea;--go:#f2561d;--god:#a83407;color-scheme:dark}
+[data-theme=dark]{--sea:#1470b8;--sea2:#0f5f9f;--c1:#6c7ac6;--c2:#4a58a6;--sky1:#101b3d;--sky2:#2b4a78;--bg:#151d33;--card:#212c48;--ink:#eef3ff;--mute:#a9b6d2;--line:#3a4869;--sel:#27466b;--selb:#4fb0ea;--go:#f2561d;--god:#a83407;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;container-type:size}
 body[data-view=""] .signbtn{visibility:hidden}
@@ -33,14 +33,16 @@ svg .cb,svg .cf{transition:fill .8s}
 /* map */
 .cont.lit .shore,.shore.lit{fill:#ffee1f}.cont.lit>path:first-child{fill:#e0a800}
 #map{position:fixed;inset:0;overflow:hidden;background:var(--sea);transition:background .8s,transform 1.25s cubic-bezier(.6,0,.25,1);touch-action:none}
-#view{position:absolute;inset:0;width:100%;height:100%;display:block}#labels,#pins,#land{position:absolute;left:0;top:0;width:0;height:0}#land{transform-origin:0 0;will-change:transform}#land canvas{position:absolute;display:block}
+#view,#fluff{position:absolute;inset:0;width:100%;height:100%;display:block}#labels,#pins,#land{position:absolute;left:0;top:0;width:0;height:0}#land{transform-origin:0 0;will-change:transform}#land canvas{position:absolute;display:block}
 
 #hot{position:absolute;left:0;top:0;padding:0;z-index:5;will-change:transform}#hot[hidden]{display:none}#hot.fade{opacity:0;transition:opacity .85s}@keyframes beat{50%{transform:scale(1.1);opacity:.45}}
 .clock{position:absolute;left:calc(100% - 12px);top:0;display:flex;align-items:center;gap:4px;background:#fff;color:#1d2340;border:2px solid #1d2340;border-radius:12px;padding:3px 8px 3px 4px;font-size:15px;white-space:nowrap;direction:ltr}.clock svg.ic{width:20px;height:20px}.clock.low b{color:#d81b3c}
 .clabel{position:absolute;left:0;top:0;font-family:Fredoka,"Noto Sans",system-ui,sans-serif;font-weight:600;text-align:center;line-height:1}
 .clabel{translate:-50% -50%;font-size:clamp(12px,1.25cqw,19px);color:#1f2233;padding:8px 6px;text-shadow:2px 0px 0 #fff,-2px 0px 0 #fff,0px 2px 0 #fff,0px -2px 0 #fff,1.5px 1.5px 0 #fff,-1.5px 1.5px 0 #fff,1.5px -1.5px 0 #fff,-1.5px -1.5px 0 #fff;max-width:120px;transition:opacity .4s}
+@container (orientation:portrait){.clabel{font-size:clamp(14px,2.1cqh,20px)}}
 [data-view=cont] .clabel,.flying .clabel{opacity:0;pointer-events:none}[data-theme=dark] .clabel{filter:brightness(.8)}
-.ripple{position:absolute;width:20px;height:12px;margin:-6px -10px;border:3px solid #fff;border-radius:50%;animation:ripple .9s ease-out forwards;pointer-events:none}@keyframes ripple{to{transform:scale(5);opacity:0}}
+/* drawn in its full size and made smaller at first: a small ring that is blown up looks coarse on phones */
+.ripple,.ripple::after{position:absolute;width:120px;height:72px;border:4px solid #fff;border-radius:50%;pointer-events:none;animation:ripple .9s ease-out both}.ripple{margin:-36px -60px}.ripple::after{content:"";left:-4px;top:-4px;animation-delay:.12s}@keyframes ripple{from{transform:scale(.12)}to{transform:scale(1);opacity:0}}
 
 /* clouds */
 .signbtn{position:fixed;z-index:20;top:calc(26px + var(--safe-t));opacity:0;pointer-events:none;transform:translateY(-190px);transform-origin:50% -180px;transition:transform .8s cubic-bezier(.3,1.5,.5,1),opacity .3s,right .8s,top .8s;filter:drop-shadow(0 4px 5px #0d3a5a45);color:#3b210c}
@@ -302,7 +304,9 @@ summary{min-height:50px;display:flex;align-items:center;justify-content:space-be
 @keyframes puffs{from{transform:translateX(-5%)}to{transform:translateX(5%)}}@keyframes puffs2{from{transform:translateX(5.5%)}to{transform:translateX(-5.5%)}}@keyframes swell{from{transform:translateY(0)}to{transform:translateY(3.5%)}}@keyframes swell2{from{transform:translateY(0)}to{transform:translateY(4px)}}
 
 /* opening animation */
-#intro{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:linear-gradient(135deg,#ff8516 9%,#ff4c0e 48%,#ff0003 88%);transition:opacity .38s ease-out,transform .38s ease-out}#intro.bye{opacity:0;transform:scale(1.06);pointer-events:none}
+/* it reaches past the screen, and the page behind it has the same colors: some phones show a strip of the page below it at first */
+html:has(#intro){background:linear-gradient(135deg,#ff8516 9%,#ff4c0e 48%,#ff0003 88%)}html:has(#intro) body{background:none}
+#intro{position:fixed;inset:-90px 0;z-index:999;display:grid;place-items:center;background:linear-gradient(135deg,#ff8516 9%,#ff4c0e 48%,#ff0003 88%);transition:opacity .38s ease-out,transform .38s ease-out}#intro.bye{opacity:0;transform:scale(1.06);pointer-events:none}
 .tap{grid-area:1/1;padding:24px;color:#fff;font:600 24px/1.2 Fredoka,"Noto Sans",system-ui,sans-serif;outline:none!important}
 .iw{grid-area:1/1;position:relative;width:min(74%,680px);aspect-ratio:2790/1022}.iw canvas{position:absolute;display:block;transform-origin:50% 70%;will-change:transform,opacity}
 

@@ -227,6 +227,10 @@ const ACH = [
   ...row('other', 'a_coins', () => S.st.coins, [25, 100, 250, 500]), ...row('other', 'a_pass', val.passDone, [1, 3, 5]), ...row('other', 'a_getpass', () => S.st.passes - 1, [1]), ...row('other', 'a_pet', () => S.st.pets, [1, 25]), ...row('other', 'a_ufo', () => S.st.ufo, [1]),
   ...row('other', 'a_char', () => S.st.char, [1]), ...row('other', 'a_talk', () => S.st.talk, [50]),
 ];
+// Each language has its own difficulty. Harder opens after a four star level on Default, and Insane after a five star level on Harder.
+const levelLang = () => World.lang() || S?.learn?.lang || null;
+const levelOpen = (k, l) => k === 'easy' || !!S?.prog[l]?.un?.[k];
+const levelNow = (l = levelLang()) => { const k = S?.prog[l]?.lv; return k && levelOpen(k, l) ? k : 'easy'; };
 const progOf = l => { const p = S.prog[l] ||= { n: 0, w: {} }; p.x ||= {}; p.s ||= newCount(); p.ach ||= {}; return p; };
 // What each one takes is a surprise: until it is won, a player only sees a nickname that hints at it, numbered when there are several.
 for (const a of ACH) { a.kind = a.id.match(/^a_(star\d|perf4|[a-z]+)/)[1]; const l = ACH.filter(q => q.kind === a.kind); a.step = l.length; }

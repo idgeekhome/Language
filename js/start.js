@@ -78,6 +78,6 @@ const Start = (() => {
     fit, SIZES, scale, get shown() { return play(true); },
     get ctx() { return ctx; }, get playing() { return el.isConnected && !el.classList.contains('bye'); },
     // Called once the app behind it is ready: plays the animation and fades into the screen the player was on.
-    async done() { await play(true); if (!el.isConnected) return; el.classList.add('bye'); setTimeout(() => el.remove(), 420); },
+    async done() { await play(true); if (!el.isConnected) return; el.classList.add('bye'); applySettings(); setTimeout(() => el.remove(), 420); },
   };
 })();
