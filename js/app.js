@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-26', items: ['c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -83,7 +83,7 @@ function editor(root, av, start = 'face') {
   let tab = start; const icon = { face: ICON.face, clothes: ICON.shirt, extra: itemArt('extra:cat:plain:ff8a3c:ffffff'), titles: ICON.trophy };
   root.innerHTML = `<div class="ed"><div class="edview"></div><div class="edtabs">${EDIT_TABS.map(k => `<button type="button" data-slot="${k}">${icon[k]}<span>${esc(t(k))}</span></button>`).join('')}</div>${S ? `<label class="edsort"><span>${esc(t('sortBy'))}</span><select class="field">${Object.entries(SORTS).map(([k, f]) => `<option value="${k}" ${k === (S.set.sort || 'new') ? 'selected' : ''}>${esc(f())}</option>`).join('')}</select></label>` : ''}<div class="edopts"></div><div class="wheelpop" hidden></div></div>`;
   let dance = false; // a picked victory emote keeps going until another button is pressed
-  const view = () => { const v = $('.edview', root), sc = av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : ''; const old = $('.rig', v), side = old ? Rig.state(old).turn : 0; v.innerHTML = sc + model(av, dance ? emoteCls(av) : 'idle') + (av.title ? itemArt(av.title) : ''); if (side) Rig.state($('.rig', v)).turn = side; look(); };
+  const view = () => { const v = $('.edview', root), sc = av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : ''; const old = $('.rig', v), was = old && Rig.state(old); v.innerHTML = sc + model(av, dance ? emoteCls(av) : 'idle') + (av.title ? itemArt(av.title) : ''); if (was) Rig.follow($('.rig', v), was); look(); };
   const opts = () => {
     $$('.edtabs button', root).forEach(b => b.classList.toggle('on', b.dataset.slot === tab)); const o = $('.edopts', root), was = Object.fromEntries($$('.strip', o).map(x => [x.dataset.s, x.scrollLeft]));
     const b = (k, v, on, inner, cls = 'r-basic') => `<button type="button" class="${cls} ${on ? 'on' : ''}" data-k="${k}" data-v="${esc(v)}">${inner}</button>`, item = (k, i, on, art = i) => `<button type="button" class="${rClass(i)} ${on ? 'on' : ''}" data-k="${k}" data-v="${esc(i)}" title="${esc(itemName(i))} · ${esc(t(RNAME[rarity(i)]))}">${itemArt(art)}</button>`;
@@ -144,14 +144,16 @@ for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { gaz
 setInterval(look, 400); // characters that appeared since the last move
 
 // A pet that is tapped gets petted by its character, and then shows a heart for a moment.
-document.addEventListener('click', e => {
-  const p = e.target.closest?.('.mypet'), svg = p && p.ownerSVGElement; if (!svg || svg.petting || $('.love', svg)) return; const r = p.getBBox(); svg.petting = true; Sound.play('tap');
-  if (!Rig.pat(svg, r) && animOn()) { svg.classList.add('pats'); setTimeout(() => svg.classList.remove('pats'), 1500); }
-  setTimeout(() => { svg.petting = false; if (svg.isConnected) heart(svg, r); }, animOn() ? 1150 : 0);
-});
+document.addEventListener('click', e => petPal(e.target.closest?.('.mypet')));
+function petPal(p) {
+  const svg = p && p.ownerSVGElement, el = svg && (svg.closest('.m3') || svg); if (!el || el.petting || $('.love', el)) return; const r = p.getBBox(); el.petting = true; Sound.play('tap');
+  if (!Rig.pat(el, r) && animOn()) { svg.classList.add('pats'); setTimeout(() => svg.classList.remove('pats'), 1500); }
+  setTimeout(() => { el.petting = false; if (el.isConnected) heart(el, r); }, animOn() ? 1150 : 0);
+}
 // Tapping someone in a profile makes them stumble: backwards seen from the front, forwards seen from behind.
-document.addEventListener('click', e => { const el = e.target.closest?.('.hero .rig'); if (el && e.target !== el && !e.target.closest('.mypet')) Rig.stumble(el); });
+document.addEventListener('click', e => { const el = e.target.closest?.('.hero .rig, .pinfo .model .rig, .try .rig'); if (el && e.target.closest('[data-j]') && !e.target.closest('.mypet')) Rig.stumble(el); });
 function heart(svg, r) {
+  if (svg.matches('.m3')) { const top = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); top.setAttribute('viewBox', '0 -30 200 320'); top.setAttribute('class', 'hearts'); svg.append(top); setTimeout(() => top.remove(), 3000); svg = top; } // above the hand that pets
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('transform', `translate(${r.x + r.width / 2} ${r.y - 13})`); g.innerHTML = `<path class="love" d="${EMBLEM.heart}" transform="scale(1.500)" fill="#ff3d6e" stroke="#fff" stroke-width="1.800" stroke-linejoin="round" paint-order="stroke"/>`.replace(' transform="scale(1.500)"', ''); g.setAttribute('transform', g.getAttribute('transform') + ' scale(1.5)');
   svg.append(g); svg.style.overflow = 'visible'; Sound.play('pop'); setTimeout(() => g.remove(), 3000);
@@ -454,7 +456,7 @@ const giftBtn = () => S.guest ? [] : [[t('gift'), 'gold', 'gift']];
 function panelShop(b) {
   const by = Object.fromEntries(shopStock().map(s => [s.k, s])), stock = ['goldItems', 'bundles', 'daily', 'weekly', 'monthly', 'colors'].map(k => by[k]), tag = c => `<span class="rtag r-${c}">${esc(t(RNAME[c]))}</span>`;
   const good = (it, i) => { const r = owns(it.id) ? rarity(it.id) : costRarity(it.cost), gold = cut(it.id).p === 'gold'; return `<button class="good r-${r} ${gold ? 'gold' : ''} ${owns(it.id) ? 'got' : ''}" data-id="${it.id}" data-cost="${it.cost}" style="--i:${i}">${itemArt(it.id)}<b class="gn" dir="auto">${cut(it.id).k === 'title' ? esc(t('title')) : esc(itemName(it.id))}</b>${tag(r)}<span>${owns(it.id) ? ICON.tick + esc(t('owned')) : ICON.coin + it.cost.toLocaleString()}</span></button>`; };
-  const bundle = (x, i) => `<button class="bundle ${x.left.length ? '' : 'got'}" data-bundle="${i}" style="--i:${i}"><b class="bname" data-ui>${esc(t(x.nm))}</b><span class="bmodel">${avatar(dress(x.items))}</span><span class="bitems">${x.items.map(it => `<i class="r-${costRarity(it.cost)}">${itemArt(it.id)}</i>`).join('')}</span><span class="bprice">${x.left.length ? `<s>${ICON.coin}${x.full}</s><b>${ICON.coin}${x.cost}</b>` : ICON.tick + esc(t('owned'))}</span></button>`;
+  const bundle = (x, i) => `<button class="bundle ${x.left.length ? '' : 'got'}" data-bundle="${i}" style="--i:${i}"><b class="bname" data-ui>${esc(t(x.nm))}</b><span class="bmodel">${avatar(dress(x.items), { rig: 1 })}</span><span class="bitems">${x.items.map(it => `<i class="r-${costRarity(it.cost)}">${itemArt(it.id)}</i>`).join('')}</span><span class="bprice">${x.left.length ? `<s>${ICON.coin}${x.full}</s><b>${ICON.coin}${x.cost}</b>` : ICON.tick + esc(t('owned'))}</span></button>`;
   b.innerHTML = headRow('shop') + stock.map(s => `<section class="stock ${s.k}"><div class="ptitle"><h2>${esc(t(s.k))}</h2>${s.end ? `<small data-end="${s.end}">${esc(t('newIn', { t: left(s.end - Date.now()) }))}</small>` : ''}</div>${s.seed && s.items.every(it => owns(it.id)) ? `<div class="sold"><b>${esc(t('soldOut'))}</b><button class="btn gold" data-fresh="${s.k}">${esc(t('refresh'))} ${ICON.coin}${REFRESH}</button></div>` : ''}${s.bundles ? `<div class="bgrid">${s.bundles.map(bundle).join('')}</div>` : `<div class="goods">${s.items.map(good).join('')}</div>`}</section>`).join('');
   $$('.good', b).forEach(x => x.onclick = async () => {
     const id = x.dataset.id, c = +x.dataset.cost, k = slotOf(id), mine = owns(id), r = mine ? rarity(id) : costRarity(c); Sound.play('tap');
@@ -544,7 +546,7 @@ async function pickLevel() {
   const y = await ask(`<h2>${esc(t('diff'))}</h2><div class="levels">${Object.keys(DIFF).map(card).join('')}</div><div class="ltell" aria-live="polite"></div>`, [[t('cancel'), 'ghost', 0], [t('pickIt'), 'go', 1]], m => {
     $('.box', m).classList.add('big', 'wide'); const show = () => {
       const D = DIFF[c], yes = levelOpen(c); $$('[data-level]', m).forEach(x => { const on = x.dataset.level === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); $('[data-b="1"]', m).disabled = !yes;
-      $('.ltell', m).innerHTML = `<h3>${esc(t(D.nm))}<span>XP ×${D.xp}</span><span>${ICON.coin}${D.coin} / ${esc(t('bonus'))}</span></h3><p>${esc(t(D.nm + 'T'))}</p>${yes ? '' : `<p class="lockline">${ICON.lock}<span>${esc(t(c === 'hard' ? 'unHard' : 'unInsane'))}</span></p>`}`;
+      $('.ltell', m).innerHTML = `<h3>${esc(t(D.nm))}<span>XP ×${D.xp}</span><span>${ICON.coin}${D.coin} / ${esc(t('bonus'))}</span></h3><p>${esc(t(D.nm + 'T'))}</p><p class="hintline">${ICON.gHint}<span>${esc(D.hints < 99 ? t('hintsN', { n: D.hints }) : t('hintsAll'))}</span></p>${yes ? '' : `<p class="lockline">${ICON.lock}<span>${esc(t(c === 'hard' ? 'unHard' : 'unInsane'))}</span></p>`}`;
     }; show(); $$('[data-level]', m).forEach(x => x.onclick = () => { c = x.dataset.level; Sound.play('pop'); show(); $('.ltell', m).scrollIntoView({ block: 'nearest', behavior: animOn() ? 'smooth' : 'auto' }); });
   });
   if (!y || c === S.set.level) return; S.set.level = c; save(); World.diffButton(); Sound.play(c === 'easy' ? 'pop' : c === 'hard' ? 'whoosh' : 'alarm'); toast(ICON.flame, t(DIFF[c].nm));

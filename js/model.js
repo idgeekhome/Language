@@ -1,0 +1,303 @@
+// The 3D characters. Everything somebody wears is still drawn in js/avatar.js; here those drawings become solid, round shapes that hang together at every joint and look right
+// from every side. A small renderer of its own (WebGL, no library) shades them like a cartoon. js/rig.js decides where the joints go. Units are those of the 200 by 300
+// character sheet: x to the right (0 is the middle), y down, z towards the viewer. Without WebGL the flat jointed drawing in js/rig.js is used instead.
+'use strict';
+const Model = (() => {
+  const { sin, cos, abs, max, min, hypot, sqrt, floor, ceil, round, PI } = Math, DEG = PI / 180, TAU = PI * 2;
+  const lim = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, u) => a + (b - a) * u, step = (a, b, v) => { v = lim((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+  const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = v => { const n = hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; }, mix3 = (a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)];
+  const rgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+
+  /* ---------- Matrices: 16 numbers, column by column ---------- */
+  const frame = (X, Y, Z, O) => [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, O[0], O[1], O[2], 1];
+  const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+  const at = (m, v) => [m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13], m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14]];
+  const move = (x, y, z) => frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [x, y, z]), size = (x, y = x, z = x) => frame([x, 0, 0], [0, y, 0], [0, 0, z], [0, 0, 0]);
+  const spinX = d => { const c = cos(d * DEG), s = sin(d * DEG); return frame([1, 0, 0], [0, c, s], [0, -s, c], [0, 0, 0]); }, spinY = d => { const c = cos(d * DEG), s = sin(d * DEG); return frame([c, 0, -s], [0, 1, 0], [s, 0, c], [0, 0, 0]); }, spinZ = d => { const c = cos(d * DEG), s = sin(d * DEG); return frame([c, s, 0], [-s, c, 0], [0, 0, 1], [0, 0, 0]); };
+  // Back from the picture into the space of the body. Works for turning, moving and one size.
+  const back = (m, v) => { const k = m[0] ** 2 + m[1] ** 2 + m[2] ** 2, d = [v[0] - m[12], v[1] - m[13], v[2] - m[14]]; return [0, 4, 8].map(i => (d[0] * m[i] + d[1] * m[i + 1] + d[2] * m[i + 2]) / k); };
+
+  const inside = (m, q) => frame(...[0, 4, 8].map(i => back(m, [m[12] + q[i], m[13] + q[i + 1], m[14] + q[i + 2]])), back(m, [q[12], q[13], q[14]])); // where something from the picture is in the space of the body
+
+  /* ---------- The renderer ---------- */
+  let gl, cv, L = {}, none, dyn, dynI;
+  const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 u;attribute vec4 c;uniform mat4 M;uniform vec4 V;uniform vec2 E;varying vec3 N;varying vec2 U;varying vec4 C;void main(){vec4 q=M*vec4(p,1.);N=(M*vec4(n,0.)).xyz;U=u;C=c;float w=1.-q.z/E.x;gl_Position=vec4((q.x-V.x)*V.z,-(q.y-V.y)*V.w,-q.z/E.y*w,w);}';
+  const FS = 'precision mediump float;varying vec3 N;varying vec2 U;varying vec4 C;uniform sampler2D T;uniform vec4 K;uniform vec4 G;void main(){vec3 n=normalize(N);if(n.z<0.)n=-n;vec4 t=texture2D(T,U)*K.x;vec3 b=C.rgb*G.rgb;float a=G.a;if(K.y>.5){a*=t.a;if(a<.02)discard;b=t.rgb/max(t.a,.01);}else b=b*(1.-t.a)+t.rgb;float d=dot(n,vec3(-.42,-.62,.663));float s=mix(.68,1.09,smoothstep(-.35,.8,d))*mix(.84,1.,smoothstep(0.,.6,n.z));float h=smoothstep(.9,1.,dot(n,vec3(-.24,-.36,.9)))*.07*K.w;gl_FragColor=vec4(mix(b*s+h,b,K.z)*a,a);}';
+  function start() {
+    if (gl !== undefined) return !!gl; cv = document.createElement('canvas'); cv.width = cv.height = 512; gl = null; try { gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }) || null; } catch { } if (!gl) return false;
+    const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return x; }, P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { gl = null; return false; }
+    gl.useProgram(P); 'pnuc'.split('').forEach(k => { L[k] = gl.getAttribLocation(P, k); gl.enableVertexAttribArray(L[k]); }); 'MVEKGT'.split('').forEach(k => L[k + 'u'] = gl.getUniformLocation(P, k));
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); none = texture(null); dyn = gl.createBuffer(); dynI = gl.createBuffer();
+    // The graphics card can be taken away, for example after the computer slept. Everything is then built again.
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; }); cv.addEventListener('webglcontextrestored', () => { gl = undefined; L = {}; made.clear(); looks.clear(); headMesh = bareMesh = spot = fire.m = null; start(); for (const f of redo) f(); }); return true;
+  }
+  const redo = new Set();
+  function texture(src, old) {
+    const x = old || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    if (!old) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); } return x;
+  }
+  // A list of corners and triangles that is being put together.
+  class Geo {
+    constructor(n = 4096) { this.f = new Float32Array(n * 9); this.b = new Uint8Array(this.f.buffer); this.i = new Uint16Array(n * 6); this.reset(); }
+    reset() { this.n = this.t = 0; return this; }
+    v(p, n, u = 0, v = 0, c = WHITE) {
+      if ((this.n + 1) * 9 > this.f.length) { const f = new Float32Array(this.f.length * 2); f.set(this.f); this.f = f; this.b = new Uint8Array(f.buffer); }
+      const o = this.n * 9, f = this.f, q = o * 4 + 32; f[o] = p[0]; f[o + 1] = p[1]; f[o + 2] = p[2]; f[o + 3] = n[0]; f[o + 4] = n[1]; f[o + 5] = n[2]; f[o + 6] = u; f[o + 7] = v; this.b[q] = lim(c[0], 0, 1) * 255; this.b[q + 1] = lim(c[1], 0, 1) * 255; this.b[q + 2] = lim(c[2], 0, 1) * 255; this.b[q + 3] = 255; return this.n++;
+    }
+    tri(a, b, c) { if (this.t + 3 > this.i.length) { const i = new Uint16Array(this.i.length * 2); i.set(this.i); this.i = i; } this.i[this.t++] = a; this.i[this.t++] = b; this.i[this.t++] = c; }
+    quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
+    done() { const m = { vb: gl.createBuffer(), ib: gl.createBuffer(), n: this.t }; gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, this.f.subarray(0, this.n * 9), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.i.subarray(0, this.t), gl.STATIC_DRAW); return m; }
+  }
+  const WHITE = [1, 1, 1];
+  // Starts a picture of w by h pixels that shows rw by rh units around cx, cy. far: how strong the perspective is.
+  function open(w, h, cx, cy, rw, rh, far = 1100, deep = 700) {
+    if (cv.width < w || cv.height < h) { cv.width = max(cv.width, w); cv.height = max(cv.height, h); } gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform4f(L.Vu, cx, cy, 2 / rw, 2 / rh); gl.uniform2f(L.Eu, far, deep);
+  }
+  function point() { const s = 36; gl.vertexAttribPointer(L.p, 3, gl.FLOAT, false, s, 0); gl.vertexAttribPointer(L.n, 3, gl.FLOAT, false, s, 12); gl.vertexAttribPointer(L.u, 2, gl.FLOAT, false, s, 24); gl.vertexAttribPointer(L.c, 4, gl.UNSIGNED_BYTE, true, s, 32); }
+  // o: tex, tint, glass (see-through like its texture), glow (no shading), a (how solid), dull (no shine)
+  function paintIt(m, M, o = {}) {
+    if (m instanceof Geo) { if (!m.t) return; gl.bindBuffer(gl.ARRAY_BUFFER, dyn); gl.bufferData(gl.ARRAY_BUFFER, m.f.subarray(0, m.n * 9), gl.STREAM_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, dynI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i.subarray(0, m.t), gl.STREAM_DRAW); } else { if (!m.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); }
+    point(); const g = o.tint || WHITE; gl.bindTexture(gl.TEXTURE_2D, o.tex || none); gl.uniformMatrix4fv(L.Mu, false, M); gl.uniform4f(L.Ku, o.tex ? 1 : 0, o.glass ? 1 : 0, o.glow || 0, o.dull ? 0 : 1); gl.uniform4f(L.Gu, g[0], g[1], g[2], o.a ?? 1); gl.drawElements(gl.TRIANGLES, m instanceof Geo ? m.t : m.n, gl.UNSIGNED_SHORT, 0);
+  }
+
+  /* ---------- From a drawing to a shape ---------- */
+  // Draws a piece of the character sheet into a picture. box: x, y, width, height on the sheet; k: pixels per unit.
+  const picture = (svg, box, k, css = '') => new Promise(ok => { const im = new Image(), [x, y, w, h] = box; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${round(w * k)}" height="${round(h * k)}" viewBox="${x} ${y} ${w} ${h}" style="${css}">${svg}</svg>`); });
+  const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, round(w)); c.height = max(1, round(h)); return c; };
+  // How far every point is from the edge of a drawing: more than 0 inside, less outside.
+  function edt(on, w, h) {
+    const INF = 1e9, g = new Float32Array(w * h), pass = (f, n, out, d) => { const v = new Int32Array(n), z = new Float32Array(n + 1); let k = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < n; q++) { let s; do { s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]); } while (s <= z[k] && --k >= 0); k++; v[k] = q; z[k] = s; z[k + 1] = INF; } k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) ** 2 + f[v[k]]; } };
+    const f = new Float32Array(max(w, h)), d = new Float32Array(max(w, h)); for (let i = 0; i < w * h; i++) g[i] = on(i) ? 0 : 1e6;
+    for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = g[y * w + x]; pass(f, h, 0, d); for (let y = 0; y < h; y++) g[y * w + x] = d[y]; } for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = g[y * w + x]; pass(f, w, 0, d); for (let x = 0; x < w; x++) g[y * w + x] = sqrt(d[x]); } return g;
+  }
+  function distance(m, w, h) { const a = edt(i => !m[i], w, h), b = edt(i => m[i], w, h), o = new Float32Array(w * h); for (let i = 0; i < w * h; i++) o[i] = m[i] ? a[i] - .5 : .5 - b[i]; return o; }
+  // A drawing as a mask: s() is the distance to its edge, f() the same with the holes filled in, row() the stretches it covers at a height.
+  function mask(im, box, faint) {
+    const pad = 3, [x0, y0] = [floor(box[0]) - pad, floor(box[1]) - pad], w = ceil(box[2]) + pad * 2, h = ceil(box[3]) + pad * 2, c = sheet(w, h), g = c.getContext('2d', { willReadFrequently: true }); if (im) g.drawImage(im, pad, pad, box[2], box[3]);
+    const px = g.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = px[i * 4 + 3] > (faint ? 20 : 118) ? 1 : 0;
+    const out = new Uint8Array(w * h), go = [0]; out[0] = 1; while (go.length) { const i = go.pop(), x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !out[j] && !m[j]) { out[j] = 1; go.push(j); } }
+    const full = out.map(v => 1 - v), S = distance(m, w, h), F = distance(full, w, h), get = A => (x, y) => { x = lim(x + 100 - x0 - .5, 0, w - 1.001); y = lim(y - y0 - .5, 0, h - 1.001); const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * w + i; return (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + w] * (1 - u) + A[k + w + 1] * u) * v; };
+    const runs = []; for (let y = 0; y < h; y++) { const r = []; let a = -1; for (let x = 0; x <= w; x++) { const on = x < w && full[y * w + x]; if (on && a < 0) a = x; if (!on && a >= 0) { r.push([a + x0 - 100, x + x0 - 100]); a = -1; } } runs.push(r); }
+    let l = 1e9, r = -1e9, t = 1e9, b = -1e9; runs.forEach((q, y) => { if (q.length) { t = min(t, y + y0); b = max(b, y + y0 + 1); l = min(l, q[0][0]); r = max(r, q.at(-1)[1]); } });
+    // Rows next to each other are averaged where they belong together, so that a round shape has no ridges.
+    const soft = runs.map((q, y) => q.map((e, i) => { let a = 0, c = 0, n = 0; for (let d = -4; d <= 4; d++) { const o = runs[y + d]; if (!o || o.length !== q.length) continue; const s = o[i], k = 5 - abs(d); if (abs(s[0] - e[0]) > 2.2 * abs(d) + .5 || abs(s[1] - e[1]) > 2.2 * abs(d) + .5) continue; a += s[0] * k; c += s[1] * k; n += k; } return [a / n, c / n]; }));
+    const row = y => { y = lim(y - y0 - .5, 0, h - 1.001); const i = y | 0, u = y - i, p = soft[i], q = soft[i + 1]; return p.length === q.length && p.every((e, j) => abs(e[0] - q[j][0]) < 6 && abs(e[1] - q[j][1]) < 6) ? p.map((e, j) => [mix(e[0], q[j][0], u), mix(e[1], q[j][1], u)]) : u < .5 ? p : q; };
+    return { s: get(S), f: get(F), row, box: [l, t, r, b], empty: r < l };
+  }
+  // Wraps a skin around everything where the field is above 0. field(x, y) gives a function of z. look(p, n, front) gives [u, v, color].
+  function skin(field, [x0, y0, z0, x1, y1, z1], s, look) {
+    const nx = ceil((x1 - x0) / s) + 1, ny = ceil((y1 - y0) / s) + 1, nz = ceil((z1 - z0) / s) + 1, V = new Float32Array(nx * ny * nz), A = nx, B = nx * ny, id = new Int32Array(nx * ny * nz).fill(-1), pos = [], nor = [], G = new Geo(2048);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const f = field(x0 + i * s, y0 + j * s); for (let k = 0; k < nz; k++) V[i + j * A + k * B] = i && j && k && i < nx - 1 && j < ny - 1 && k < nz - 1 ? f(z0 + k * s) : -1; }
+    const C = [0, 1, A, A + 1, B, B + 1, A + B, A + B + 1], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const o = i + j * A + k * B; let n = 0; for (let c = 0; c < 8; c++) if (V[o + C[c]] > 0) n++; if (!n || n === 8) continue; let x = 0, y = 0, z = 0, m = 0;
+      for (const [a, b] of E) { const p = V[o + C[a]], q = V[o + C[b]]; if (p > 0 === q > 0) continue; const t = p / (p - q); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; m++; }
+      id[o] = pos.length; pos.push([x0 + (i + x / m) * s, y0 + (j + y / m) * s, z0 + (k + z / m) * s]); let gx = 0, gy = 0, gz = 0; for (let c = 0; c < 8; c++) { const v = V[o + C[c]]; gx += c & 1 ? v : -v; gy += c & 2 ? v : -v; gz += c & 4 ? v : -v; } nor.push(unit([-gx, -gy, -gz]));
+    }
+    const sides = [new Int32Array(pos.length).fill(-1), new Int32Array(pos.length).fill(-1)], get = (v, f) => { if (sides[f][v] < 0) { const [u, w, c] = look(pos[v], nor[v], f === 0); sides[f][v] = G.v(pos[v], nor[v], u, w, c); } return sides[f][v]; };
+    const quad = (a, b, c, d, flip) => { a = id[a]; b = id[b]; c = id[c]; d = id[d]; if (a < 0 || b < 0 || c < 0 || d < 0) return; const f = pos[a][2] + pos[b][2] + pos[c][2] + pos[d][2] >= 0 ? 0 : 1, q = [a, b, c, d].map(v => get(v, f)); flip ? G.quad(q[3], q[2], q[1], q[0]) : G.quad(...q); };
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const o = i + j * A + k * B, on = V[o] > 0; if (on !== V[o + 1] > 0) quad(o, o - A, o - A - B, o - B, on); if (on !== V[o + A] > 0) quad(o, o - B, o - B - 1, o - 1, on); if (on !== V[o + B] > 0) quad(o, o - 1, o - 1 - A, o - A, on); }
+    return G;
+  }
+  // The colors of a drawing next to each other, front and back, spread a little beyond its edges so that the sides of a shape have a color too.
+  function colors(front, rear, all, glass, [l, t, r, b]) {
+    const box = [l + 97, t - 3, r - l + 6, b - t + 6], from = [(box[0] - all[0]) * 2, (box[1] - all[1]) * 2, box[2] * 2, box[3] * 2];
+    const k = min(2.4, 420 / box[2], 420 / box[3]), w = round(box[2] * k), h = round(box[3] * k), c = sheet(w * 2, h), g = c.getContext('2d');
+    [front, rear || front].forEach((im, i) => { if (!im) return; const p = sheet(w, h), q = p.getContext('2d'); q.drawImage(im, ...from, 0, 0, w, h); if (!glass) { q.globalCompositeOperation = 'destination-over'; for (const r of [1.5, 4, 9, 18]) { const was = sheet(w, h); was.getContext('2d').drawImage(p, 0, 0); for (let a = 0; a < 8; a++) q.drawImage(was, cos(a * PI / 4) * r, sin(a * PI / 4) * r); } } g.drawImage(p, i * w, 0); });
+    return { tex: texture(c), uv: (x, y, f) => [(lim((x + 100 - box[0]) / box[2], .004, .996) + (f ? 0 : 1)) / 2, lim((y - box[1]) / box[3], .004, .996)] };
+  }
+  const made = new Map(); // finished shapes by what they are; the oldest are thrown away
+  function keep(key, make) { let p = made.get(key); if (p) { made.delete(key); made.set(key, p); return p; } p = make().catch(e => { console.warn('model', key, e); return []; }); made.set(key, p); if (made.size > 160) { const [k, old] = made.entries().next().value; made.delete(k); old.then(a => { if (!gl) return; for (const m of a) { if (m.shared) continue; gl.deleteBuffer(m.mesh.vb); gl.deleteBuffer(m.mesh.ib); if (m.tex) gl.deleteTexture(m.tex); } }); } return p; }
+  const breathe = () => new Promise(ok => setTimeout(ok, 0));
+
+  // The head is a rounded ball; masks, beards and glasses follow its surface.
+  const HEAD = 87, headOut = (x, y, z) => { const a = abs(x) / 49, b = abs(y - HEAD) / 47, c = abs(z) / 45; return ((a ** 2.35 + b ** 2.35 + c ** 2.35) ** (1 / 2.35) - 1) * 46; };
+  const chestOut = (x, y, z) => (hypot(x / 35, z / 21) - 1) * 25;
+  const blob = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return max(a, b) + h * h * k * .25; }; // two shapes melted together
+  const ball = (x, y, z, X, Y, Z, r) => r - hypot(x - X, y - Y, z - Z), rod = (x, y, z, a, b, r, r2 = r) => { const d = add(b, a, -1), p = [x - a[0], y - a[1], z - a[2]], u = lim(dot(p, d) / dot(d, d), 0, 1); return mix(r, r2, u) - hypot(p[0] - d[0] * u, p[1] - d[1] * u, p[2] - d[2] * u); };
+  /* Makes a drawing solid. mode:
+     round: every row of the drawing becomes a round slice, as deep as it is wide (times k). For hats, balloons, bottles.
+     hood:  the same around the whole head, with the opening for the face only in front.
+     flat:  a cushion of 2 T thick with round edges. For horns, wings, guitars, shoes.
+     wrap:  lies on a round body (out), T thick; whatever sticks out beyond it is a cushion. For glasses, masks, scarves, crowns. */
+  async function solid({ art, rear, box, mode = 'round', k = .94, T = 6, z = 0, zf, out = headOut, off = 1.5, ring, all, glass, cell = 2.5, css, extra, side = 6, brim, cut, turn }) {
+    const [im, ir] = await Promise.all([picture(art, box, 2, css), rear ? picture(rear, box, 2, css) : null]), M = mask(im, box, glass); if (M.empty) return []; await breathe(); const [l, t, r, b] = M.box, wide = max(...[...Array(ceil(b - t))].map((_, i) => { const q = M.row(t + i); return q.length ? mode === 'hood' ? (q.at(-1)[1] - q[0][0]) / 2 : max(...q.map(x => (x[1] - x[0]) / 2)) : 0; }));
+    const deep = mode === 'round' || mode === 'hood' ? wide * k + 6 : mode === 'wrap' || mode === 'around' ? 60 + T : T + 5, zz = zf || (() => z);
+    const field = {
+      round: (x, y) => { const runs = M.row(y), F = M.f(x, y), S = cut ? M.s(x, y) : F, q = runs.map(([a, b]) => [(a + b) / 2, max(.6, (b - a) / 2)]); return Z => { Z -= z; if (!q.length) return min(F, -.2); let v = -1e9; for (const [c, w] of q) { const d = max(1.6, w * k); v = max(v, (1 - hypot((x - c) / w, Z / d)) * min(w, d)); } return min(v, F + 1.2, Z > 0 ? S + 1.2 : 1e9); }; },
+      hood: (x, y) => { const runs = M.row(y), S = M.s(x, y); if (!runs.length) return () => min(M.f(x, y), -.2); const a = runs[0][0], b = runs.at(-1)[1], c = (a + b) / 2, w = (b - a) / 2, d = w * k; return Z => { const v = (1 - hypot((x - c) / w, (Z - z) / d)) * d, behind = Z - z; return min(v, behind > 2 ? S : 1e9); }; },
+      flat: (x, y) => { const S = M.s(x, y), zo = zz(x, y), e = max(0, T - S); return Z => T - hypot(e, Z - zo); },
+      // The drawing goes around half of the body, and once more behind.
+      around: (x, y) => Z => min(M.s(Math.atan2(x, abs(Z)) / (PI / 2) * turn, y), T - abs(out(x, y, Z) - off)),
+      wrap: (x, y) => { const S = M.s(x, y), zo = zz(x, y), e = max(0, side - S), far = out === headOut ? hypot(x / 49, (y - HEAD) / 47) : abs(x) / 36; return Z => { const o = out(x, y, Z), on = Z > (all ? -1e9 : -2) ? min(S, T - abs(o - off)) : -9; return max(on, min(side - hypot(e, Z - zo), (far - .93) * 30)); }; },
+    }[mode], F = extra ? (x, y) => { const f = field(x, y), g = extra(x, y); return Z => max(f(Z), g(Z)); } : field;
+    const Q = brim == null ? F : (x, y) => { const f = F(x, y); return Z => min(f(Z), y - brim); }, zr = zf ? [zf(l, t), zf(r, t), zf(0, t), zf(l, b), zf(r, b), zf(0, b)] : [z], lo = min(...zr, mode === 'wrap' && !all ? -8 : 1e9), hi = max(...zr), C = colors(im, ir, box, glass, M.box);
+    const G = skin(Q, [l - 6, t - 6, mode === 'wrap' && !all ? lo - side - 4 : lo - deep, r + 6, b + 6, hi + deep], cell, (p, n, f) => [...C.uv(turn ? Math.atan2(p[0], abs(p[2])) / (PI / 2) * turn : p[0], p[1], f), WHITE]); return [{ mesh: G.done(), tex: C.tex, glass }];
+  }
+  // A shape described only by numbers, with one color or a color for every place.
+  const clay = (field, box, cell, color) => { const c = typeof color === 'function' ? color : () => color; return { mesh: skin(field, box, cell, (p, n, f) => [0, 0, c(p, n)]).done() }; };
+
+  /* ---------- What a character is made of ---------- */
+  const strands = c => (p, n) => { const a = Math.atan2(p[0], p[2]), k = 1 + .055 * sin(a * 17 + p[1] * .05) - .03; return [c[0] * k, c[1] * k, c[2] * k]; };
+  // Hair: a cap that follows the head, cut by the drawing in front and running down to the neck behind, plus what is special about each style.
+  async function hairOf(style, hex, art, brim) {
+    if (!style) return []; const box = [20, -10, 160, 200], im = art ? await picture(art, box, 2) : null, M = mask(im, box), c = rgb(hex), D = hex ? strands(c) : c; await breathe();
+    const nape = { 1: 118, 2: 120, 3: 116, 4: 150, 5: 118, 6: 118, 7: 0, 8: 130, 9: 128, 10: 0 }[style] ?? 118, thick = { 3: 9, 8: 9, 10: 7 }[style] || 7;
+    const cap = (x, y, S) => z => { const h = headOut(x, y, z), a = Math.atan2(z, abs(x) + 6) / (PI / 2), low = a > 0 ? mix(92, 50, step(0, .5, a)) : mix(92, nape, step(0, .55, -a)), shell = thick - h, F = z > -4 ? min(shell, S * .9) : -9; return max(F, nape ? min(shell, (low - y) * .8, a > .1 ? (z > 14 ? S : 9) : 9) : -9); };
+    const curls = style === 3 ? [...Array(46)].map((_, i) => { const y = 1 - (i + .5) / 46 * 1.5, r = sqrt(max(0, 1 - y * y)), a = i * 2.39996; return [cos(a) * r * 49, HEAD - y * 47, sin(a) * r * 45]; }).filter(([x, y, z]) => z > 8 ? y < 58 + (z < 24 ? 14 : 0) : y < 112) : [];
+    const special = {
+      3: (x, y) => z => { let v = -9; for (const q of curls) v = max(v, ball(x, y, z, q[0], q[1], q[2], 14.5)); return v; },
+      4: (x, y) => z => { const u = lim((y - 60) / 100, 0, 1), w = mix(55, 60, u), d = mix(50, 34, u); return min((1 - hypot(x / w, (z + 4) / d)) * 40, 158 - y + 5 * cos(x * .12), y - 40, (y > 70 ? -4 : 6) - z + max(0, abs(x) - 44) * .9, headOut(x, y, z) + 6, 9 - headOut(x, y, z) + max(0, y - 74) * 1.3); },
+      5: (x, y) => z => ball(x, y, z, 0, 22, -10, 20),
+      6: (x, y) => z => max(rod(x, y, z, [30, 52, -34], [58, 82, -44], 13, 17), rod(x, y, z, [58, 82, -44], [56, 138, -40], 17, 5)),
+      7: (x, y) => z => { const r = hypot(y - HEAD, z * .98), a = Math.atan2(z, HEAD - y); return min(12.5 - abs(x) * mix(1, 1.7, lim((r - 50) / 30, 0, 1)), 57 + 27 * cos(lim((a - .15) * .8, -1.6, 1.6)) - r + 2.5 * cos(a * 14), r - 38, (1.02 - a) * 40, (a + 2.1) * 40); },
+      8: (x, y) => { const S = M.s(x, y); return z => { const v = 66 - hypot(x, y - 72, z + 8) + 1.6 * sin(x * .32) * cos(y * .3) * cos(z * .3), h = headOut(x, y, z); return min(v, max(10 - z + max(0, abs(x) - 46) * .8, S, 46 - y), z > 0 && abs(x) < 47 && y > 58 ? h > 0 ? 10 - z : 9 : 9); }; },
+      9: (x, y) => z => min((1 - hypot(x / mix(56, 59, lim((y - 60) / 70, 0, 1)), (z + 2) / 52)) * 45, 129 - y + (z < 0 ? 0 : -z * .2), y - 30, 16 - z + (y < 55 ? 20 : 0), headOut(x, y, z) + 6, 9 - headOut(x, y, z) + max(0, y - 74) * 1.3),
+      10: (x, y) => z => { const u = lim((y - 128) / 50, 0, 1), w = mix(46, 66, u), d = mix(44, 34, u), drape = min((1 - hypot(x / w, (z + 1) / d)) * 36, y - 120, 172 - y - abs(x) * .12), hood = min(9 - abs(headOut(x, y, z)), max(-z + 6, M.s(x, y))); return blob(drape, hood, 8); },
+    }[style], all = (x, y) => { const S = M.s(x, y), a = style === 7 || style === 10 ? null : cap(x, y, S), b = special && special(x, y); return z => { const v = a ? b ? blob(a(z), b(z), 5) : a(z) : b(z); return brim ? min(v, y - brim) : v; }; };
+    const wide = { 4: 66, 6: 80, 8: 72, 9: 64, 10: 74 }[style] || 66, low = { 4: 170, 6: 148, 8: 142, 9: 136, 10: 178 }[style] || 128; return [clay(all, [-wide, { 5: -4, 7: -2, 8: 0 }[style] ?? 16, { 6: -68, 7: -90, 8: -80 }[style] || -64, wide, low, { 7: 74, 8: 66 }[style] || 62], 2.6, D)];
+  }
+  // Hats that a plain round slice would get wrong.
+  const CUSTOM = {
+    santa: (a, b) => [clay((x, y) => z => blob(min((1 - hypot(x / 51, (y - 56) / 48, z / 48)) * 48, 62 - y), max(rod(x, y, z, [22, 20, 0], [56, 26, -4], 21, 12), rod(x, y, z, [56, 26, -4], [66, 46, -4], 12, 8)), 8), [-58, 0, -56, 80, 66, 56], 2.6, rgb(a)), clay((x, y) => z => max(9 - hypot(hypot(x, z * 1.05) - 50, y - 55), ball(x, y, z, 67, 55, -4, 11)), [-66, 40, -64, 84, 72, 64], 2.6, rgb(b))],
+    nightcap: (a, b) => { const A = rgb(a), B = rgb(b), tip = [[14, 14, 0], [58, 30, -4], [70, 66, -4]]; return [clay((x, y) => z => blob(min((1 - hypot(x / 51, (y - 56) / 50, z / 48)) * 48, 62 - y), max(rod(x, y, z, tip[0], tip[1], 24, 14), rod(x, y, z, tip[1], tip[2], 14, 6)), 9), [-58, -14, -56, 84, 76, 56], 2.4, p => { const s = p[0] > 52 ? p[1] - 4 : p[1] + p[0] * .42; return ((s + 200) / 9 | 0) % 2 ? A : B.map((v, i) => v * .75 + A[i] * .25); }), clay((x, y) => z => max(8 - hypot(hypot(x, z * 1.05) - 50, y - 55), ball(x, y, z, 70, 72, -4, 11)), [-66, 40, -64, 86, 88, 64], 2.6, B)]; },
+    halo: (a, b) => [clay((x, y) => z => 4.2 - hypot(hypot(x, z) - 34, y - 14), [-46, 4, -46, 46, 24, 46], 2.4, rgb(a))],
+    space: (a, b) => { const ring = clay((x, y) => z => 6.5 - hypot(hypot(x, z) - 42, (y - 141) * 1), [-56, 128, -56, 56, 154, 56], 2.6, rgb(a)), dome = clay((x, y) => z => 66 - hypot(x, y - 86, z), [-72, 14, -72, 72, 142, 72], 4, rgb(b)); return [ring, { ...dome, a: .2, late: 1 }]; },
+    grad: (a, b) => { const A = rgb(a), B = rgb(b), K = A.map(v => v * .8); return [clay((x, y) => z => { const s = (abs(x) + abs(z)) * .707; return min(49 - s, 3.4 - abs(y - 25)); }, [-74, 16, -74, 74, 34, 74], 2.6, A), clay((x, y) => z => min((1 - hypot(x / 51, z / 47)) * 47, y - 27, 58 - y, 100), [-58, 22, -54, 58, 64, 54], 2.6, K), clay((x, y) => z => max(rod(x, y, z, [0, 21, 0], [50, 23, 22], 2.6), rod(x, y, z, [50, 23, 22], [53, 56, 24], 2.4), rod(x, y, z, [53, 56, 24], [53, 66, 24], 5, 6.5)), [-8, 12, -10, 64, 78, 36], 2, B)]; },
+  };
+  // apart: pieces of the drawing (by what they contain) that get a shape of their own.
+  const HATS = {
+    crown: { mode: 'around', turn: 57, T: 3.2, off: 0, out: (x, y, z) => hypot(x, z * 1.06) - 51 - (52 - y) * .1 }, headband: { mode: 'around', turn: 53, T: 3.2, off: 8 }, ninja: { mode: 'wrap', all: 1, T: 3.6, off: 8, side: 5 }, phones: { mode: 'flat', T: 8 }, antenna: { mode: 'flat', T: 6 }, horns: { mode: 'flat', T: 9 }, antlers: { mode: 'flat', T: 6 },
+    flower: { mode: 'flat', T: 7, z: 26 }, bow: { mode: 'flat', T: 9, z: 6 }, ears: { mode: 'flat', T: 8 }, pirate: { k: .52 }, cowboy: { k: .82 }, viking: { apart: [[/<path d="M50 34Q22[^>]*>/, { mode: 'flat', T: 9 }]] }, knight: { apart: [[/<path d="M100 22Q96-18[^>]*>/, { mode: 'flat', T: 6, z: -6 }]] }, dino: { apart: [[/<path d="M64 34 60 10[^>]*>/, null]], plus: c => [spikes(rgb(c.b))] },
+    police: { apart: [[/<path d="M56 58H144[^>]*>/, null]], plus: () => [bill('#23252f', 58)] }, cap: { apart: [[/<path d="M92 56Q150 48[^>]*>/, null]], swap: ['translate(80 42)', 'translate(100 40)'], plus: c => [bill(shade(c.a, -.2), 57)] }, hardhat: { plus: c => [bill(shade(c.a, -.2), 56), clay((x, y) => z => min(4.5 - abs(hypot((y - 58) / 1, z) - 49) , 9 - abs(x), 50 - y), [-12, 2, -58, 12, 54, 58], 2.4, rgb(shade(c.a, -.12)))] },
+  };
+  const bill = (color, y0) => clay((x, y) => z => { const r = hypot(x / 41, max(0, z - 30) / 50); return min((1 - r) * 40, 3.2 - abs(y - y0 - (z - 40) * .13 + x * x * .004), z - 22); }, [-48, y0 - 16, 18, 48, y0 + 24, 90], 2.5, rgb(color));
+  // A ridge of spikes from the forehead over the head and down the back.
+  const spikes = color => clay((x, y) => z => { let v = -9; for (let i = 0; i < 6; i++) { const a = (38 - i * 34) * DEG, s = sin(a), c = -cos(a); v = max(v, rod(x, y, z, [0, HEAD + c * 52, s * 50], [0, HEAD + c * 78, s * 76], 9, 1.5)); } return v; }, [-16, 0, -84, 16, 150, 70], 2.5, color);
+  // Where the parts of a drawing that count as flames sit; they burn on their own.
+  const unfire = s => { const spots = []; return [s.replace(/<path class="flame"[^>]*?d="([^"]+)"[^>]*>|<path d="([^"]+)" class="flame"[^>]*>/g, (e, a, b) => { for (const m of (a || b).matchAll(/M\s*(-?[\d.]+)[ ,]*(-?[\d.]+)\s*H\s*(-?[\d.]+)/g)) spots.push([(+m[1] + +m[3]) / 2, +m[2], abs(m[3] - m[1]) / 2]); return ''; }), spots]; };
+  async function hatOf(id, art, brim) {
+    const c = cut(id), own = CUSTOM[c.s]; if (own) return own(c.a, c.b); const box = [-30, -70, 260, 250], css = '', rear = Rig.hatBack(id, art, brim), o = HATS[c.s] || HATSETS[c.s] || {};
+    const more = []; for (const [q, how] of o.apart || []) { const e = q.exec(art); if (!e) continue; art = art.replace(q, ''); if (how) more.push(...await solid({ art: `<defs>${(/<defs>(.*?)<\/defs>/s.exec(art) || ['', ''])[1]}</defs>` + e[0], box, ...how })); }
+    if (o.swap) art = art.replaceAll(...o.swap); if (o.plus) more.push(...o.plus(c)); return [...await solid({ art, rear: o.apart ? Rig.hatBack(id + '-', art, brim) : rear, box, css, ...(brim > 900 ? { mode: 'hood', k: .95 } : {}), ...o }), ...more];
+  }
+  // Settings for single hats, back items and pets of the passes, by name.
+  const HATSETS = { 'p-gods-medusa': { mode: 'flat', T: 12 }, 'p-neon-mohawk': { mode: 'flat', T: 13 }, 'p-crystal-tiara': { mode: 'around', turn: 53, T: 3.4, off: 8 }, 'p-learner-book': { k: .55 } }, BACKS = { cape: { T: 2.6, zf: (x, y) => -25 - (y - 134) * .06 + x * x * .0016 }, wings: { T: 3.2, zf: x => -24 - abs(x) * .34 }, pack: { T: 15, z: -33 }, jet: { mode: 'round', k: 1, z: -33 }, guitar: { T: 7, z: -30 }, balloon: { mode: 'round', k: 1, z: -14 }, sack: { mode: 'round', k: .8, z: -30 }, tail: { T: 7, z: -14 } }, NECKS = { scarf: { T: 5.5, off: 3.5, side: 5 }, apron: { T: 2.6, off: 3, side: 3 }, stetho: { T: 3, off: 2.6 } };
+  async function backOf(id, art) { const c = cut(id), o = BACKS[c.s] || {}, T = o.T || 6.5; return solid({ art, box: [-60, -10, 320, 310], mode: 'flat', T, z: -22 - T, ...o }); }
+  async function neckOf(id, art) { const c = cut(id); return solid({ art, box: [40, 116, 120, 130], mode: 'wrap', T: 3.4, off: 1.6, out: chestOut, side: 3.2, ...NECKS[c.s] }); }
+  async function maskOf(id, art, css) {
+    const c = cut(id), hairy = /^(beard|stache)$/.test(c.s) || c.s[0] === 'b' && c.s[1] === '-', plain = /^(round|square|shades|star|heart|goggles|three|snorkel|monocle|visor|sleepmask)$/.test(c.s), arms = plain && c.s !== 'monocle' && c.s !== 'visor';
+    return solid({ art, css, box: [10, -30, 180, 200], mode: 'wrap', glass: !hairy, cell: 2.1, T: hairy ? 5.5 : plain ? 2.7 : 3, off: hairy ? 3 : plain ? 3.6 : 2.2, side: hairy ? 9 : 7, z: hairy ? 16 : 4, extra: arms ? (x, y) => z => rod(abs(x), y, z, [50.5, 89, 22], [51.5, 89, -4], 2.6) : null });
+  }
+  const shoeOf = (id, art) => solid({ art: `<g transform="translate(100 0)">${art.replace(/<path d="M-12 4-7 16-2 4Z[^>]*>/, '')}</g>`, box: [70, -44, 66, 70], mode: 'flat', T: 10.5, cell: 1.7 }).then(a => a.map(m => ({ ...m })));
+
+  let headMesh; const headShape = () => headMesh ||= skin((x, y) => z => blob(-headOut(x, y, z), max(ball(abs(x), y, z * 1.5, 49, 94, 0, 10), -9), 4), [-64, 34, -50, 64, 140, 50], 2.5, (p, n, f) => f ? [(p[0] + 60) / 120, (p[1] - 36) / 104, WHITE] : [0, 0, WHITE]).done();
+  let bareMesh; const bareShape = () => bareMesh ||= skin((x, y) => z => -headOut(x, y, z), [-54, 34, -50, 54, 140, 50], 2.5, (p, n, f) => f ? [(p[0] + 60) / 120, (p[1] - 36) / 104, WHITE] : [0, 0, WHITE]).done();
+  // The face in layers, side by side: skin details, eyes, pupils, eyelids, mouth, open mouth.
+  const FW = 120, FH = 104, FK = 2.2;
+  function faceArt(P) {
+    const box = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); box.innerHTML = P.look; const cutOut = q => { const e = [...box.querySelectorAll(q)], s = e.map(x => x.outerHTML).join(''); e.forEach(x => x.remove()); return s; }, talk = cutOut('.mouth-talk'), mouth = cutOut('.mouth'), eyes = cutOut('.eyes');
+    const cells = [box.innerHTML, `<g class="e1">${eyes}</g>`, `<g class="e2">${eyes}</g>${/class="pup"/.test(box.innerHTML) ? '' : ''}`, `<g class="e3">${eyes}</g>`, mouth, talk]; return `<style>.mouth-talk{opacity:1}.e1 .pup,.e1 .pup~*{visibility:hidden}.e2,.e3{visibility:hidden}.e2 .pup{visibility:visible}.e3 .pup~*{visibility:visible}</style>` + cells.map((s, i) => `<svg x="${i * FW}" y="0" width="${FW}" height="${FH}" viewBox="40 36 ${FW} ${FH}">${s}</svg>`).join('');
+  }
+  async function faceOf(P) { const im = await picture(faceArt(P), [0, 0, FW * 6, FH], FK, `--skin:${P.SK};--nose:${P.dk}`); return [{ im, shared: 1 }]; }
+  // Cloth: front, back and the plain pattern next to each other, for the body and the sleeves.
+  const CL = [50, 118, 100, 146];
+  async function cloth(front, rear, plain, key) { const [x, y, w, h] = CL, im = await picture([front, rear, plain].map((s, i) => `<svg x="${i * w}" y="0" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${s}</svg>`).join(''), [0, 0, w * 3, h], 2); const c = sheet(w * 6, h * 2); if (im) c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return [{ mesh: { n: 0 }, tex: texture(c) }]; }
+  const looks = new Map();
+  // Everything one character needs. Comes back at once; the parts drop in as soon as they are ready.
+  function dress(a) {
+    const key = JSON.stringify([a.skin, a.face, a.look, a.hair, a.hairC, a.shirt, a.pants, a.shoes, a.glasses, a.hat, a.back, a.neck]); let F = looks.get(key); if (F) { looks.delete(key); looks.set(key, F); return F; }
+    const P = partsOf(a), pid = baseId(a.pants), pc = cut(pid), sid = baseId(a.shirt), sc = cut(sid), sh = P.sh, bg = f => `<rect x="0" y="80" width="200" height="220" fill="${f}"/>`; P.look = P.bare;
+    F = { P, skin: rgb(P.SK), dark: rgb(P.dk), shirt: sc.s, pants: pc.s, long: !!sh.arm && !/Q60 158/.test(sh.arm), arm: !!sh.arm, hood: P.brim > 900 && a.hat, noEar: P.brim > 900 && a.hat || !!P.hairBack && [4, 8, 9, 10].includes(a.hair), parts: {}, jets: [], ready: false, sleeve: rgb(P.sleeve[0] === '#' ? P.sleeve : '#888888'), leg: rgb(pc.a) };
+    const defs = `<defs>${sh.defs}</defs>`, pants = drawPants(a.pants), pd = (/<defs>(.*?)<\/defs>/s.exec(pants) || ['', ''])[1], pf = (/fill="([^"]+)"/.exec(pants.replace(/<defs>.*?<\/defs>/s, '')) || [])[1] || '#' + pc.a, clean = s => s.replace(/<rect x="65" y="203"[^>]*>/, '').replace(/<path d="M65 204[^>]*>/g, '').replace(/<path d="M66 204[^>]*>/g, '');
+    const robe = sc.s === 'robe', deco = sh.deco.replace(/<path d="M65 196H135L141 246[^>]*>/, ''), bib = P.bib ? drawPants(a.pants, 1) : '', bibBack = P.bib ? `<path d="M82 138 118 190M118 138 82 190" stroke="${shade(pc.a, -.18)}" stroke-width="7"/><path d="M60 188H140V228H60Z" fill="#${pc.a}"/>` : '';
+    const jobs = { face: () => keep('f' + P.SK + a.look + '|' + a.face, () => faceOf(P)), shirt: () => keep('s' + a.shirt + (P.bib ? a.pants : ''), () => cloth(defs + bg(sh.fill) + deco + bib, defs + bg(sh.fill) + Rig.shirtBack(sh) + (robe ? `<path d="M40 186H160V197H40ZM40 240H160V248H40Z" fill="#${sh.b}"/>` : '') + bibBack, defs + bg(sh.fill))), pants: () => keep('p' + a.pants, () => cloth(`<defs>${pd}</defs>` + bg(pf) + clean(pants), `<defs>${pd}</defs>` + bg(pf) + (pc.p === 'side' || pc.s === 'cargo' ? clean(pants) : ''), `<defs>${pd}</defs>` + bg(pf))) };
+    if (a.hair) { const h = hair(a.hair, hairHex(a.hairC)); if (P.hairBack || P.hairFront) jobs.hair = () => keep('h' + a.hair + hairHex(a.hairC) + '|' + (a.hair === 8 && P.brim ? '' : P.brim || ''), () => hairOf(a.hair, hairHex(a.hairC), h.front, P.brim)); }
+    if (P.hat) jobs.hat = () => keep('H' + a.hat, () => hatOf(a.hat, P.hat, P.brim)); if (a.glasses) jobs.mask = () => keep('g' + a.glasses + P.SK, () => maskOf(a.glasses, drawGlasses(a.glasses), `--skin:${P.SK};--nose:${P.dk}`));
+    jobs.shoe = () => keep('o' + a.shoes, () => shoeOf(a.shoes, drawShoes(a.shoes, 1))); if (cut(baseId(a.shoes)).s === 'rocket') F.boots = 1;
+    for (const k of ['back', 'neck']) if (a[k]) { const e = drawExtra(a[k]); if (e.back) { const [s, spots] = unfire(e.back); for (const q of spots) F.jets.push([q[0] - 100, q[1], q[2]]); jobs['b' + k] = () => keep('b' + a[k], () => backOf(a[k], s)); } if (e.front) jobs['n' + k] = () => keep('n' + a[k], () => neckOf(a[k], e.front)); }
+    if (sc.s === 'hoodie') jobs.collar = () => keep('hd' + sc.a, async () => [clay((x, y) => z => blob(7 - hypot(hypot(x, (z + 5) * 1.15) - 20, y - 137 - z * .16), min(9 - abs(z + 22), (1 - hypot(x / 21, (y - 150) / 17)) * 16), 6), [-34, 122, -36, 34, 176, 24], 2.6, rgb(sh.dk))]);
+    F.hover = !!(F.jets.length || F.boots); F.jobs = jobs; looks.set(key, F); if (looks.size > 48) looks.delete(looks.keys().next().value);
+    F.done = Promise.all(Object.entries(jobs).map(async ([k, f]) => { F.parts[k] = await f(); })).then(() => { F.ready = true; F.at = performance.now(); }); return F;
+  }
+
+  /* ---------- Soft parts, put together again for every picture ---------- */
+  const cloths = { skin: new Geo(3000), shirt: new Geo(3000), pants: new Geo(3000) };
+  // Rings of points joined to a skin. Each ring: middle, half width, half depth (as arrows), then the height on the drawing. Front and back have their own picture.
+  function loft(G, rings, half, box = 1) {
+    const n = 12, rows = [], pt = (r, a) => { const c = cos(a), s = sin(a), e = box; const x = Math.sign(c) * abs(c) ** e, z = Math.sign(s) * abs(s) ** e; return [r[0][0] + r[1][0] * x + r[2][0] * z, r[0][1] + r[1][1] * x + r[2][1] * z, r[0][2] + r[1][2] * x + r[2][2] * z]; };
+    for (let f = 0; f < 2; f++) { let prev = null; rings.forEach((r, i) => { const up = rings[max(0, i - 1)], dn = rings[min(rings.length - 1, i + 1)], row = []; for (let k = 0; k <= n; k++) { const a = PI * (f + k / n), p = pt(r, a), du = add(pt(dn, a), pt(up, a), -1), ds = add(pt(r, a + .08), pt(r, a - .08), -1), nn = unit(cross(du, ds)), out = add(p, r[0], -1), N = dot(nn, out) < -1e-6 ? [-nn[0], -nn[1], -nn[2]] : nn, x = cos(a) * r[4], u = f ? 50 - x + 100 : 50 + x; row.push(G.v(p, N, lim(u / 300, .002, .665), lim((r[3] - CL[1]) / CL[3], .003, .997))); } if (prev) for (let k = 0; k < n; k++) G.quad(prev[k], prev[k + 1], row[k + 1], row[k]); prev = row; }); }
+  }
+  // A line with a rounded corner: from a over j to e.
+  function bend(a, j, e, soft = 12) { const d1 = add(j, a, -1), d2 = add(e, j, -1), l1 = hypot(...d1) || .01, l2 = hypot(...d2) || .01, u1 = unit(d1), u2 = unit(d2), r = min(soft, l1 * .7, l2 * .7), p1 = add(j, u1, -r), p2 = add(j, u2, r); return { l1, l: l1 + l2, end: u2, at(s) { if (s <= l1 - r) return [add(a, u1, s), u1]; if (s >= l1 + r) return [add(j, u2, s - l1), u2]; const u = (s - l1 + r) / (2 * r), q = mix3(mix3(p1, j, u), mix3(j, p2, u), u), t = add(mix3(j, p2, u), mix3(p1, j, u), -1); return [q, hypot(...t) < .05 ? u2 : unit(t)]; } }; }
+  // A tube along such a line. list: [distance, thickness]. uv(angle, distance) finds the place on the cloth. Returns the sideways arrow at the end.
+  function tube(G, path, list, side, uv, n = 12) {
+    let S = side, prev = null; list.forEach(([s, r], i) => { const [c, T] = path.at(s); S = add(S, T, -dot(S, T)); if (hypot(...S) < .05) S = add([0, 0, 1], T, -T[2]); S = unit(S); const F = cross(T, S), a = list[max(0, i - 1)], b = list[min(list.length - 1, i + 1)], sl = b[0] - a[0] ? lim((a[1] - b[1]) / (b[0] - a[0]), -4, 4) : 0, row = [];
+      for (let j = 0; j <= n + 1; j++) { const f = j <= n / 2, k = f ? j : j - 1, w = k / n * TAU, x = cos(w), z = -sin(w), d = [S[0] * x + F[0] * z, S[1] * x + F[1] * z, S[2] * x + F[2] * z], q = uv ? uv(x, z, s, w, f) : [0, 0]; row.push(G.v(add(c, d, r), unit(add(d, T, sl)), q[0], q[1])); } if (prev) for (let k = 0; k <= n; k++) if (k !== n / 2) G.quad(prev[k], prev[k + 1], row[k + 1], row[k]); prev = row; }); return S; // front and back have a picture each, so they don't share the points in between
+  }
+  const ends = (r, from, to, a = 1, b = 1) => [...(a ? [[from - r, .1], [from - r * .86, r * .5], [from - r * .5, r * .86]] : []), [from, r]].concat([[to, r]], b ? [[to + r * .5, r * .86], [to + r * .86, r * .5], [to + r, .1]] : []);
+  function orb(G, c, X, Y, Z, n = 10) { let prev = null; for (let i = 0; i <= 7; i++) { const a = i / 7 * PI, row = []; for (let k = 0; k <= n; k++) { const b = k / n * TAU, x = sin(a) * cos(b), y = -cos(a), z = sin(a) * sin(b), p = [0, 1, 2].map(q => X[q] * x + Y[q] * y + Z[q] * z), lx = dot(X, X), ly = dot(Y, Y), lz = dot(Z, Z); row.push(G.v(add(c, p), unit([0, 1, 2].map(q => X[q] * x / lx + Y[q] * y / ly + Z[q] * z / lz)))); } if (prev) for (let k = 0; k < n; k++) G.quad(prev[k], prev[k + 1], row[k + 1], row[k]); prev = row; } }
+  const scaled = (v, k) => [v[0] * k, v[1] * k, v[2] * k];
+
+  // Puts the body together from the joints J (see joints() in js/rig.js).
+  const TORSO = [[212.6, 8, 5], [212.4, 35.6, 21.6], [206, 36, 22.4], [196, 35.4, 22.2], [184, 34.8, 22], [172, 34.4, 21.8], [160, 34.2, 21], [150, 33.6, 20], [143, 31.6, 18.4], [138, 27.4, 16], [134.6, 21, 13], [133, 13, 10]], HIPS = [[199, 32.5, 19], [206, 34, 21], [214, 34, 21], [221, 31, 19], [226, 24, 15], [228.5, 10, 7]];
+  function body(F, J) {
+    const { skin: sk, shirt, pants } = cloths; sk.reset(); shirt.reset(); pants.reset(); const { H, M, K, d1, d2, rh, rs } = J, robe = F.shirt === 'robe', skirt = F.pants === 'skirt';
+    const spine = y => { if (y >= 206) return [add(H, d1, y - 206), d1, rh]; if (y <= 150) return [add(K, d2, y - 150), d2, rs]; const u = (206 - y) / 56, a = 2 * (u - .5) * (u - 1), b = -4 * u * (u - 1), c = 2 * u * (u - .5), da = 4 * u - 3, db = 4 - 8 * u, dc = 4 * u - 1, p = [0, 1, 2].map(i => a * H[i] + b * M[i] + c * K[i]), t = unit([0, 1, 2].map(i => -(da * H[i] + db * M[i] + dc * K[i]))); return [p, t, unit(mix3(rh, rs, u))]; };
+    const slice = ([y, w, d], wide = 1) => { const [c, dn, r0] = spine(y), F = unit(cross(r0, dn)), R = cross(dn, F); return [c, scaled(R, w * wide), scaled(F, d * wide), y, w]; };
+    loft(shirt, TORSO.map(q => slice(q)), 0, .86);
+    // hips
+    const hf = J.hf, dn = J.hd, hr = J.hr; if (!robe || !skirt) loft(pants, HIPS.map(([y, w, d]) => [add(H, dn, y - 206), scaled(hr, w), scaled(hf, d), y, w]), 0, .86);
+    // legs
+    const wrap = { baggy: 1, flare: 1, cargo: 1 }[F.pants]; for (const [k, m] of [['L', -1], ['R', 1]]) {
+      const l = J.legs[k], p = bend(l.a, l.j, l.e, 13), end = p.l; tube(sk, p, [6, 12, 18, 24, 29, 33, 37, 42, 48, 55].filter(s => s < end - 3).map(s => [s, 9.6]).concat(ends(9.6, end - 2, end - 2, 0, 1)), hr);
+      if (!skirt) { const stop = F.pants === 'shorts' ? min(end, 33) : end - 3.5, wide = s => { const u = lim(s / p.l, 0, 1); return F.pants === 'flare' ? 14.4 + max(0, u - .45) * 10 : F.pants === 'baggy' ? 14.8 + 2.2 * step(0, .4, u) : F.pants === 'cargo' ? 15 : F.pants === 'shorts' ? 14.6 + u * 2.5 : 14.4 - u * 1.2; }, list = [[-6, 13], [2, 14.2]]; for (let i = 1; i <= 9; i++) list.push([mix(2, stop, i / 9), wide(mix(2, stop, i / 9))]); list.push([stop, 9]); tube(pants, p, list, hr, (x, z, s, w, f) => { const X = 50 + m * 19 + x * 14.5; return [lim((f ? X : 200 - X) / 300, .002, .665), lim((206 + s / p.l * 64 - CL[1]) / CL[3], 0, .997)]; }); }
+    }
+    // a skirt or the lower half of a robe hangs from the hips and follows the knees
+    if (skirt || robe) { const q = ['L', 'R'].map(k => { const { a, j, e } = J.legs[k]; return add(add(a, add(j, a, -1), 1.05), add(e, j, -1), .2); }), c = scaled(add(q[0], q[1]), .5), dx = add(q[1], q[0], -1), ex = abs(dot(dx, hr)) / 2, ez = abs(dot(dx, hf)) / 2, long = robe ? 1.12 : 1, G = robe ? shirt : pants, top = robe ? 194 : 202, w0 = robe ? 36.4 : 35, d0 = robe ? 23 : 22, w1 = ex + (robe ? 25 : 28), d1 = ez + 26, c0 = add(H, dn, top - 206), c1 = add(c0, add(c, c0, -1), long), rings = []; for (let i = 0; i <= 6; i++) { const u = i / 6; rings.push([mix3(c0, c1, u), scaled(hr, mix(w0, w1, u ** .8)), scaled(hf, mix(d0, d1, u ** .8)), mix(top, robe ? 247 : 246, u), mix(w0, robe ? 41 : 46, u)]); } rings.push([c1, scaled(hr, w1 * .3), scaled(hf, d1 * .3), robe ? 247 : 246, 12]); loft(G, rings, 0, .95); }
+    // neck and arms
+    tube(sk, bend(add(K, d2, -4), J.N, J.D, 6), [[0, 12], [10, 11], [26, 11]], rs);
+    for (const [k, m] of [['L', -1], ['R', 1]]) {
+      const l = J.arms[k], p = bend(l.a, l.j, l.e, 11), end = p.l, S0 = l.s, S = tube(sk, p, [...ends(9.4, 0, 6, 1, 0), ...[.4, .7, .85, 1, 1.15, 1.3, 1.6].map(u => [u * p.l1, 9.3 - u * .5]).filter(q => q[0] < end - 5), [end - 4, 8.2]], S0); if (F.arm) { const stop = F.long ? end - 9 : min(end, 21), list = ends(11.6, 0, 6, 1, 0); for (let i = 1; i <= 7; i++) list.push([mix(6, stop, i / 7), F.shirt === 'robe' ? 11.4 + 4 * step(.5, 1, i / 7) : mix(11.5, F.long ? 10.6 : 12, i / 7)]); list.push([stop + .3, F.shirt === 'robe' ? 11 : 8.4]); tube(shirt, p, list, S0, (x, z, s, w) => [(200 + 14 + w / TAU * 70) / 300, lim((s + 14) / CL[3], .003, .997)]); }
+      const [, T] = p.at(end), B = cross(T, S); orb(sk, add(l.e, T, .5), scaled(S, 9.6), scaled(T, 10.4), scaled(B, 8.6)); const th = unit(add(add(scaled(S, -m), B, m * .1), T, -.35)); orb(sk, add(add(l.e, S, -m * 8), T, -2.5), scaled(S, 4.4), scaled(T, 6.4), scaled(B, 4.6), 8); if (l.f) tube(sk, { at: s => [add(l.e, T, s), T] }, ends(4.2, 6, 19, 0, 1), S, null, 8); l.T = T; l.S = S; l.B = B;
+    }
+  }
+  const starArt = () => keep('star', () => solid({ art: `<path d="${EMBLEM.star}" transform="translate(100 100) scale(1.1)" fill="#ffd23f"/>`, box: [80, 80, 40, 40], mode: 'flat', T: 4, cell: 1.6 })), fire = () => { if (fire.m) return fire.m; const G = new Geo(200); let prev = null; for (let i = 0; i <= 6; i++) { const u = i / 6, r = (1 - u) ** .7 * (1 + .5 * sin(u * PI)), row = []; for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU; row.push(G.v([cos(a) * r, u, sin(a) * r], [cos(a), .3, sin(a)], 0, 0, mix3([1, .95, .5], [1, .32, .06], u ** .8))); } if (prev) for (let k = 0; k < 10; k++) G.quad(prev[k], prev[k + 1], row[k + 1], row[k]); prev = row; } return fire.m = G.done(); };
+  const phoneArt = () => keep('phone', () => solid({ art: '<rect x="89" y="81" width="22" height="38" rx="5" fill="#23304a"/><rect x="91" y="83" width="18" height="34" rx="3.500" fill="#3d4d73"/><rect x="93" y="85" width="9" height="9" rx="3" fill="#23304a"/><circle cx="97.500" cy="89.500" r="2.300" fill="#8fd0ff"/>', rear: '<rect x="89" y="81" width="22" height="38" rx="5" fill="#23304a"/><rect x="91" y="84" width="18" height="32" rx="2.500" fill="#bfe9ff"/><path d="M94 90H104M98 96H106M94 102H103M94 110H106" stroke="#1c7fe0" stroke-width="3" stroke-linecap="round"/>', box: [80, 70, 40, 60], mode: 'flat', T: 2.8, cell: 1.5 }));
+  // The taco whole, and after every bite.
+  const tacoArt = () => Promise.all([0, 1, 2, 3].map(n => keep('taco' + n, () => solid({ box: [66, 66, 68, 60], mode: 'flat', T: 6.5, cell: 1.6, art: `<mask id="b"><rect x="60" y="60" width="80" height="80" fill="#fff"/>${[[78, 90], [84, 78], [97, 80], [96, 96]].slice(0, n * 1.4 | 0).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11"/><circle cx="${x + 7}" cy="${y + 9}" r="8"/>`).join('')}</mask><g mask="url(#b)"><path d="M74 104Q70 92 78 90 76 80 87 80 90 71 100 75 111 71 113 80 124 81 122 90 130 93 126 104Z" fill="#58b947"/><path d="M80 98 84 82 93 90 100 76 107 90 117 83 120 98Z" fill="#ffd23f"/><circle cx="89" cy="87" r="5" fill="#e23b2e"/><circle cx="111" cy="87" r="5" fill="#e23b2e"/><path d="M73 112Q74 84 100 84T127 112Q100 119 73 112Z" fill="#f0b04a"/><path d="M83 104q3-9 9-11M97 106q1-8 6-12M112 104q1-6 4-9" fill="none" stroke="#d48d2b" stroke-width="2.600" stroke-linecap="round"/></g>` }))));
+  const bits = new Geo(400), crumbs = (at0, t, W) => { bits.reset(); for (let i = 0; i < 9; i++) { const a = i * 2.4, v = 16 + i * 7 % 13; orb(bits, add(at0, [cos(a) * v * t * 1.6, -20 * t + 150 * t * t, 5 + abs(sin(a)) * v * t]), [1.9, 0, 0], [0, 1.9, 0], [0, 0, 1.9], 5); } paintIt(bits, W, { tint: [.94, .69, .29] }); };
+  // Things in the hand are drawings made solid as well. kind: a name for keeping it.
+  const held = (kind, art, box, o = {}) => keep('t' + kind, () => solid({ art, box, mode: 'flat', T: 4, cell: 2, ...o }));
+
+  // The face as a picture, only painted again when something in it moves.
+  function faceTex(st, J) {
+    const F = st.fig, L0 = F.parts.face?.[0]?.im; if (!L0) return null; const e = st.el, now = performance.now(), q = v => round((parseFloat(v) || 0) * 2) / 2, ex = q(e.style.getPropertyValue('--ex')), ey = q(e.style.getPropertyValue('--ey')); st.blink ??= now + 1500 + Math.random() * 3000; if (now > st.blink + 170) st.blink = now + 2600 + Math.random() * 3400; const wink = now > st.blink && J.live ? 1 - abs((now - st.blink) / 85 - 1) : 0, shut = round(max(J.shut, wink) * 10) / 10, talk = e.classList.contains('talking') ? .25 + .75 * abs(sin(now / 70)) : 0, open = round(max(J.open, talk * .5) * 12) / 12, giddy = J.dizzy > .02 ? round(now / 40) : 0, key = [ex, ey, shut, open, giddy, talk ? 1 : 0].join(); if (st.faceKey === key && st.faceFor === F) return st.faceT; if (st.faceFor !== F) st.faceT = null;
+    st.faceKey = key; st.faceFor = F; const c = st.faceC ||= sheet(FW * FK, FH * FK), g = c.getContext('2d'), w = c.width, h = c.height, cell = (i, dx = 0, dy = 0) => g.drawImage(L0, i * w, 0, w, h, dx * FK, dy * FK, w, h); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); cell(0);
+    const about = (y, sx, sy, f) => { g.save(); g.translate(60 * FK, (y - 36) * FK); g.scale(sx, sy); g.translate(-60 * FK, -(y - 36) * FK); f(); g.restore(); };
+    if (giddy) { for (const [i, x] of [79, 121].entries()) { g.save(); g.scale(FK, FK); g.translate(x - 40, 56); g.fillStyle = '#fff'; g.strokeStyle = '#3a3a52'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 14, 0, TAU); g.fill(); g.stroke(); g.rotate((i ? -1 : 1) * now * .0073); g.strokeStyle = '#5a4fb0'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (let a = 0; a < 11; a += .4) g.lineTo(cos(a) * a, sin(a) * a); g.stroke(); g.restore(); } } else about(92, 1, max(.08, 1 - .92 * shut), () => { cell(1); cell(2, ex, ey); cell(3); });
+    if (open > .05) about(112, .7 + .55 * open, .3 + 1.7 * open, () => cell(5)); else cell(4); st.faceT = texture(c, st.faceT); return st.faceT;
+  }
+  // A soft shadow on the floor, for characters in a scene.
+  let spot; const shadow = (M, r) => { if (!spot) { const G = new Geo(60), m = G.v([0, 280, 0], [0, -1, 0]); for (let k = 0; k <= 20; k++) { const a = k / 20 * TAU; G.v([cos(a), 280, sin(a)], [0, -1, 0]); if (k) G.tri(m, k, k + 1); } spot = G.done(); } paintIt(spot, mul(M, size(r, 1, r * .55)), { glow: 1, tint: [.1, .08, .18], a: .2 }); };
+  // Draws one character. W: from the space of the body to the picture.
+  function figure(st, J, W) {
+    const F = st.fig, P = F.parts, now = performance.now(), hd = mul(W, J.head), ch = mul(W, J.chest), list = (a, m, o = {}) => { for (const x of a || []) if (x.mesh && !!x.late === !!o.late) paintIt(x.mesh, m, { tex: x.tex, glass: x.glass, a: x.a, tint: x.tint, ...o }); };
+    body(F, J); if (P.shirt?.[0]) paintIt(cloths.shirt, W, { tex: P.shirt[0].tex, dull: 1 }); else paintIt(cloths.shirt, W, { tint: F.sleeve }); paintIt(cloths.pants, W, P.pants?.[0] ? { tex: P.pants[0].tex, dull: 1 } : { tint: F.leg }); paintIt(cloths.skin, W, { tint: F.skin });
+    paintIt(F.noEar ? bareShape() : headShape(), hd, { tint: F.skin, tex: faceTex(st, J) }); list(P.hair, hd); list(P.hat, hd); list(P.bback, ch); list(P.bneck, ch); list(P.collar, ch);
+    for (const k of ['L', 'R']) list(P.shoe, mul(W, J.legs[k].foot)); if (J.phone > .02 && st.things.phone) { list(st.things.phone, mul(W, mul(J.phoneAt, mul(size(J.phone), move(0, -100, 0))))); }
+    if (J.snack > .02 && st.things.taco) { list(st.things.taco[J.bites], mul(W, mul(J.tacoAt, mul(size(J.snack * 1.05), move(0, -100, 0))))); if (J.bit > 0 && J.bit < .7) crumbs(at(J.head, [0, 114, 46]), J.bit, W); }
+    for (const h of J.held || []) list(h.parts, mul(W, h.at));
+    if (J.fire > .02) { const f = (m, x, y, z, r, len) => { const k = J.fire * (.82 + .18 * sin(now / 23 + x)) * (.9 + .1 * sin(now / 9 + x)); paintIt(fire(), mul(m, mul(move(x, y, z), size(r * J.fire, len * k, r * J.fire))), { glow: 1 }); paintIt(fire(), mul(m, mul(move(x, y - 1, z), size(r * .5 * J.fire, len * .6 * k, r * .5 * J.fire))), { glow: 1, tint: [1.4, 1.5, 2] }); }; for (const [x, y, r] of F.jets) f(ch, x, y - 2, -33, r * .85, 34); if (F.boots) for (const k of ['L', 'R']) for (const x of [-7, 11]) f(mul(W, J.legs[k].foot), x, 5, 0, 5.5, 20); }
+    if (J.dizzy > .02 && st.things.star) for (let i = 0; i < 4; i++) { const w = now / 1000 * 4.6 + i * PI / 2; paintIt(st.things.star[0].mesh, mul(hd, mul(move(cos(w) * 58, 30, sin(w) * 58), mul(spinY(now / 6 % 360), mul(size(J.dizzy), move(0, -100, 0))))), { tex: st.things.star[0].tex }); }
+    list(P.mask, hd); list(P.nneck, ch); list(P.nback, ch); list(P.hat, hd, { late: 1 });
+  }
+  // Paints a character into its place on the page.
+  function show(st, J) {
+    if (!gl || !st.cx) return; const el = st.el, small = st.small; if (!st.w || (st.tick = (st.tick || 0) + 1) % 20 === 1) { const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return; if (w !== st.w || h !== st.h) { st.w = w; st.h = h; const ex = small ? 1 : 1.5, d = min(2, devicePixelRatio || 1) * (View.k || 1), k = min(d, sqrt(1.3e6 / (w * h * ex * ex))), c = st.cx.canvas, W = round(w * ex * k), H = round(h * ex * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const s = min(w / 200, h / 320); st.rw = w * ex / s; st.rh = h * ex / s; } }
+    const c = st.cx.canvas, g = st.cx, w = c.width, h = c.height; if (!st.fig.ready && !st.shown && !st.poster) { st.wait ??= performance.now(); if (performance.now() - st.wait < 1200) return; }
+    open(w, h, 0, 130, st.rw, st.rh); figure(st, J, J.W); g.clearRect(0, 0, w, h); const k = w / st.rw, sx = w / 2 + J.shadow[0] * k, sy = h / 2 + (281 - 130) * k; g.fillStyle = 'rgba(0,0,0,.13)'; g.beginPath(); g.ellipse(sx, sy, J.shadow[1] * k, 7.5 * k, 0, 0, TAU); g.fill(); g.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h); st.shown = true;
+  }
+  return { start, dress, show, figure, open, paintIt, solid, clay, skin, keep, held, starArt, phoneArt, tacoArt, inside, shadow, texture, picture, Geo, loft, tube, bend, orb, frame, mul, at, back, move, size, spinX, spinY, spinZ, add, dot, cross, unit, mix3, rgb, blob, ball, rod, redo, HATSETS, BACKS, NECKS, get gl() { return gl; }, get cv() { return cv; } };
+})();

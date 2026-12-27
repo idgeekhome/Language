@@ -67,7 +67,7 @@ const GOLD_PINS = {
 };
 
 // How hard the levels on the map are, and what they pay. Harder ones only pay when every bonus goal is met.
-const DIFF = { easy: { nm: 'dEasy', stars: [1, 2, 3, 4], xp: 1, coin: 3 }, hard: { nm: 'dHard', stars: [3, 4, 5], xp: 1.5, coin: 8, all: 1 }, insane: { nm: 'dInsane', stars: [4, 5, 6], xp: 2.5, coin: 20, all: 1 } };
+const DIFF = { easy: { nm: 'dEasy', stars: [1, 2, 3, 4], xp: 1, coin: 3, hints: Infinity }, hard: { nm: 'dHard', stars: [3, 4, 5], xp: 1.5, coin: 8, all: 1, hints: 10 }, insane: { nm: 'dInsane', stars: [4, 5, 6], xp: 2.5, coin: 20, all: 1, hints: 3 } };
 const endlessOpen = l => !!(S && S.prog[l] && S.prog[l].s && S.prog[l].s.star.slice(3).some(n => n > 0));
 
 /* ---------- Clouds ---------- */
@@ -134,7 +134,13 @@ const World = {
     return { z, x: fit(c.x, e.l - e.m + W / 2 / z, e.r + e.m - W / 2 / z), y: fit(c.y, e.t - e.m + H / 2 / z, e.b + e.m - H / 2 / z) };
   },
   // Zoom while the point under the pointer stays where it is.
-  zoom(k, x, y) { const c = this.cam, px = (x - View.w / 2) / c.z + c.x, py = (y - View.h / 2) / c.z + c.y, z = this.limit({ ...c, z: c.z * k }).z; this.cam = this.limit({ z, x: px - (x - View.w / 2) / z, y: py - (y - View.h / 2) / z }); this.soon(); },
+  zoom(k, x, y) { this.gliding = null; const c = this.cam, px = (x - View.w / 2) / c.z + c.x, py = (y - View.h / 2) / c.z + c.y, z = this.limit({ ...c, z: c.z * k }).z; this.cam = this.limit({ z, x: px - (x - View.w / 2) / z, y: py - (y - View.h / 2) / z }); this.soon(); },
+  // Tapping open water on the world map moves the camera there, unless the spot lies in the clouds. Grabbing the map or zooming stops it.
+  glide(x, y) {
+    if (this.mode !== 'world' || !this.inside(x, y)) return; const a = { ...this.cam }, to = this.limit({ z: a.z, x: a.x + (x - View.w / 2) / a.z, y: a.y + (y - View.h / 2) / a.z }), far = Math.hypot(to.x - a.x, to.y - a.y) * a.z; if (far < 2) return;
+    if (!animOn()) { this.cam = to; return this.soon(); } const ms = clamp(far * 1.5, 380, 850); let t = 0, last = 0;
+    const go = now => { if (this.gliding !== go || this.busy || this.mode !== 'world') return; t += last ? Math.min(40, now - last) : 0; last = now; const p = Math.min(1, t / ms), u = 1 - (1 - p) ** 3; this.cam = { z: a.z, x: a.x + (to.x - a.x) * u, y: a.y + (to.y - a.y) * u }; this.soon(); if (p < 1) requestAnimationFrame(go); else this.gliding = null; }; this.gliding = go; requestAnimationFrame(go);
+  },
   texts() { $$('#labels [data-t]').forEach(e => e.textContent = t(e.dataset.t)); Paint.names(); if ($('#langBtn .cl-text')) { this.langButton(); $('#boardBtn .cl-text').textContent = t('board'); this.diffButton(); $('#backBtn').setAttribute('aria-label', t('map')); } },
   // Fingers and mice report more often than the screen can show: the next frame picks up the newest camera.
   soon() { this.moved = performance.now(); Paint.dirty = true; },
@@ -244,7 +250,7 @@ const World = {
     const grab = (x, y, moved) => { d = { x, y, cx: this.cam.x, cy: this.cam.y, moved }; }, rides = i => i.mv === 'sail' || i.mv === 'fly';
     // On the map of the whole world only landmarks that are big enough to aim at react. Plants do so next to the pins of a continent.
     const sights = i => Wonders.has(i.art) && !Wonders.wild(i.art) && Math.max(i.w, i.h) * this.cam.z > 30, objects = i => Wonders.has(i.art) || !i.plant;
-    m.addEventListener('pointerdown', e => { if (this.busy || !document.body.dataset.view) return; at.set(e.pointerId, { x: View.x(e), y: View.y(e) }); if (at.size === 2) { gap = spread(); if (d) d.moved = true; } else if (at.size === 1) grab(View.x(e), View.y(e), false); });
+    m.addEventListener('pointerdown', e => { if (this.busy || !document.body.dataset.view) return; this.gliding = null; at.set(e.pointerId, { x: View.x(e), y: View.y(e) }); if (at.size === 2) { gap = spread(); if (d) d.moved = true; } else if (at.size === 1) grab(View.x(e), View.y(e), false); });
     addEventListener('pointermove', e => {
       if (!d || !at.has(e.pointerId)) return; at.set(e.pointerId, { x: View.x(e), y: View.y(e) });
       if (at.size > 1) { const g = spread(), [a, b] = [...at.values()]; if (gap > 0 && g > 0) this.zoom(g / gap, (a.x + b.x) / 2, (a.y + b.y) / 2); gap = g; return; }
@@ -265,7 +271,7 @@ const World = {
       if (pin) { const p = this.pins()[pin.dataset.pin]; return p && startPin(p); }
       const ride = !lab && Paint.find(x, y, rides); if (ride) return ride.hot ? startChallenge(ride) : this.turnRound(ride);
       if (this.mode === 'world') { const w = !lab && Paint.find(x, y, sights, .1); if (w) return this.pet(w); const k = lab ? lab.dataset.cont : this.hit(x, y); if (k) return pickLanguage(k); }
-      const it = Paint.find(x, y, objects); if (it) return this.pet(it); this.ripple(x, y);
+      const it = Paint.find(x, y, objects); if (it) return this.pet(it); this.ripple(x, y); this.glide(x, y);
     });
   },
   // Shows the boat or plane that has a challenge right now, with a clock that counts down. It fades when time is up.
