@@ -22,9 +22,9 @@ async function startQuiz() {
 }
 Object.assign(Lesson, {
   planQuiz() {
-    const T = this.T, N = this.N, x = this.prog.x, hear = Voice.can(this.lang), all = quizWords(this.lang).filter(w => T.w[w]), ask = all.filter(w => this.own ? PICS[w] !== '-' : bare(T.w[w]) !== bare(N.w[w])); this.known = all;
+    const T = this.T, N = this.N, x = this.prog.x, hear = Voice.can(this.lang), all = quizWords(this.lang).filter(w => T.w[w] && N.w[w] && !Levels.item('w', w).off), ask = all.filter(w => this.own ? PICS[w] !== '-' : bare(T.w[w]) !== bare(N.w[w])); this.known = all;
     // Words that went wrong lately come first, then the rest in any order. Longer quizzes ask for a word a second time, but in another way.
-    const pool = shuffle(ask.length ? ask : all).sort((a, b) => (x[b] ? 1 : 0) - (x[a] ? 1 : 0)), lines = this.own ? [] : shuffle(Object.keys(this.prog.f || {}).map(Number).filter(i => T.p[i])); this.words = pool; this.phrases = phrasesFor(this.stars);
+    const pool = shuffle(ask.length ? ask : all).sort((a, b) => (x[b] ? 1 : 0) - (x[a] ? 1 : 0)), lines = this.own ? [] : shuffle(Object.keys(this.prog.f || {}).map(Number).filter(i => T.p[i] && N.p[i] && !Levels.item('p', i).off)); this.words = pool; this.phrases = phrasesFor(this.stars);
     const kinds = w => [...(this.own ? [] : ['choose', 'back']), ...(PICS[w] !== '-' ? ['pic'] : []), ...(hear ? ['listen'] : []), ...(this.spells(w) && this.prog.s.star.slice(2).some(n => n) ? ['spell'] : [])], used = {}, out = [], nLines = Math.min(lines.length, Math.floor(this.quiz * .3));
     for (const p of lines.slice(0, nLines)) { const long = this.tokens(p).length; out.push({ k: pick(['choose', 'back', ...(long > 1 ? ['build', 'build'] : [])]), p }); }
     for (let i = 0; out.length < this.quiz; i++) { const w = pool[i % pool.length], left = kinds(w).filter(k => !(used[w] ||= []).includes(k)), k = pick(left.length ? left : kinds(w)) || 'back'; used[w].push(k); out.push({ k, w }); }

@@ -21,7 +21,7 @@ Object.assign(Lesson, {
   hangTap(b) {
     const h = this.hang, c = b.dataset.h; b.disabled = true; if (!h.need.has(c)) { b.classList.add('no'); h.slips++; Sound.play('off'); return this.hangDraw(); }
     b.classList.add('yes'); this.hangShow(c); Sound.play('tile', 6 - h.need.size); if (h.need.size) return;
-    const x = S.st; x.hang = (x.hang || 0) + 1; if (!h.slips) x.hangOk = (x.hangOk || 0) + 1; this.say(this.speak); this.react($('.hang .av'), true); this.result(true, null);
+    const x = S.st; if (!this.test) { x.hang = (x.hang || 0) + 1; if (!h.slips) x.hangOk = (x.hangOk || 0) + 1; } this.say(this.speak); this.react($('.hang .av'), true); this.result(true, null);
   },
   hangShow(c, late) { this.hang.need.delete(c); $$('.hword u').forEach(u => { if (u.dataset.c === c) { u.textContent = u.dataset.x; u.classList.add(late ? 'late' : 'on'); } }); },
   // The character draws the next part. A new part starts the clock again.
