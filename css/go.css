@@ -21,9 +21,9 @@
 [data-mode=go] #nav button.dot::after{inset-inline-end:calc(50% - 22px)}
 
 /* ---------- The map: wooden signs above the tabs. They hang from a rope across the screen, the lower row from the upper one, and swing around their strings ---------- */
-[data-mode=go]{--r2:calc(var(--tabs) + 14px);--r1:calc(var(--r2) + 68px)}
+[data-mode=go]{--r2:calc(var(--tabs) + 14px);--r1:calc(var(--r2) + 68px);--sink:calc(var(--r1) + 100px)}
 #gorope{display:none}[data-mode=go]:not([data-view=""]) #gorope{display:block;position:fixed;z-index:19;left:0;top:0;pointer-events:none;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .2s}#gorope canvas{display:block}
-[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn){top:auto;margin:0;height:54px;padding:4px 10px 0;gap:6px;width:calc(50cqw - 16px);font-size:16px;transform:none;translate:0 280px;transform-origin:50% 0;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .3s;animation:none!important}
+[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn){top:auto;margin:0;height:54px;padding:4px 10px 0;gap:6px;width:calc(50cqw - 16px);font-size:16px;transform:none;translate:0 var(--sink);transform-origin:50% 0;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .3s;animation:none!important}
 /* the strings are drawn by Mode.hang, so the ones in the picture of a sign are off */
 [data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn) .sign g:is(.r1,.r2),#dock .sign g:is(.r1,.r2){display:none}[data-mode=go]>#langBtn .sign :is(.r1,.r2){transform:none!important}
 [data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn) .sign,#dock .sign{clip-path:none!important;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -33,9 +33,10 @@
 [data-mode=go][data-view=cont] #langBtn{width:calc(50cqw - 16px)}[data-mode=go][data-view=cont] #langBtn .cl-text{font-size:17px}
 [data-mode=go][data-view=cont] #diffBtn{left:auto;right:11px;bottom:var(--r1);opacity:1;pointer-events:auto;z-index:21}
 [data-mode=go][data-view=world]>:is(#langBtn,#diffBtn,#boardBtn),[data-mode=go][data-view=cont]>:is(#langBtn,#diffBtn){translate:0 0}
-[data-mode=go].flying>:is(#langBtn,#diffBtn,#boardBtn,#gorope){translate:0 280px!important}[data-mode=go]:is(.panel-open,.flying) #gorope{opacity:0}
+/* while the map flies somewhere, the signs and their ropes slide down behind the tabs as one piece, and come back up when it is there */
+[data-mode=go].flying>:is(#langBtn,#diffBtn,#boardBtn,#gorope,#dock){translate:0 var(--sink)!important;pointer-events:none!important;transition:translate .32s cubic-bezier(.5,0,.8,.5)!important}[data-mode=go].panel-open>:is(#langBtn,#diffBtn,#boardBtn,#gorope){translate:0 var(--sink)!important}[data-mode=go].panel-open #gorope{opacity:0}
 [data-mode=go]:not([data-view=""]) #dock{position:fixed;z-index:20;left:12px;right:12px;bottom:var(--r2);display:flex;gap:8px;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .2s}
-[data-mode=go]:is(.flying,.panel-open,[data-view=world]) #dock{translate:0 280px;opacity:0;pointer-events:none}
+[data-mode=go]:is(.panel-open,[data-view=world]) #dock{translate:0 var(--sink);opacity:0;pointer-events:none}
 #dock button{position:relative;flex:1 1 0;min-width:0;height:54px;padding-top:3px;color:#3b210c;display:flex;align-items:center;justify-content:center;gap:3px;font:700 24px/1 Fredoka,"Noto Sans",system-ui,sans-serif;transform-origin:50% 0;filter:drop-shadow(0 4px 5px #0d3a5a45)}
 #dock button :is(b,span){position:relative}#dock button span{color:#ffe04a;font-size:23px;-webkit-text-stroke:3.5px #5b3516;paint-order:stroke fill}#dock button:active{filter:brightness(.9)}#dock .gold .sign{filter:hue-rotate(12deg) saturate(1.9) brightness(1.18)}[data-theme=dark] #dock .sign{filter:brightness(.72)}[data-theme=dark] #dock button{color:#fff}
 /* the way back is where the player's face was */
