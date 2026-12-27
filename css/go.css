@@ -7,7 +7,8 @@
 .gome{flex:none;width:44px;height:44px;border-radius:50%;background:var(--sel);border:2px solid var(--selb);overflow:hidden;padding:2px}.gome .av{width:100%;height:100%;display:block}
 .gotitle{flex:1;min-width:0;font:600 21px/1.15 Fredoka,"Noto Sans",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
 #gobar .mycoins{flex:none;min-height:40px;background:none;padding:0}
-[data-mode=go]:is([data-view=cont][data-tab=map],[data-tab=board],[data-tab=user],[data-tab=friends],[data-tab=chat]) .gome{visibility:hidden}
+[data-mode=go]:is([data-view=cont][data-tab=map],[data-tab=board],[data-tab=user],[data-tab=friends],[data-tab=chat],[data-tab=rewards][data-deep]) .gome{visibility:hidden}
+[data-mode=go][data-tab=rewards][data-deep]>#backBtn{opacity:1!important;pointer-events:auto!important}
 
 /* ---------- The tabs at the bottom, with their names ---------- */
 [data-mode=go] #nav{left:0;right:0;bottom:0;width:100%;max-width:none;height:var(--tabs);padding:0 max(4px,calc(50cqw - 290px)) var(--safe-b);gap:0;border-radius:0;border-top:2px solid var(--line);box-shadow:none;transform:translateY(110%);align-items:stretch}
@@ -16,25 +17,29 @@
 [data-mode=go] #nav button .ic{width:28px;height:28px;padding:0;opacity:1!important;transform:none!important}
 [data-mode=go] #nav button span{max-width:100%!important;padding:0 2px!important;opacity:1;transform:none;color:inherit;font:700 clamp(9.5px,2.95cqw,11.5px)/1.15 Nunito,"Noto Sans",system-ui,sans-serif!important;text-align:center;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 [data-mode=go] #nav button.on{color:var(--go)}[data-mode=go] #nav button.on::before{content:"";position:absolute;top:-2px;width:44px;height:4px;border-radius:0 0 4px 4px;background:var(--go)}
-[data-mode=go] #nav [data-tab=map] .ic{width:46px;height:46px;margin-top:-22px;padding:5px;border-radius:50%;background:var(--card);box-shadow:0 0 0 2px var(--line)}[data-mode=go] #nav [data-tab=map].on .ic{box-shadow:0 0 0 3px var(--go)}[data-mode=go] #nav [data-tab=map].on::before{display:none}
+[data-mode=go] #nav [data-tab=map] .ic{width:35px;height:35px;margin:-3px 0 -1px;padding:2px;border-radius:50%;background:var(--sel);box-shadow:0 0 0 2px var(--line)}[data-mode=go] #nav [data-tab=map].on .ic{box-shadow:0 0 0 3px var(--go)}[data-mode=go] #nav [data-tab=map].on::before{display:none}
 [data-mode=go] #nav button.dot::after{inset-inline-end:calc(50% - 22px)}
 
-/* ---------- The map: its buttons are above the tabs ---------- */
-[data-mode=go] .signbtn{transition:transform .5s cubic-bezier(.3,1.2,.5,1),opacity .3s;filter:none;translate:none!important;animation:none!important;transform:translateY(260px)}[data-mode=go] .signbtn .sign{display:none}
-[data-mode=go] :is(#langBtn,#diffBtn,#boardBtn){top:auto;margin:0;height:52px;padding:4px 12px;border-radius:18px;background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 #0d3a5a30;width:calc(50cqw - 17px);font-size:16px}
-[data-mode=go] .signbtn .cl-text{text-shadow:none!important;max-width:none!important;display:-webkit-box!important;font-size:16px}
-[data-mode=go] #diffBtn{left:12px;bottom:calc(var(--tabs) + 24px)}[data-mode=go] #boardBtn{left:auto;right:12px;bottom:calc(var(--tabs) + 24px)}
-[data-mode=go] #langBtn{left:12px;bottom:calc(var(--tabs) + 86px);width:calc(100cqw - 24px);height:58px;background:var(--go);border-color:var(--go);color:#fff;box-shadow:0 4px 0 var(--god)}[data-mode=go] #langBtn .cl-text{font:600 19px/1.15 Fredoka,"Noto Sans",system-ui,sans-serif}
-[data-mode=go][data-view=cont] #langBtn{width:calc(50cqw - 17px);height:52px;bottom:calc(var(--tabs) + 94px);background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:0 4px 0 #0d3a5a30}[data-mode=go][data-view=cont] #langBtn .cl-text{font:inherit}
-[data-mode=go][data-view=cont] #diffBtn{left:auto;right:12px;bottom:calc(var(--tabs) + 94px);opacity:1;transform:none;pointer-events:auto}
-[data-mode=go][data-view=world] :is(#langBtn,#diffBtn,#boardBtn){transform:none}[data-mode=go][data-view=cont] #langBtn{transform:none}
-[data-mode=go].flying>.signbtn{transform:translateY(260px)!important}
-[data-mode=go]:not([data-view=""]) #dock{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(var(--tabs) + 24px);display:flex;gap:8px;transition:transform .5s cubic-bezier(.3,1.2,.5,1),opacity .2s}
-[data-mode=go]:is(.flying,.panel-open,[data-view=world]) #dock{transform:translateY(260px);opacity:0;pointer-events:none}
-#dock button{flex:1 1 0;min-width:0;height:58px;border-radius:18px;background:var(--go);box-shadow:0 4px 0 var(--god);color:#fff;display:flex;align-items:center;justify-content:center;gap:3px;font:700 24px/1 Fredoka,"Noto Sans",system-ui,sans-serif}#dock button span{color:#ffe27a;font-size:22px}#dock button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--god)}#dock .gold{background:var(--gold);box-shadow:0 4px 0 var(--goldd);color:#5a3a00}
+/* ---------- The map: wooden signs above the tabs. They hang from a rope across the screen, the lower row from the upper one, and swing around their strings ---------- */
+[data-mode=go]{--r2:calc(var(--tabs) + 14px);--r1:calc(var(--r2) + 68px)}
+#gorope{display:none}[data-mode=go]:not([data-view=""]) #gorope{display:block;position:fixed;z-index:19;left:0;right:0;bottom:calc(var(--r1) + 60px);height:24px;pointer-events:none;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .2s}#gorope svg{display:block;width:100%;height:100%;overflow:visible}
+[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn){top:auto;margin:0;height:54px;padding:4px 10px 0;gap:6px;width:calc(50cqw - 16px);font-size:16px;transform:none;translate:0 280px;transform-origin:50% -18px;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .3s;animation:gowob 2.9s ease-in-out infinite alternate!important}
+@keyframes gowob{from{rotate:-1.7deg}to{rotate:1.7deg}}@keyframes gowob2{from{rotate:-.8deg}to{rotate:.8deg}}.still[data-mode=go] :is(.signbtn,#dock button){animation:none!important}
+[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn) .sign,#dock .sign{position:absolute;inset:0;width:100%;height:100%;overflow:visible;clip-path:inset(-20px -12px -12px)}
+[data-mode=go]>#backBtn{animation:none!important;filter:none}[data-mode=go] #backBtn .sign{display:none}[data-mode=go] .signbtn .cl-text{max-width:none!important;display:-webkit-box!important;font-size:clamp(13px,4.1cqw,16px)}
+[data-mode=go] #diffBtn{left:11px;bottom:var(--r2);animation-duration:2.5s!important}[data-mode=go] #boardBtn{left:auto;right:11px;bottom:var(--r2);animation-delay:-1.3s!important}
+[data-mode=go] #langBtn{left:12px;bottom:var(--r1);width:calc(100cqw - 24px);z-index:21;animation-name:gowob2!important}[data-mode=go] #langBtn .cl-text{font:600 19px/1.15 Fredoka,"Noto Sans",system-ui,sans-serif}
+[data-mode=go][data-view=cont] #langBtn{width:calc(50cqw - 16px);animation-name:gowob!important}[data-mode=go][data-view=cont] #langBtn .cl-text{font-size:17px}
+[data-mode=go][data-view=cont] #diffBtn{left:auto;right:11px;bottom:var(--r1);opacity:1;pointer-events:auto;z-index:21}
+[data-mode=go][data-view=world]>:is(#langBtn,#diffBtn,#boardBtn),[data-mode=go][data-view=cont]>:is(#langBtn,#diffBtn){translate:0 0}
+[data-mode=go].flying>:is(#langBtn,#diffBtn,#boardBtn,#gorope){transform:none!important;translate:0 280px!important}[data-mode=go]:is(.panel-open,.flying) #gorope{opacity:0}
+[data-mode=go]:not([data-view=""]) #dock{position:fixed;z-index:20;left:12px;right:12px;bottom:var(--r2);display:flex;gap:8px;transition:translate .5s cubic-bezier(.3,1.2,.5,1),opacity .2s}
+[data-mode=go]:is(.flying,.panel-open,[data-view=world]) #dock{translate:0 280px;opacity:0;pointer-events:none}
+#dock button{position:relative;flex:1 1 0;min-width:0;height:54px;padding-top:3px;color:#3b210c;display:flex;align-items:center;justify-content:center;gap:3px;font:700 24px/1 Fredoka,"Noto Sans",system-ui,sans-serif;transform-origin:50% -18px;animation:gowob 2.6s ease-in-out infinite alternate;filter:drop-shadow(0 4px 5px #0d3a5a45)}#dock button:nth-child(2n){animation-duration:3.1s;animation-delay:-1.4s}#dock button:nth-child(3n){animation-duration:2.3s;animation-delay:-.7s}
+#dock button :is(b,span){position:relative}#dock button span{color:#ffe04a;font-size:23px;-webkit-text-stroke:3.5px #5b3516;paint-order:stroke fill}#dock button:active{filter:brightness(.9)}#dock .gold .sign{filter:hue-rotate(12deg) saturate(1.9) brightness(1.18)}[data-theme=dark] #dock .sign{filter:brightness(.72)}[data-theme=dark] #dock button{color:#fff}
 /* the way back is where the player's face was */
 [data-mode=go] #backBtn{top:calc(6px + var(--safe-t));left:12px;width:44px;height:44px;border-radius:50%;background:var(--sel);border:2px solid var(--selb);color:var(--ink);padding:0}[data-mode=go] #backBtn .ic{width:24px;height:24px}
-[data-mode=go]:is([data-tab=board],[data-tab=user],[data-tab=friends],[data-tab=chat]) #backBtn,[data-mode=go][data-view=cont] #backBtn{transform:none}[data-mode=go].flying>#backBtn{transform:none!important}
+[data-mode=go]:is([data-tab=board],[data-tab=user],[data-tab=friends],[data-tab=chat],[data-tab=rewards][data-deep]) #backBtn,[data-mode=go][data-view=cont] #backBtn{transform:none}[data-mode=go].flying>#backBtn{transform:none!important}
 [dir=rtl] [data-mode=go] #backBtn,[data-mode=go]:has(#gobar[dir=rtl]) #backBtn{left:auto;right:12px}
 
 /* ---------- Pages lie between the two bars ---------- */
@@ -48,10 +53,16 @@
 .gochips button,[data-mode=go] .bmetrics button{flex:none;min-height:44px;padding:6px 16px;border-radius:99px;background:var(--card);border:2px solid var(--line);font:800 15px/1.2 Nunito,"Noto Sans",system-ui,sans-serif;white-space:nowrap}.gochips [aria-selected=true],[data-mode=go] .bmetrics [aria-selected=true]{background:var(--go);border-color:var(--go);color:#fff}
 [data-mode=go] .bmetrics{display:flex;overflow-x:auto;margin:0 -12px;padding:10px 12px;scrollbar-width:none}[data-mode=go] .bmetrics::-webkit-scrollbar{display:none}
 
-/* shop: one section at a time, its name is in the row above */
-[data-mode=go] .stock .ptitle h2,[data-mode=go] .sset>.sh{display:none}[data-mode=go] .stock .ptitle{justify-content:center;margin-top:0}[data-mode=go] .stock,[data-mode=go] .sset{margin-top:0}
-/* passes: the passes and the tabs stay on top, the rest scrolls below */
-[data-mode=go] .pinfo{margin-top:10px;padding:14px 16px}[data-mode=go] .pinfo h2{font-size:22px}[data-mode=go] .track{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+/* settings: a tab with one section doesn't need its title twice */
+[data-mode=go][data-tab=settings] .sset:first-of-type{margin-top:0}[data-mode=go] :is([data-s=sAcct],[data-s=sGen],.sset:not([data-s]))>.sh{display:none}[data-mode=go] :is([data-s=sGen],[data-s=uiMode],[data-s=sAcct]){margin-top:0}
+[data-mode=go] .stock:first-of-type{margin-top:0}
+/* passes: catalogues from top to bottom, then the passes in one of them, then the pass */
+.shelf{display:grid;gap:12px}.shelf button{position:relative;min-height:128px;border-radius:24px;padding:16px 18px;background:linear-gradient(135deg,#ffffff38,#fff0 50%,#00000038),var(--tc);color:#fff;box-shadow:inset 0 -5px 0 #0004;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;align-items:center;text-align:start;overflow:hidden;animation:popin .4s cubic-bezier(.3,1.4,.5,1) calc(var(--i)*50ms) backwards}
+.shelf button:active{transform:scale(.98)}.shelf b{font:600 clamp(20px,6.4cqw,27px)/1.1 Fredoka,"Noto Sans",system-ui,sans-serif;overflow-wrap:anywhere;align-self:end;text-shadow:0 1px 2px #0005}.shelf .many{grid-row:2;justify-self:start;align-self:start;margin-top:8px;display:flex;align-items:center;gap:5px;background:#0004;border-radius:99px;padding:3px 11px;font-size:15px}.shelf .many .ic{width:19px;height:19px}
+.fan{grid-column:2;grid-row:1/3;display:flex;padding-inline-start:8px}.fan i{width:64px;height:88px;border-radius:14px;background:linear-gradient(160deg,var(--p1),var(--p2));border:3px solid #fff;display:grid;place-items:center;box-shadow:0 3px 6px #0004;margin-inline-start:-26px;rotate:-9deg}.fan i:nth-child(2){rotate:1deg;translate:0 -4px}.fan i:nth-child(3){rotate:11deg}.fan .item{width:46px;height:52px}
+.shelf .new,.pgrid .new{position:absolute;top:8px;inset-inline-end:8px;width:15px;height:15px;border-radius:50%;background:var(--red);border:2px solid #fff}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,44cqw),1fr));gap:12px}.pgrid .pcard{position:relative;opacity:1;min-height:176px;padding:14px 8px;justify-content:center;box-shadow:0 4px 0 #0d3a5a30;animation:popin .4s cubic-bezier(.3,1.4,.5,1) calc(var(--i)*40ms) backwards}.pgrid .pcard .item{height:78px}.pgrid .pcard b{font-size:18px}
+[data-mode=go] #pbody>:is(.tiers,.passes,.passes+.sbar){display:none}[data-mode=go] #pbody>.pinfo{margin-top:0;padding:16px}[data-mode=go] .pinfo h2{display:none}[data-mode=go] .track{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 [data-mode=go] .pinfo .acts .btn{flex:1}
 /* quiz: the player on top, the choices and Start for the thumb */
 [data-mode=go][data-tab=quiz] #pbody{display:flex;flex-direction:column}[data-mode=go][data-tab=quiz] #pbody>*{flex:none}[data-mode=go][data-tab=quiz] #pbody .hero{flex:1 1 150px;height:auto;min-height:140px;max-height:360px;margin-bottom:12px}[data-mode=go][data-tab=quiz] #pbody .hero>.av{position:absolute;inset:0;height:100%;width:auto;margin:auto}[data-mode=go][data-tab=quiz] .qcard{margin-top:auto}
@@ -60,7 +71,7 @@
 [data-mode=go][data-tab=profile] .hero{height:clamp(190px,38cqh,340px)}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}.modes button{border:3px solid var(--line);border-radius:18px;background:var(--bg);padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}.modes [aria-pressed=true]{border-color:var(--go);background:var(--sel)}.modes svg{height:74px}.modes b{font:600 18px/1.2 Fredoka,"Noto Sans",system-ui,sans-serif}.modes small{color:var(--mute);font-size:13.5px;line-height:1.3}
 
-[data-mode=go] #tour .guide.dock{top:auto;bottom:calc(var(--tabs) + 166px);transform:translateX(-50%)}
+[data-mode=go] #tour .guide.dock{top:auto;bottom:calc(var(--tabs) + 172px);transform:translateX(-50%)}
 
 /* ---------- Windows are sheets that rise from the bottom ---------- */
 [data-mode=go] #modal{padding:0;place-items:end center}
@@ -83,12 +94,12 @@
 [data-mode=go] #lfoot:is(.ok,.bad) .inner{flex-direction:column;align-items:stretch}
 
 /* tablets and computers: the same, with the buttons in the middle */
-@container (min-width:700px){[data-mode=go] #modal{padding:0 16px}[data-mode=go]:not([data-view=""]) #dock{left:calc(50cqw - 290px);right:calc(50cqw - 290px)}[data-mode=go] #diffBtn{left:calc(50cqw - 290px);width:284px}[data-mode=go] #boardBtn{right:calc(50cqw - 290px);width:284px}[data-mode=go] #langBtn{left:calc(50cqw - 290px);width:580px}[data-mode=go][data-view=cont] #langBtn{width:284px}[data-mode=go][data-view=cont] #diffBtn{right:calc(50cqw - 290px)}}
+@container (min-width:700px){[data-mode=go] #modal{padding:0 16px}[data-mode=go]:not([data-view=""]) #dock{left:calc(50cqw - 290px);right:calc(50cqw - 290px)}[data-mode=go]>#diffBtn{left:calc(50cqw - 290px);width:284px}[data-mode=go]>#boardBtn{right:calc(50cqw - 290px);width:284px}[data-mode=go]>#langBtn{left:calc(50cqw - 290px);width:580px}[data-mode=go][data-view=cont]>#langBtn{width:284px}[data-mode=go][data-view=cont]>#diffBtn{left:auto;right:calc(50cqw - 290px)}}
 /* phones held sideways: lower bars, and all the buttons of the map in one row */
 @container (max-height:500px) and (orientation:landscape){
-[data-mode=go]>*{--bar:calc(46px + var(--safe-t));--tabs:calc(50px + var(--safe-b))}[data-mode=go] .gome,[data-mode=go] #backBtn{width:38px;height:38px}[data-mode=go] #backBtn{top:calc(4px + var(--safe-t))}
-[data-mode=go] #nav button{flex-direction:row;gap:6px}[data-mode=go] #nav button .ic{width:24px;height:24px}[data-mode=go] #nav [data-tab=map] .ic{width:34px;height:34px;margin-top:0;padding:3px}
-[data-mode=go] :is(#langBtn,#diffBtn,#boardBtn),[data-mode=go]:not([data-view=""]) #dock{bottom:calc(var(--tabs) + 12px)!important;height:48px!important}#dock button{height:46px}
+[data-mode=go]>*{--bar:calc(46px + var(--safe-t));--tabs:calc(50px + var(--safe-b));--r2:calc(var(--tabs) + 10px);--r1:var(--r2)}[data-mode=go]:not([data-view=""]) #gorope{bottom:calc(var(--r1) + 52px)}[data-mode=go] .gome,[data-mode=go] #backBtn{width:38px;height:38px}[data-mode=go] #backBtn{top:calc(4px + var(--safe-t))}
+[data-mode=go] #nav button{flex-direction:row;gap:6px}[data-mode=go] #nav button .ic{width:24px;height:24px}[data-mode=go] #nav [data-tab=map] .ic{width:34px;height:34px;margin:0;padding:3px}
+[data-mode=go]>:is(#langBtn,#diffBtn,#boardBtn){height:46px}#dock button{height:46px}
 [data-mode=go][data-view] #langBtn{left:12px;width:calc(44cqw - 20px)}[data-mode=go][data-view] #diffBtn{left:44cqw;right:auto;width:calc(28cqw - 8px)}[data-mode=go] #boardBtn{right:12px;width:calc(28cqw - 12px)}
 [data-mode=go][data-view=cont] #langBtn{width:calc(24cqw - 12px)}[data-mode=go][data-view=cont] #diffBtn{left:calc(24cqw + 8px);width:calc(24cqw - 12px)}[data-mode=go]:not([data-view=""]) #dock{left:calc(48cqw + 4px);right:12px}
 }
@@ -98,3 +109,5 @@
 [data-mode=go] .seg>.opts:not(.pics) .opt,[data-mode=go] .match .opt{min-height:46px;padding:5px 10px;font-size:16.5px}[data-mode=go] .seg .opts{gap:8px}[data-mode=go] .match>div{gap:7px}[data-mode=go] .tile{min-height:44px;min-width:42px;padding:5px 10px;font-size:17px}[data-mode=go] .slots{min-height:54px;margin-bottom:8px;padding:4px 0}
 [data-mode=go] #lfoot{padding:7px 12px calc(9px + var(--safe-b))}[data-mode=go] #lfoot .btn{min-height:48px}[data-mode=go] .s-talk .scene.two{height:176px!important}[data-mode=go] .scene.one{max-height:112px}[data-mode=go] .cards{gap:8px}[data-mode=go] .card{padding:6px}
 }
+/* the three tabs of the settings are always all in sight */
+[data-mode=go][data-tab=settings] .gochips button{flex:1 1 auto;min-width:0;padding:6px 8px;font-size:clamp(13px,4cqw,15px);line-height:1.1;white-space:normal;overflow-wrap:anywhere}

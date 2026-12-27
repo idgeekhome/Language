@@ -1,9 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // Admins. The first one is fixed here by the id of the account, so a changed name can't pass it on and nobody can remove it. The others are in the "admins" collection.
-    function first() { return '6Y6PGI5veqTR6wYNHOLPGCUnV7R2'; }
-    function isAdmin() { return request.auth != null && (request.auth.uid == first() || exists(/databases/$(db)/documents/admins/$(request.auth.uid))); }
+    // Admins. The permanent ones are fixed here by the ids of their accounts, so a changed name can't pass it on and nobody can remove them. The others are in the "admins" collection.
+    function permanent() { return ['6Y6PGI5veqTR6wYNHOLPGCUnV7R2', 'fy1Xcmr82gaOcVwksotufOPmtPk1']; }
+    function isAdmin() { return request.auth != null && (request.auth.uid in permanent() || exists(/databases/$(db)/documents/admins/$(request.auth.uid))); }
     // A ban ends at a time in milliseconds, or never when that is 0.
     function ban() { return /databases/$(db)/documents/bans/$(request.auth.uid); }
     function banned() { return exists(ban()) && (get(ban()).data.until == 0 || get(ban()).data.until > request.time.toMillis()); }
@@ -25,7 +25,7 @@ service cloud.firestore {
                             && request.resource.data.name is string && request.resource.data.name.size() < 40
                             && request.resource.data.by == request.auth.uid
                             && request.resource.data.until is int && request.resource.data.until >= 0
-                            && uid != first() && !exists(/databases/$(db)/documents/admins/$(uid));
+                            && !(uid in permanent()) && !exists(/databases/$(db)/documents/admins/$(uid));
     }
     // What admins changed in the app: shop, passes, quiz and text. Everyone reads it, also before signing in.
     match /config/live {

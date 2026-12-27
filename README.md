@@ -26,7 +26,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/land.js` | continent outlines, simplified from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 | `js/art.js` | the map's vector drawings (landmarks, nature, vehicles) |
 | `js/wonders.js` | what landmarks do when they are tapped, and their moving parts (clock hands, sails, beam) |
-| `js/paint.js` | paints the map: land as finished pictures, everything that moves on one canvas above it |
+| `js/paint.js` | paints the map: land as finished pictures, what stands still as another one, what moves and the clouds on canvases above them |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
 | `js/lesson.js` | generated levels, endless mode, boat and plane challenges, bonus objectives, results |
 | `js/quiz.js` | the Quiz tab: questions about learned words and sentences, no hints, results at the end |
@@ -58,7 +58,7 @@ Guest mode plays without an account. A guest is kept in memory only, so it is go
 
 ## Admins
 
-The first admin is named by account id in both `js/config.js` and `firestore.rules`; the two must match. Other admins are added and removed in the Admin tab. `firestore.rules` is what enforces admin rights and bans, so paste it again whenever it changes.
+The permanent admins are named by account id in both `js/config.js` and `firestore.rules`; the two must match. Other admins are added and removed in the Admin tab. `firestore.rules` is what enforces admin rights and bans, so paste it again whenever it changes.
 
 Changes made in admin mode are one document, `config/live`, that every device reads. Swaps in the shop and of time limited passes end when that part of the shop changes anyway. An open app looks for changes and bans every 5 minutes.
 
