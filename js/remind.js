@@ -52,7 +52,7 @@ const Remind = {
   async wipe() { try { for (const x of await OnlineSocial.list('push', 'uid')) await Cloud.call('DELETE', null, false, '/push/' + x.key); } catch { } await this.drop(); },
 
   /* ---------- Setting it up, by one of the two permanent admins ---------- */
-  card() { return `<div class="card-s adform rmdset"><p class="note">${esc(t(this.key ? 'rmdOk' : 'rmdMakeT'))}</p><button class="btn ${this.key ? 'ghost' : 'go'} wide">${esc(t('rmdMake'))}</button></div>`; },
+  card() { return `<div class="card-s rmdset"><p class="note">${esc(t(this.key ? 'rmdOk' : 'rmdMakeT'))}</p><button class="btn ${this.key ? 'ghost' : 'go'} wide">${esc(t('rmdMake'))}</button></div>`; },
   adminWire(b) {
     const box = $('.rmdset', b); if (!box) return; const draw = () => { box.outerHTML = this.card(); this.adminWire(b); };
     $('button', box).onclick = async e => {
