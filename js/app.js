@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c75', 'c74', 'c73', 'c72', 'c70', 'c71', 'c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c76', 'c75', 'c74', 'c73', 'c72', 'c70', 'c71', 'c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   spot: ic('<path d="M12 1.500A7.500 7.500 0 0 1 19.500 9C19.500 14 12 22.500 12 22.500S4.500 14 4.500 9A7.500 7.500 0 0 1 12 1.500Z" fill="#ff5a3c"/><circle cx="12" cy="9" r="3" fill="#fff"/>'),
@@ -42,6 +42,14 @@ const claimable = id => { if (Live.off(id)) return []; const l = passLevel(id), 
 const pwField = (id, label, auto) => `<label for="${id}">${esc(t(label))}</label><div class="pw"><input id="${id}" class="field" type="password" dir="ltr" maxlength="128" autocomplete="${auto}" autocapitalize="off" spellcheck="false"><button type="button" class="peek" data-peek="${id}" aria-pressed="false" aria-label="${esc(t('pwShow'))}">${ICON.shut}</button></div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-peek]'); if (!b) return; const i = $('#' + b.dataset.peek), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.innerHTML = on ? ICON.eye : ICON.shut; b.setAttribute('aria-pressed', on); i.focus({ preventScroll: true }); });
 const errLine = '<p class="err" role="alert"></p>';
+// Errors about a name or a secret word are shown right under that box, and the box turns red, so it is clear which one to change.
+const errFor = id => `<p class="err" data-for="${id}" role="alert"></p>`, ERR_BOX = { uShort: '#uname,#rname', uBad: '#uname,#rname', swNone: '#sword', swBad: '#sword' };
+const noErr = f => { $$('.err', f).forEach(e => { e.textContent = ''; }); $$('[aria-invalid]', f).forEach(i => i.removeAttribute('aria-invalid')); };
+function showErr(f, bad) {
+  noErr(f); const i = ERR_BOX[bad] && $(ERR_BOX[bad], f), err = i && $(`.err[data-for="${i.id}"]`, f) || $('.err:not([data-for])', f) || $('.err', f); err.textContent = t(bad);
+  if (i) { i.setAttribute('aria-invalid', 'true'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } else err.scrollIntoView({ block: 'nearest' }); Sound.play('wrong');
+}
+const nameField = (id, v) => `<label for="${id}">${esc(t('username'))}</label><input id="${id}" class="field" dir="auto" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(v)}">${errFor(id)}`;
 let toasts = Promise.resolve();
 let waiting = 0; // when many things are won at once, only the first few are announced
 function toast(icon, text, ms = 1900) { if (waiting > 4) return; waiting++; toasts = toasts.then(async () => { const d = document.createElement('div'); d.className = 'toast'; d.dir = 'auto'; d.setAttribute('role', 'status'); d.innerHTML = icon + `<span>${esc(text)}</span>`; $('#toasts').append(d); Sound.play('claim'); await new Promise(r => setTimeout(r, ms)); waiting--; d.classList.add('bye'); setTimeout(() => d.remove(), 350); }); }
@@ -54,8 +62,8 @@ function ask(html, btns, setup, act) {
     let beside = false; addEventListener('keydown', key); m.onpointerdown = e => { beside = e.target === m; }; m.onclick = async e => {
       if (e.target === m) { if (beside && !acting) { Sound.play('off'); end(btns.length > 1 ? 0 : btns[0][2]); } return; } // a click next to the box closes it
       const b = e.target.closest('[data-b]'); if (!b || acting) return; const v = btns[b.dataset.b][2]; if (!v || !act) return end(v);
-      const err = $('.err', m); acting = true; b.disabled = true; b.textContent = t('checking'); err.textContent = ''; let bad; try { bad = await act(); } catch (x) { bad = authErr(x); } acting = false; b.disabled = false; b.textContent = btns[b.dataset.b][0];
-      if (bad) { err.textContent = t(bad); Sound.play('wrong'); } else end(v);
+      acting = true; b.disabled = true; b.textContent = t('checking'); noErr(m); let bad; try { bad = await act(); } catch (x) { bad = authErr(x); } acting = false; b.disabled = false; b.textContent = btns[b.dataset.b][0];
+      if (bad) showErr(m, bad); else end(v);
     };
     m.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); $$('[data-b]', m).pop().click(); } }; setup && setup(m); if (!setup) $('.btn', m)?.focus({ preventScroll: true });
   });
@@ -199,12 +207,12 @@ function page(html, btn, run, links = []) {
   document.body.dataset.view = ''; $('#nav').classList.remove('up'); const sky = $('#sky'); sky.hidden = false; sky.classList.remove('gone');
   sky.innerHTML = `<div class="skybank">${cloudBank('sky', 420)}</div><div class="skybank b2">${cloudBank('sky2', 420)}</div><div class="seam">${cloudBank('seam', 420)}</div><form class="popup" data-ui novalidate><img src="icons/icon-192.png" alt="" width="64" height="64">${html}<div class="pdone">${btn ? `<button class="btn go wide" id="udone">${esc(t(btn))}</button>` : ''}${links.map(([k], i) => `<button type="button" class="link" data-link="${i}">${esc(t(k))}</button>`).join('')}</div></form>`;
   applyDir(); const f = $('.popup', sky); $$('[data-link]', f).forEach(b => b.onclick = () => { if (!acting) { Sound.play('tap'); links[b.dataset.link][1](); } });
-  f.oninput = () => { const e = $('.err', f); if (e) e.textContent = ''; };
+  f.oninput = () => noErr(f);
   f.onsubmit = async e => {
     e.preventDefault(); if (acting || !btn) return; const b = $('#udone'); acting = true; b.disabled = true; b.textContent = t('checking'); let bad; try { bad = await run(); } catch (x) { bad = authErr(x); } acting = false; if (!bad || !b.isConnected) return;
-    b.disabled = false; b.textContent = t(btn); const err = $('.err', f); err.textContent = t(bad); err.scrollIntoView({ block: 'nearest' }); Sound.play('wrong');
+    b.disabled = false; b.textContent = t(btn); showErr(f, bad);
   };
-  if ($('#ulang')) $('#ulang').onchange = async e => { const v = e.target.value; try { await loadLang(v); guestLang = v; World.texts(); signup(); } catch { $('.err', f).textContent = t('netErr'); } };
+  if ($('#ulang')) $('#ulang').onchange = async e => { const v = e.target.value; try { await loadLang(v); guestLang = v; World.texts(); signup(); } catch { showErr(f, 'netErr'); } };
 }
 // Where someone without an account starts: email and password first, then the name and the character.
 function signup() {
@@ -217,8 +225,8 @@ function signup() {
 }
 function creator() {
   guest.av ||= DEFAULT_AV();
-  page(`<h1>${esc(t(Cloud.on ? 'chNew' : 'create'))}</h1><label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(guest.name)}">${Cloud.on ? Rescue.field() : ''}${errLine}${langField()}<div id="ued"></div>`, 'done', async () => {
-    const name = guest.name.trim(), bad = nameProblem(name) || Cloud.on && Rescue.problem(guest.word, name, Cloud.email, Cloud.email.split('@')[0]); if (bad) return bad; let tag = freeTag(name), word = 0;
+  page(`<h1>${esc(t(Cloud.on ? 'chNew' : 'create'))}</h1>${nameField('uname', guest.name)}${Cloud.on ? Rescue.field() : ''}${errLine}${langField()}<div id="ued"></div>`, 'done', async () => {
+    const name = cleanName(guest.name), bad = nameProblem(name) || Cloud.on && Rescue.problem(guest.word); if (bad) return bad; let tag = freeTag(name), word = 0;
     if (Cloud.on) { const far = await Cloud.pull(); if (far) return void await adopt(far); tag = await Cloud.claim(name, tag); word = await Rescue.keep(guest.word).then(() => 1, () => 0); } // if the word could not be saved, the player is asked again later
     S = newPlayer(name, tag, guestLang, guest.av); if (Cloud.on) S.uid = Cloud.tok.uid; if (word) S.word = 1; guest.name = guest.email = guest.word = ''; guest.av = null; store.set('jargon:cur', fullName(S)); S.tut = 1; save(); enter(true).then(() => Tour.start());
   }, Cloud.on ? [['signOut', () => { Cloud.forget(); signup(); }]] : [...(localNames().length ? [['have', signin]] : []), ['guestGo', askGuest]]);
@@ -255,8 +263,8 @@ async function makePassword() {
 // A player from before accounts who just got one goes through the same steps as a new one: name, character and tutorial. What they had is filled in, and nothing is lost.
 function remake() {
   const av = { ...S.av }, ask4 = !S.word; let name = S.name; if (tabNow !== 'map') open('map');
-  page(`<h1>${esc(t('chNew'))}</h1><label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(name)}">${ask4 ? Rescue.field() : ''}${errLine}<div id="ued"></div>`, 'done', async () => {
-    const want = name.trim(), old = acctKey(fullName(S)), word = ask4 && $('#sword').value, no = ask4 && Rescue.problem(word, want, Cloud.email, Cloud.email.split('@')[0]); if (no) return no; if (want !== S.name) { const bad = nameProblem(want); if (bad) return bad; await Cloud.rename(want); if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); }
+  page(`<h1>${esc(t('chNew'))}</h1>${nameField('uname', name)}${ask4 ? Rescue.field() : ''}${errLine}<div id="ued"></div>`, 'done', async () => {
+    const want = cleanName(name), old = acctKey(fullName(S)), word = ask4 && $('#sword').value, bad = want !== S.name && nameProblem(want) || ask4 && Rescue.problem(word); if (bad) return bad; if (want !== S.name) { await Cloud.rename(want); if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); }
     if (ask4) await Rescue.keep(word).then(() => { S.word = 1; }, () => { }); S.av = av; S.made = S.tut = 1; save(); enter(true).then(() => Tour.start());
   });
   editor($('#ued'), av); $('#uname').oninput = e => name = e.target.value;
@@ -386,8 +394,8 @@ ${statRow(S.xp, S.st.levels, val.words(), live)}
 // A new name keeps the number when that is still free, and moves the save to the new name.
 async function rename() {
   if (Players.shut('name')) return;
-  let want = ''; const online = S.uid && Cloud.on, old = acctKey(fullName(S)), y = await ask(`<h2>${esc(t('rename'))}</h2><label for="rname">${esc(t('username'))}</label><input id="rname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="${esc(S.name)}"><p class="err" id="rerr" role="alert"></p>`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], m => {
-    const i = $('#rname'), ok = $('[data-b="1"]', m), see = () => { want = i.value.trim(); const bad = nameProblem(want); $('#rerr').textContent = bad && want.length > 2 ? t(bad) : ''; ok.disabled = !!bad || want === S.name; }; i.oninput = see; see(); i.focus(); i.select();
+  let want = ''; const online = S.uid && Cloud.on, old = acctKey(fullName(S)), y = await ask(`<h2>${esc(t('rename'))}</h2>${nameField('rname', S.name)}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], m => {
+    const i = $('#rname'), ok = $('[data-b="1"]', m), see = () => { want = cleanName(i.value); const bad = want !== S.name && nameProblem(want); $('.err', m).textContent = bad && want ? t(bad) : ''; ok.disabled = !!bad || want === S.name; }; i.oninput = see; see(); i.focus(); i.select();
   }, online && (async () => { await Cloud.rename(want); }));
   if (!y) return;
   if (!online) { const same = want.toLowerCase() === S.name.toLowerCase(); if (!same && localNames().some(n => n.toLowerCase() === (want + '#' + S.tag).toLowerCase())) S.tag = freeTag(want); S.name = want; }

@@ -113,7 +113,7 @@ const UI_24 = 'rmd rmdT rmdPc rmdApp rmdNo rmdAcc rmdWait rmdOn rmdMake rmdMakeT
 // Added with the secret word and the way back in without a password. "pwSafe" replaces the older text, from when nobody could help.
 const UI_25 = `pwSafe forgot forgotT askGo askNote sword swordT swordNo swBad askSent askTime askOk askNo askStop askIn askLate askOff pw2 pw2Bad wasYou wasMe wasNot
 adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adAskQ adAskAdm adAskWait adAskNew c73
-runT runNew runKey runOk runBad runFail runGo`.split(/\s+/);
+runT runNew runKey runOk runBad runFail runGo swNone c76`.split(/\s+/);
 const UI_26 = 'botNote c74'.split(' ');
 const UI_27 = 'everyone fOnly myPlace noPlace c75'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
@@ -243,6 +243,11 @@ function toV3(p) {
 const animOn = () => S ? S.set.anim : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Names can be shared: the four digits tell players apart, like Dawson #5826.
 const fullName = p => p.name + '#' + p.tag;
+// A short code for a text, the same on every device (cyrb53).
+function codeOf(s) {
+  let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
 const acctKey = n => 'jargon:save:' + n.toLowerCase();
 function freeTag(name) { const used = new Set(localNames().map(n => n.toLowerCase())); let g; do g = String(rnd(10000)).padStart(4, '0'); while (used.has((name + '#' + g).toLowerCase())); return g; }
 const localNames = () => { try { return Object.keys(localStorage).filter(k => k.startsWith('jargon:save:')).map(k => store.get(k)).filter(p => p && p.name).map(fullName); } catch { return []; } };
@@ -276,7 +281,8 @@ const Cloud = {
   async create(email, pw) { this.keep(await this.post(this.auth('signUp'), { email, password: pw, returnSecureToken: true })); return this.tok.uid; },
   async signIn(email, pw) { this.keep(await this.post(this.auth('signInWithPassword'), { email, password: pw, returnSecureToken: true })); return this.tok.uid; },
   // Reserves a name with its number. Keeps the wanted number if it is free, otherwise draws another.
-  nameDoc: (name, tag) => `/names/${name.toLowerCase()}.${tag}`,
+  // The id only allows small letters, numbers and _, so any other name gets a short code made from its letters.
+  nameDoc(name, tag) { const n = name.normalize('NFC').toLowerCase(); return `/names/${/^[a-z0-9_]{3,16}$/.test(n) ? n : 'x_' + codeOf(n)}.${tag}`; },
   async claim(name, tag, uid) {
     await this.token(); uid ||= this.me;
     for (let i = 0; i < 8; i++) {
@@ -385,28 +391,40 @@ const cleanPw = v => v.normalize('NFC'); // the same letters, however a keyboard
 const pwProblem = v => [...cleanPw(v)].length < 8 ? 'pwShort' : null;
 
 /* ---------- Username rules ---------- */
-const nameProblem = n => !/^[A-Za-z0-9_]{3,16}$/.test(n) ? 'uShort' : rude(n) ? 'uBad' : null;
+const NAME_MIN = 3, NAME_MAX = 24;
+// A name without what can't be seen: hidden characters, blank letters, extra spaces and piles of accents.
+const cleanName = v => [...String(v).normalize('NFC').replace(/[\u115f\u1160\u2800\u3164\uffa0]/g, ' ').replace(/(?![\u200c\u200d\s])\p{C}/gu, '').replace(/(\p{M}{4})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim();
+// Any letters, signs and spaces are fine, as long as there are 3 of them and none of it is a swear word.
+const nameProblem = n => [...cleanName(n).replace(/[\u200c\u200d]/g, '')].length < NAME_MIN ? 'uShort' : rude(n) ? 'uBad' : null;
+// "Name#1234" in its two parts. The name may have a # of its own.
+const cutName = v => { const s = String(v || '?#'), i = s.lastIndexOf('#'); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 1)]; };
 // A name as others see it: anything rude in it is replaced with $.
 function maskName(n) {
-  n = String(n).replace(/[^A-Za-z0-9_]/g, '').slice(0, 16);
-  for (let guard = 0; guard < 8 && rude(n); guard++) { let hit = null; for (let len = 2; len <= n.length && !hit; len++) for (let i = 0; i + len <= n.length; i++) if (!n.slice(i, i + len).includes('$') && rude(n.slice(i, i + len))) { hit = [i, len]; break; } if (!hit) return '$'.repeat(n.length); n = n.slice(0, hit[0]) + '$'.repeat(hit[1]) + n.slice(hit[0] + hit[1]); } return n;
+  n = cleanName(n); if (!rude(n)) return n;
+  const m = n.replace(/[\p{L}\p{M}\p{N}]+/gu, w => swear(w) ? '$'.repeat([...w].length) : w); return m === n || rude(m) ? '$'.repeat([...n].length) : m;
 }
-const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
-// Whether one word, in small letters, is a swear word, also with numbers for letters or letters repeated.
+const LEET = { 0: 'o', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
+// Ordinary words and names that have a swear word inside.
+const OKAY = /scunthorpe|shit(?=a(?!ss)|o)|ashit|harshit|bh(?:oo|u)shit|yoshit|snigger|niggl|niggel|niggard|poorni|poorness|rapp|dildora/g;
+// Letters without their accents and fancy shapes, in small letters.
+const plain = w => w.normalize('NFKD').replace(/[\u0300-\u036f\u0591-\u05c7\u0640\u064b-\u0652]/g, '').toLowerCase().normalize('NFC').replace(/ς/g, 'σ');
+// Whether one word is a swear word, also with numbers for letters or letters repeated.
 function swear(w) {
-  if (/^(harshit|ashit|akshita?|sushi|dickson|hancock|dickens)\d*$/.test(w)) return false;
-  const un = w.replace(/\d/g, d => LEET[d] || ''), forms = new Set();
-  for (const f of [w, un, un.replace(/i/g, 'l'), w.replace(/\d/g, '')]) { forms.add(f); forms.add(f.replace(/(.)\1+/g, '$1')); forms.add(f.replace(/(.)\1{2,}/g, '$1$1')); }
+  w = plain(w).replace(OKAY, '-');
+  const read = one => w.replace(/\d/g, d => d === '1' ? one : LEET[d] || ''), un = read('i'), forms = new Set();
+  for (const f of [w, un, read('l'), w.replace(/\d/g, '')]) { forms.add(f); forms.add(f.replace(/(.)\1+/gu, '$1')); forms.add(f.replace(/(.)\1{2,}/gu, '$1$1')); }
   for (const f of forms) if (BLOCK.exact.has(f) || BLOCK.inside.some(b => f.includes(b))) return true; return false;
 }
 // A message as the other player sees it: swear words are replaced with stars.
-const cleanText = s => s.replace(/[\p{L}\p{M}\p{N}]+/gu, w => /\p{L}/u.test(w) && swear(w.toLowerCase()) ? '*'.repeat([...w].length) : w);
+const cleanText = s => s.replace(/[\p{L}\p{M}\p{N}]+/gu, w => /\p{L}/u.test(w) && swear(w) ? '*'.repeat([...w].length) : w);
+// Whether there is a swear word in a name or in a few words.
 function rude(n) {
-  const low = n.toLowerCase(), bits = low.split('_').filter(Boolean);
-  // Letters spaced out with underscores are read as one word; ordinary words are read one by one.
-  const words = bits.every(b => b.length < 3) ? [bits.join('')] : bits.concat(bits.length > 1 ? [] : low);
-  for (const w of words) {
-    if (swear(w) || /^(mod|support|official|staff|system)$/.test(w) || /jargon|admin|moderator/.test(w.replace(/\d/g, d => LEET[d] || ''))) return true;
+  const s = String(n).normalize('NFKC').replace(/[\u200c\u200d]/g, ''), cut = v => v.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  // Signs that stand for letters count as those letters, and so do capitals that start a new word.
+  const signs = s.replace(/[@$!|](?=[\p{L}@$!|])|(?<=\p{L})[@$!|](?=.*\p{L})/gu, c => ({ '@': 'a', $: 's', '!': 'i', '|': 'i' })[c]);
+  for (const v of new Set([s, signs])) {
+    const bits = cut(v), short = v => [...v].length < 3; if (bits.length > 1 && bits.every(short) && swear(bits.join(''))) return true; // letters spaced out are read as one word
+    for (const b of bits) if (/\p{L}|\d{3}/u.test(b) && (swear(b) || b.split(/(?<=\p{Ll})(?=\p{Lu})/u).some((x, _, l) => l.length > 1 && swear(x)))) return true;
   }
   return false;
 }

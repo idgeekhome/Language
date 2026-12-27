@@ -180,10 +180,10 @@ function panelFriends(b) {
     const k = friendTab, live = () => friendTab === k && box.isConnected && S;
     if (!Social.can) { box.innerHTML = none(ICON.friends, 'localNote'); return; }
     if (k === 'fFind') {
-      box.innerHTML = `<form class="ffind"><label for="ffull">${esc(t('fHint', { x: 'Name#1234' }))}</label><div><input id="ffull" class="field" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(foundText)}"><button class="btn go">${esc(t('fFind'))}</button></div><p class="err" role="alert"></p></form><div class="hits" aria-live="polite"></div>`;
+      box.innerHTML = `<form class="ffind"><label for="ffull">${esc(t('fHint', { x: 'Name#1234' }))}</label><div><input id="ffull" class="field" dir="auto" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(foundText)}"><button class="btn go">${esc(t('fFind'))}</button></div><p class="err" role="alert"></p></form><div class="hits" aria-live="polite"></div>`;
       const err = $('.err', box), go = async () => {
-        const full = $('#ffull').value.replace(/\s/g, '').toLowerCase(), hits = $('.hits', box); foundText = $('#ffull').value.trim(); err.textContent = ''; hits.innerHTML = ''; if (!full) return; if (!/^\w{3,16}#\d{4}$/.test(full)) { err.textContent = t('fHint', { x: 'Name#1234' }); return Sound.play('wrong'); }
-        hits.classList.add('wait'); try { const l = (await Social.store.find(...full.split('#'))).filter(u => !Social.isMe(u)); if (!live()) return; hits.innerHTML = l.map((u, i) => row(u, i, `<span class="fbtns">${linkBtn(u, 'small')}</span>`)).join(''); wire(l); if (!l.length) err.textContent = t('fMiss'); Sound.play(l.length ? 'pop' : 'off'); } catch { err.textContent = t('netErr'); } hits.classList.remove('wait');
+        const full = $('#ffull').value.normalize('NFC').replace(/\s+/g, ' ').replace(/ ?# ?(\d{4}) ?$/, '#$1').trim().toLowerCase(), hits = $('.hits', box); foundText = $('#ffull').value.trim(); err.textContent = ''; hits.innerHTML = ''; if (!full) return; if (!/^.{3,}#\d{4}$/u.test(full)) { err.textContent = t('fHint', { x: 'Name#1234' }); return Sound.play('wrong'); }
+        hits.classList.add('wait'); try { const l = (await Social.store.find(...cutName(full))).filter(u => !Social.isMe(u)); if (!live()) return; hits.innerHTML = l.map((u, i) => row(u, i, `<span class="fbtns">${linkBtn(u, 'small')}</span>`)).join(''); wire(l); if (!l.length) err.textContent = t('fMiss'); Sound.play(l.length ? 'pop' : 'off'); } catch { err.textContent = t('netErr'); } hits.classList.remove('wait');
       };
       $('form', box).onsubmit = e => { e.preventDefault(); go(); }; if (foundText) go(); return;
     }

@@ -68,7 +68,7 @@ const Players = {
   /* ---------- On the admin's side ---------- */
   // Every player with an account: only the name and what is locked, not the whole save.
   async load() {
-    const l = []; let next = ''; do { const r = await Cloud.call('GET', null, false, `/players?pageSize=300&mask.fieldPaths=name&mask.fieldPaths=lock${next && '&pageToken=' + encodeURIComponent(next)}`); for (const d of r?.documents || []) { const [name, tag] = (undoc(d).name || '?#').split('#'); l.push({ uid: d.name.split('/').pop(), name, tag }); } next = r?.nextPageToken || ''; } while (next);
+    const l = []; let next = ''; do { const r = await Cloud.call('GET', null, false, `/players?pageSize=300&mask.fieldPaths=name&mask.fieldPaths=lock${next && '&pageToken=' + encodeURIComponent(next)}`); for (const d of r?.documents || []) { const [name, tag] = cutName(undoc(d).name); l.push({ uid: d.name.split('/').pop(), name, tag }); } next = r?.nextPageToken || ''; } while (next);
     this.all = l.sort((x, y) => x.name.localeCompare(y.name) || x.tag.localeCompare(y.tag));
   },
   async get(uid) { const d = await Cloud.call('GET', null, false, '/players/' + uid); return d && { d, p: upgrade(JSON.parse(d.fields.save.stringValue)), ops: JSON.parse(d.fields.ops?.stringValue || '[]') }; },
@@ -105,8 +105,8 @@ const Players = {
   },
   async newName() {
     const { uid, p } = this.cur; if (uid === S.uid) { await rename(); if (tabNow === 'aduser') open('aduser'); return; } let want = '';
-    const y = await ask(`<h2>${esc(t('rename'))}</h2><label for="rname">${esc(t('username'))}</label><input id="rname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="${esc(p.name)}"><p class="err" role="alert"></p>`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], m => {
-      const i = $('#rname'), ok = $('[data-b="1"]', m), see = () => { want = i.value.trim(); const bad = nameProblem(want); $('.err', m).textContent = bad && want.length > 2 ? t(bad) : ''; ok.disabled = !!bad || want === p.name; }; i.oninput = see; see(); i.focus(); i.select();
+    const y = await ask(`<h2>${esc(t('rename'))}</h2>${nameField('rname', p.name)}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], m => {
+      const i = $('#rname'), ok = $('[data-b="1"]', m), see = () => { want = cleanName(i.value); const bad = want !== p.name && nameProblem(want); $('.err', m).textContent = bad && want ? t(bad) : ''; ok.disabled = !!bad || want === p.name; }; i.oninput = see; see(); i.focus(); i.select();
     }); if (y) this.run(() => this.rename(uid, p, want));
   },
   async addItem() {
