@@ -379,3 +379,4 @@ html:has(#intro){background:linear-gradient(135deg,#ff8516 9%,#ff4c0e 48%,#ff000
 @container (max-height:640px){.hword{margin:18px 0 8px;font-size:21px}.hword u{height:32px;min-width:24px}[data-mode=go] .hword{margin:16px 0 6px;padding:4px 10px}[data-mode=go] .hang{--stand:108px}.hwho{gap:6px}.hwho .pic{font-size:26px;padding:3px 9px}[data-mode=go] #lesson .htiles{gap:7px}[data-mode=go] .htiles .tile{min-width:38px;min-height:42px;padding:3px 7px}}
 /* Three buttons in a small window: less room around the words, and a second line when even that is not enough. */
 @media (max-width:400px){.box .acts:has(.btn:nth-child(3)){flex-wrap:wrap;gap:8px}.box .acts:has(.btn:nth-child(3)) .btn{padding-inline:8px;font-size:15px;flex:1 1 auto;min-width:0}}
+.rmdat{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;font-weight:700}.rmdat[hidden]{display:none}.rmdat .field{width:auto;min-width:132px;margin:0}

@@ -1,9 +1,9 @@
 // Keeps Jargon working without a connection. Raise VERSION whenever any file changes.
-const VERSION = 'jargon-v28';
+const VERSION = 'jargon-v29';
 const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha it ko tr pl nl el sv uk he th fil yue'.split(' ');
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/go.css', 'css/admin.css',
-  ...['start', 'config', 'block', 'core', 'versions', 'timed', 'faces', 'avatar', 'model', 'rig', 'stage', 'things', 'idles', 'props', 'items', 'land', 'art', 'wonders', 'paint', 'map', 'social', 'gifts', 'talks', 'lesson', 'hang', 'quiz', 'tutorial', 'mode', 'live', 'admin', 'players', 'app'].map(f => `js/${f}.js`),
+  ...['start', 'config', 'block', 'core', 'versions', 'timed', 'faces', 'avatar', 'model', 'rig', 'stage', 'things', 'idles', 'props', 'items', 'land', 'art', 'wonders', 'paint', 'map', 'social', 'remind', 'gifts', 'talks', 'lesson', 'hang', 'quiz', 'tutorial', 'mode', 'live', 'admin', 'players', 'app'].map(f => `js/${f}.js`),
   ...LANGS.map(l => `lang/${l}.js`),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png',
 ];
@@ -13,6 +13,15 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^(tilde|jargon)-/.test(k) && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// A reminder to practice arrived, see reminders/send.js. Phones want every one of them to be shown.
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch { }
+  e.waitUntil(self.registration.showNotification('Jargon', { body: d.body || '👋', lang: d.lang || '', dir: 'auto', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'practice' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => { const c = l.find(x => x.url.startsWith(self.registration.scope)); return c ? c.focus() : self.clients.openWindow('./'); }));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url), font = /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);

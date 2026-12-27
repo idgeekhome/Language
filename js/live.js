@@ -66,7 +66,7 @@ const Live = {
 };
 // The only page a banned player sees.
 function banPage() {
-  $('#modal').classList.remove('open'); if (S) dropPlayer(); const b = Live.me.ban;
+  $('#modal').classList.remove('open'); Remind.drop(); if (S) dropPlayer(); const b = Live.me.ban;
   page(`<h1>${esc(t('banT'))}</h1><p>${esc(b ? t('banU', { t: whenText(b) }) : t('banE'))}</p>${errLine}`, b ? 'banAgain' : 'signOut', b ? async () => {
     await Live.who(); if (Live.banned) return banPage(); const far = await Cloud.pull(); far ? await adopt(far) : creator();
   } : banOut, b ? [['signOut', banOut]] : []);

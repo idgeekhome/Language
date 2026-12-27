@@ -22,6 +22,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/tutorial.js` | the tutorial for new players, replayed from Settings |
 | `js/mode.js`, `css/go.css` | the list of pages, and the "On the go" arrangement for phones |
 | `js/props.js` | the emblems, props and pets that only one pass has |
+| `js/remind.js`, `reminders/send.js` | reminders to practice: the switch in Settings and its set-up, and the job on GitHub that sends them |
 | `js/gifts.js` | gifts for friends: wrapping paper, sending and unwrapping |
 | `js/timed.js` | the 52 time limited passes; five are on sale at a time (three weekly, two monthly), picked by date |
 | `js/map.js` | world map, clouds, pins, golden pin, difficulty, boats and planes, the UFO |
@@ -76,6 +77,18 @@ A disabled pass can't be used by anyone, also not by players who own it: they do
 Messages are in Firestore under `chats/{both ids}/m`. Only the two friends and admins can read them; admins find them under Admin > General. Swear words are replaced with stars for the friend, but admins see the original. The rules make sure that nobody can change a message, delete it before it is a day old, or leave a chat out of the admins' list.
 
 Messages are hidden after 24 hours. Firebase only deletes old documents by itself on its paid plan, so the app does it: it deletes old messages when one of the two friends or an admin has the app open (`tidy` in `js/social.js`, at most once an hour).
+
+## Reminders to practice
+
+Players can switch on reminders in Settings, on a phone with Jargon on the Home Screen. A reminder comes at the time the player picks there (18:00 at first), in their own time zone, only when they haven't practiced that day, and at most once a day. After a few days without practice they come less often, and after 60 days they stop.
+
+The app has no server, so `.github/workflows/reminders.yml` runs `reminders/send.js` four times an hour. GitHub can start a run late, so a reminder can come a little after its time; one that would be over three hours late is left out. The job reads the phones that are due (`next`) from the `push` collection and picks a line from `LP(...)` in the language files: the first six are for any day, the last six for players who were away for three days or more. Logs are public, so they only show numbers.
+
+1. Publish `firestore.rules`.
+2. As a permanent admin, open Admin, go to Practice reminders and press "Set up reminders". It shows a secret code once.
+3. On GitHub, save the code as a repository secret named `JARGON_REMINDERS` (Settings, Secrets and variables, Actions). Never put it in a file.
+
+Every admin can press "Send me a test" in Admin; it comes with the next run, on all phones of that admin that have reminders on. "Run workflow" on the Practice reminders page under Actions sends a test to the permanent admins right away. GitHub pauses scheduled jobs of public repositories after 60 days without any change to the repository; the same page has a button to turn them on again.
 
 ## Credits
 

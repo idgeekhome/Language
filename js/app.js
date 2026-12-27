@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c70', 'c71', 'c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c72', 'c70', 'c71', 'c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -303,6 +303,7 @@ async function syncNow() {
   }
   try {
     if (await Cloud.sync() && !Lesson.on) { upgrade(S); await loadLang(S.lang); applySettings(); World.texts(); nav(); badge(); if (tabNow !== 'map') open(tabNow); }
+    Remind.sync().catch(() => { });
     if (S && S.uid && S.pwAsk && !S.made && free() && !acting && $('#sky').hidden) remake(); // got their account without these steps
   } catch (e) { if (S && signedOut(e) && !againAsked && free()) { againAsked = true; signInAgain(); } }
 }
@@ -527,7 +528,7 @@ function wireDark(b) {
 function panelSettings(b) {
   const sw = (k, l) => `<label class="srow"><span>${esc(t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
   const part = (k, body) => `<section class="sset" data-s="${k}"><h2 class="sh">${esc(t(k))}</h2>${body}</section>`, home = !S.guest || store.get('jargon:cur');
-  b.innerHTML = headRow('settings') + part('sGen', `<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${Mode.go ? '' : darkCard()}${sw('skip', 'skip')}</div>`)
+  b.innerHTML = headRow('settings') + part('sGen', `<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${Mode.go ? '' : darkCard()}${sw('skip', 'skip')}${Remind.row()}</div>`)
     + part('sMove', `<div class="card-s">${sw('sound', 'sound')}${sw('anim', 'anim')}${alwaysRow()}${sw('pan', 'tapPan')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>`) + (Mode.go ? part('dark', `<div class="card-s">${darkCard()}</div>`) : '') + part('uiMode', Mode.card()) + part('size', sizeCard())
     + part('help', `<details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details><button class="btn go wide tutbtn" id="stut">${ICON.talk || ICON.map}${esc(t('tutAgain'))}</button>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>`)
@@ -537,7 +538,7 @@ function panelSettings(b) {
   $('[data-always]', b).onchange = e => { S.set.idle = e.target.checked; save(); Sound.play(S.set.idle ? 'pop' : 'off'); };
   $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'anim') open('settings'); });
   $('#slang').onchange = async e => { try { await loadLang(e.target.value); } catch { e.target.value = S.lang; return toast(ICON.cross, t('netErr')); } S.lang = e.target.value; guestLang = S.lang; save(); World.texts(); World.langButton(); nav(); open('settings'); };
-  Mode.wire(b); wireDark(b);
+  Mode.wire(b); wireDark(b); Remind.wire(b);
   const resize = o => { const top = () => $('.sizes', b).getBoundingClientRect().top, was = top(); Device.set(o); Device.fit(); Sound.play('pop'); open('settings'); Place.at(b.scrollTop + (top() - was) / View.k); }; // the buttons stay under the finger
   $$('[data-size]', b).forEach(x => x.onclick = () => resize(x.dataset.size === 'custom' ? { size: 'custom', zoom: Start.scale(Device.get()) } : { size: x.dataset.size }));
   $$('[data-z]', b).forEach(x => x.onclick = () => resize({ zoom: Math.min(1.6, Math.max(.6, Math.round(Start.scale(Device.get()) * 100 + +x.dataset.z) / 100)) }));
@@ -549,7 +550,7 @@ function panelSettings(b) {
   $('#gin').onclick = askGuest;
   $('#sout').onclick = async () => {
     if (!await ask(`<h2>${esc(t('signOut'))}</h2>${S.uid ? `<p>${esc(t('pwNote'))}</p><p dir="ltr"><b>${esc(Cloud.email)}</b></p>` : ''}`, [[t('cancel'), 'ghost', 0], [t('signOut'), 'go', 1]])) return;
-    if (S.uid) { try { await Cloud.push(); } catch (e) { return signedOut(e) ? signInAgain() : toast(ICON.cross, t('netErr')); } store.del(acctKey(fullName(S))); Cloud.forget(); } bye();
+    if (S.uid) { try { await Cloud.push(); } catch (e) { return signedOut(e) ? signInAgain() : toast(ICON.cross, t('netErr')); } await Remind.drop(); store.del(acctKey(fullName(S))); Cloud.forget(); } bye();
   };
   $('#sdel').onclick = async () => {
     const me = fullName(S), online = S.uid && Cloud.on, ph = t('delPhrase'), same = v => [ph, DATA.en.ui.delPhrase].some(x => x.toLowerCase() === v.trim().toLowerCase().replace(/\s+/g, ' '));

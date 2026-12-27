@@ -108,6 +108,8 @@ const UI_22 = `idles idPick idFull idAlways idAlwaysT id_yawn id_itchHead id_itc
 id_coffee id_popcorn id_yoyo id_book id_basketball id_umbrella id_spyglass id_bubbles id_juggle id_dumbbell c67 c68 c69 kEmote kIdle`.split(/\s+/);
 // Added with the longer quizzes.
 const UI_23 = 'qMore c70 c71'.split(' ');
+// Added with the reminders to practice.
+const UI_24 = 'rmd rmdT rmdPc rmdApp rmdNo rmdAcc rmdWait rmdOn rmdMake rmdMakeT rmdCopy rmdOk c72 rmdAt rmdTest rmdTestT rmdFirst'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -139,6 +141,8 @@ function LM(code, o) {
 }
 function LN(code, u) { u = u.split('|'); UI_22.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LO(code, u) { u = u.split('|'); UI_23.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+// The third part, the reminders themselves, is only read by reminders/send.js: first the ones for any day, then as many for players who were away for days.
+function LP(code, u) { u = u.split('|'); UI_24.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
@@ -321,7 +325,7 @@ const Cloud = {
   },
   async remove(pw) {
     clearTimeout(saveTimer); await this.signIn(this.email, pw); await this.mine();
-    await Social.wipe(); await this.call('DELETE', null, false, this.nameDoc(S.name, S.tag)).catch(e => { if (e.message !== 'HTTP403') throw e; }); // 403: not this player's name
+    await Social.wipe(); await Remind.wipe(); await this.call('DELETE', null, false, this.nameDoc(S.name, S.tag)).catch(e => { if (e.message !== 'HTTP403') throw e; }); // 403: not this player's name
     for (const at of ['/board/' + S.uid, '/players/' + S.uid]) await this.call('DELETE', null, false, at);
     await this.post(this.auth('delete'), { idToken: this.tok.id }); this.forget();
   },

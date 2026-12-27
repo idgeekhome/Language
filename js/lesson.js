@@ -319,7 +319,7 @@ const Lesson = {
   // Days in a row, for the player and for the language.
   streaks() {
     const x = S.st, p = this.prog.s, today = dayNo(), old = S.streak;
-    if (old.day !== today) S.streak = { day: today, n: old.day === today - 1 ? old.n + 1 : 1 }; x.best = Math.max(x.best, S.streak.n); if (p.streak.day !== today) p.streak = { day: today, n: p.streak.day === today - 1 ? p.streak.n + 1 : 1 }; p.best = Math.max(p.best, p.streak.n);
+    if (old.day !== today) S.streak = { day: today, n: old.day === today - 1 ? old.n + 1 : 1 }; x.best = Math.max(x.best, S.streak.n); if (p.streak.day !== today) p.streak = { day: today, n: p.streak.day === today - 1 ? p.streak.n + 1 : 1 }; p.best = Math.max(p.best, p.streak.n); Remind.sync().catch(() => { });
   },
   // What the active pass looks like after the level.
   passBar(before) { const id = passNow(); if (!id) return ''; const after = passLevel(id), P = PASS[id], one = stepXp(id), inTier = after >= P.n ? 1 : (S.passes[id].xp % one) / one; return `<div class="rpass" data-ui><span>${esc(passName(P))}</span><div class="bar"><i style="width:${inTier * 100}%"></i></div>${after > before ? `<b>${esc(t('newReward'))} ×${after - before}</b>` : `<b>${after}/${P.n}</b>`}</div>`; },
