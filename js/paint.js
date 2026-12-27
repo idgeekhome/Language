@@ -16,7 +16,7 @@ const Paint = {
     // Planes: from, by way of and to, with how far the nose points up or down. They start and end behind the clouds.
     for (const n of ['plane', 'plane2']) { const s = SPRITES[n], b = fitIn(n, 0, 0, s[2] - s[0], s[3] - s[1]); add(n, n, b, 'fly', 2, n === 'plane' ? { p: .1, secs: 34, way: [[0, 900, -14], [950, 420, -10], [1, 60, -6]], hang: [1385, 163, -4], face: 1 } : { p: .43, secs: 47, way: [[1, 820, 6], [950, 570, 6], [0, 320, 6]], hang: [670, 1080, 3], face: 1 }); }
     const r = seeded('sea'); this.waves = [...Array(40)].map(() => [r() * 2100 - 100, r() * 2900 - 900, r() * 6]);
-    this.puffs = [34, 34].map((n, k) => { const q = seeded('puffs' + k); return [...Array(n)].map((_, i) => ({ u: (i + .3 * q()) / n, r: .92 + q() * .36, a: q() * 7, b: q() * 7, s: .5 + q() * .5 })); });
+    this.puffs = [136, 136].map((n, k) => { const q = seeded('puffs' + k); return [...Array(n)].map((_, i) => ({ u: (i + .3 * q()) / n, r: .92 + q() * .36, a: q() * 7, b: q() * 7, s: .5 + q() * .5 })); });
     const q = seeded('curls'); this.curls = [...Array(80)].map((_, i) => ({ u: (i * .618) % 1, d: .5 + q() * 6.5, r: 15 + q() * 17, a: q() * 7 })); this.curl = new Path2D('M0 0Q1-1 2 .2Q1-.8 0 0Z M0 0q1-1 2 .2q-1-.65-2-.2z');
     this.shape = Object.fromEntries(Object.entries(LAND).map(([k, d]) => [k, new Path2D(d)]));
     this.el = $('#view'); this.g = this.el.getContext('2d'); this.cel = $('#fluff'); this.cg = this.cel.getContext('2d');
@@ -108,7 +108,7 @@ const Paint = {
   get seen() { return !!document.body.dataset.view && !Lesson.on && !Start.playing && (tabNow === 'map' || performance.now() - (this.left || 0) < 700); },
   tick(now) {
     const dt = now - (this.at || now); if (tabNow === 'map') this.left = now; const seen = this.seen, live = seen && animOn(); if (!live && !this.dirty) { this.at = 0; return; }
-    const move = World.busy || World.moved; World.sway(live ? dt : 0);
+    const move = World.busy || World.moved; World.sway(live ? dt : 0); Mode.hang(live ? now / 1000 : null, live ? dt / 1000 : 0);
     if (!move && !this.dirty && $('#modal.open') && (this.odd = !this.odd)) return; // half as many pictures behind a window
     // A device that can't keep up gets a slightly softer picture while the map flies. Some phones show 30 pictures a second to save power: that is not being slow.
     if (live && dt > 0 && dt < 120) { if (!move) this.idle += (dt - this.idle) * .05; this.pace += (dt - this.pace) * .06; if (World.flying && this.pace > Math.max(21, Math.min(34, this.idle) * 1.3) && this.q > .5 && now - (this.eased || 0) > 260) { this.q -= .17; this.eased = now; this.pace = 17; } }
@@ -146,7 +146,7 @@ const Paint = {
     for (const l of [0, 1, 1.5, 2]) { for (const it of this.items) if (it.layer === l && !it.fx) one(it); for (const it of this.items) if (it.layer === l && it.fx) one(it); } g.globalAlpha = 1;
     if (col.dark) { g.fillStyle = '#10104a14'; g.fillRect(0, 0, W, H); this.glints(g, T, ox, oy, z, inView); }
     // The clouds move so slowly that every other picture is enough for them, except on a flight.
-    if (World.flying || !dt || this.dirty || (this.turn = !this.turn)) { const c = this.cg; c.setTransform(res, 0, 0, res, 0, 0); c.clearRect(0, 0, W, H); this.clouds(c, W, H, hole, col, T); } World.follow(ox, oy);
+    if (World.flying || !dt || this.dirty || (this.turn = !this.turn)) { const c = this.cg; c.setTransform(res, 0, 0, res, 0, 0); c.clearRect(0, 0, W, H); this.drift(c, W, H, hole, col, T); this.clouds(c, W, H, hole, col, T); } World.follow(ox, oy);
   },
   // At night the water glitters.
   glints(g, T, ox, oy, z, inView) {
@@ -171,11 +171,27 @@ const Paint = {
     if (it.fx) Wonders.shake(it, o);
     if (it.poke) { const p = (performance.now() - it.poke) / 700; if (p >= 1) it.poke = 0; else { const hop = Math.sin(Math.min(1, p / .5) * Math.PI), sq = p > .45 ? Math.sin((p - .45) / .55 * Math.PI * 2) * .1 : 0; o[1] -= hop * it.h * .32; o[3] *= 1 + sq; o[4] *= 1 - sq; } }
   },
+  // Small clouds that float over the map. The further the player zooms in, the more of them there are: new ones start tiny and grow.
+  drift(g, W, H, hole, col, T) {
+    if (World.sky === 'open' && !World.flying) return; const near = World.cam.z / World.base().z, z = World.cam.z, ox = W / 2 - World.cam.x * z, oy = H / 2 - World.cam.y * z;
+    const list = this.floats ||= (() => {
+      const q = seeded('floats'), out = [], marks = Object.values(SPRITES).filter(s => s[4] === 'still'), names = [...Object.values(CONTS).map(c => c.at), [635, 720], [1735, 690], [205, 800], [1290, 880]]; for (let l = 0; l < 4; l++) { const cell = 330 / 2 ** l; for (let y = 150; y < 1220; y += cell) for (let x = 0; x < 1880; x += cell) {
+        const X = x + q() * cell * .8, Y = y + q() * cell * .8, keep = q() < (l ? .62 : .8), a = q() * 7, pad = 46 / 2 ** l, kind = q() * 3 | 0; if (!keep || marks.some(s => X > s[0] - pad && X < s[2] + pad && Y > s[1] - pad * .6 && Y < s[3] + pad * .6) || !l && (names.some(([u, v]) => Math.hypot(X - u, Y - v) < 110) || Object.values(this.shape).some(s => this.g.isPointInPath(s, X, Y)))) continue; out.push([X, Y, l, a, kind]); } } return out;
+    })();
+    const pics = this.fluffs?.key === col.c1 + this.res ? this.fluffs : this.fluffs = Object.assign([0, 1, 2].map(k => { // each one is drawn once
+      const c = document.createElement('canvas'), s = this.res * 1.6, q = c.getContext('2d'); c.width = 132 * s; c.height = 76 * s; q.scale(s, s); const puffs = [[[30, 46, 19], [54, 34, 25], [82, 38, 22], [104, 49, 16]], [[28, 50, 15], [48, 40, 21], [76, 32, 26], [102, 46, 19]], [[34, 47, 18], [62, 36, 27], [94, 46, 20]]][k];
+      for (const [f, d] of [[col.c2, 6], [col.c1, 0]]) { q.fillStyle = f; q.beginPath(); for (const [x, y, r] of puffs) { q.moveTo(x + r, y + d); q.arc(x, y + d, r, 0, 7); } const [a, b] = [puffs[0], puffs.at(-1)]; q.rect(a[0], 44 + d, b[0] - a[0], 21); q.fill(); } return c;
+    }), { key: col.c1 + this.res });
+    const base = clamp(Math.min(W, H) / 6.5, 58, 104) * Math.min(2, near ** .3); g.globalAlpha = .93;
+    for (const [x, y, l, a, kind] of list) {
+      const grow = l ? clamp((near / 2 ** l - .75) / .7, 0, 1) : 1; if (grow <= 0) continue; const w = base * (.8 + .4 * Math.sin(a) ** 2) * grow, h = w * 76 / 132, X = ox + x * z + Math.sin(T * .16 + a) * 11, Y = oy + y * z + Math.sin(T * .5 + a * 2) * 2.5; if (X < -w || X > W + w || Y < -h || Y > H + h) continue; g.drawImage(pics[kind], X - w / 2, Y - h / 2, w, h);
+    } g.globalAlpha = 1;
+  },
   // The clouds: two rows of puffs around the opening, each with everything outside it filled in.
   clouds(g, W, H, hole, col, T) {
     const { P, n, q: r } = hole, at = (u, d) => { u = (u % 1 + 1) % 1 * n; const i = u | 0, f = u - i, a = i * 4, b = (i + 1) % n * 4, x = P[a] + (P[b] - P[a]) * f, y = P[a + 1] + (P[b + 1] - P[a + 1]) * f; return [x + (P[a + 2] + (P[b + 2] - P[a + 2]) * f) * d, y + (P[a + 3] + (P[b + 3] - P[a + 3]) * f) * d]; };
     if (hole.l > -r * .2 || hole.t > -r * .2 || hole.r < W + r * .2 || hole.b < H + r * .2) [[.62, 1, col.c2], [1.95, 1.18, col.c1]].forEach(([d, big, f], k) => {
-      const row = this.puffs[k], way = (k ? -1 : 1) * .35 / row.length * Math.sin(T * .32), c = row.map(p => { const q = r * p.r * big * (1 + .045 * Math.sin(T * p.s * 1.3 + p.a)), [x, y] = at(p.u + way + .012 * Math.sin(T * p.s * .7 + p.b) / 2, r * d + r * .07 * Math.sin(T * p.s + p.b)); return [x, y, q]; });
+      const row = this.puffs[k], way = (k ? -1 : 1) * .35 / 34 / 2 ** hole.fine * Math.sin(T * .32), c = row.map((p, i) => { const size = i % 4 === 0 ? 1 : i % 2 === 0 ? clamp(hole.fine, 0, 1) : clamp(hole.fine - 1, 0, 1); if (!size) return null; const q = size * r * p.r * big * (1 + .045 * Math.sin(T * p.s * 1.3 + p.a)), [x, y] = at(p.u + way + .012 * Math.sin(T * p.s * .7 + p.b) / 2 ** (1 + hole.fine), r * d + r * .07 * Math.sin(T * p.s + p.b)); return [x, y, q]; }).filter(Boolean);
       g.fillStyle = f; g.beginPath(); g.rect(-9, -9, W + 18, H + 18); c.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill('evenodd');
       g.beginPath(); for (const [x, y, q] of c) if (x + q > 0 && x - q < W && y + q > 0 && y - q < H) { g.moveTo(x + q, y); g.arc(x, y, q, 0, 6.2832); } g.fill();
     });
