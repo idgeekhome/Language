@@ -81,17 +81,20 @@ function cloudBank(seed, h = 300, w = 1200) {
 // A wooden sign hanging from two strings, used for the buttons on the map and in levels.
 function woodSign(w, h) {
   const x1 = w * .2, x2 = w * .8, r = seeded('w' + w), knot = (x, y) => `<ellipse cx="${x | 0}" cy="${y | 0}" rx="6" ry="3" fill="none" stroke="#8a5426" stroke-width="1.600"/><ellipse cx="${x | 0}" cy="${y | 0}" rx="2" ry="1" fill="#8a5426"/>`;
+  const rope = (x, c) => `<g class="${c}"><path d="M${x} 8V-260" stroke="#7a5a35" stroke-width="4.500"/><path d="M${x} 8V-260" stroke="#e3c48f" stroke-width="2.500" stroke-dasharray="5 2.500"/></g>`, nail = (x, c) => `<circle class="${c}" cx="${x}" cy="9" r="4" fill="#5b6478" stroke="#2f3646" stroke-width="1.500"/>`;
   let grain = ''; for (let y = 10; y < h - 6; y += 9) { const x = 10 + r() * w * .25, l = w * (.3 + r() * .4); grain += `<path d="M${x | 0} ${y}q${(l / 4) | 0} -3 ${(l / 2) | 0} 0t${(l / 2) | 0} 0"/>`; }
-  return `<svg class="sign" viewBox="0 0 ${w} ${h + 4}" preserveAspectRatio="none" aria-hidden="true"><path d="M${x1} 8V-260M${x2} 8V-260" stroke="#7a5a35" stroke-width="4.500"/><path d="M${x1} 8V-260M${x2} 8V-260" stroke="#e3c48f" stroke-width="2.500" stroke-dasharray="5 2.500"/>
+  return `<svg class="sign" viewBox="0 0 ${w} ${h + 4}" preserveAspectRatio="none" aria-hidden="true">${rope(x1, 'r1')}${rope(x2, 'r2')}
 <path d="M7 5 ${w * .3} 3 ${w * .62} 6 ${w - 6} 3 ${w - 3} ${h * .45} ${w - 6} ${h} ${w * .55} ${h + 2} ${w * .25} ${h - 1} 5 ${h + 1} 2 ${h * .5}Z" fill="#8a5426" stroke="#5b3516" stroke-width="2.500" stroke-linejoin="round"/><path d="M7 3 ${w * .3} 1 ${w * .62} 4 ${w - 6} 1 ${w - 3} ${h * .45} ${w - 6} ${h - 4} ${w * .55} ${h - 2} ${w * .25} ${h - 5} 5 ${h - 3} 2 ${h * .5}Z" fill="#c98a4b"/><path d="M9 6H${w - 9}" stroke="#e6b277" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#a96d35" stroke-width="1.800" stroke-linecap="round">${grain}</g>${knot(w * .12, h * .68)}${w > 100 ? knot(w * .88, h * .36) : ''}
-<circle cx="${x1}" cy="9" r="4" fill="#5b6478" stroke="#2f3646" stroke-width="1.500"/><circle cx="${x2}" cy="9" r="4" fill="#5b6478" stroke="#2f3646" stroke-width="1.500"/></svg>`;
+${nail(x1, 'r1')}${nail(x2, 'r2')}</svg>`;
 }
 
 const World = {
   cam: { x: 950, y: 690, z: .2 }, mode: 'world', cont: null, busy: false, raf: 0, moved: 0, form: 0,
   build() {
     $('#labels').innerHTML = Object.keys(CONTS).map(k => `<button class="clabel" data-cont="${k}" data-t="${k}"></button>`).join('');
-    Paint.build(); this.ring(); this.texts(); this.events(); addEventListener('resize', () => { this.ring(); if (!this.busy) this.jump(this.frame()); });
+    Paint.build(); this.ring(); this.texts(); this.events(); // Phones can change the size of the page in steps, some of them without telling, and also in the middle of a flight.
+    let late = 0; const lay = () => { clearTimeout(late); if (this.busy) { late = setTimeout(lay, 150); return; } this.ring(); this.jump(this.frame()); }; addEventListener('resize', lay);
+    let size = View.w + ',' + View.h; new ResizeObserver(() => { const now = View.w + ',' + View.h; if (now === size) return; size = now; View.measure(); lay(); }).observe(document.body);
     this.jump(this.frame());
   },
   /* ---------- Clouds: one set of puffs around an opening. The opening changes its shape and place, the puffs go along. ---------- */
@@ -200,7 +203,8 @@ const World = {
   },
   // The whole world.
   home() {
-    const W = View.w, H = View.h, z = W / 1800; return { x: 925, y: 690, z: H < W ? Math.min(W / 1900, (H - 215) / 965) : z };
+    const W = View.w, H = View.h; if (H < W) return { x: 925, y: 690, z: Math.min(W / 1900, (H - 215) / 965) }; const z = W / 1800;
+    return { x: 925, y: 690 - (W <= 820 ? (View.top + 110) / 2 / z : 0), z }; // in the middle between the two rows of signs and the tabs
   },
   // The chosen language, if it is widely spoken on this continent.
   lang() { const l = S && S.learn && S.learn.lang; return l && this.cont && PINS[l] && PINS[l][this.cont] ? l : null; },

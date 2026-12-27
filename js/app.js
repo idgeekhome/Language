@@ -231,13 +231,22 @@ function signin() {
 }
 // Gives an account that only lives on this device an email and password, and moves its save online.
 async function makePassword() {
-  const y = await ask(`<h2>${esc(t('pwMake'))}</h2><p>${esc(t('localNote'))}</p>${mailField('nmail')}${pwField('npass', 'password', 'new-password')}${safeNote()}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#nmail').focus(), async () => {
+  const y = await ask(`<h2>${esc(t('pwMake'))}</h2><p><b dir="ltr">${esc(fullName(S))}</b><br>${esc(t('localNote'))}</p>${mailField('nmail')}${pwField('npass', 'password', 'new-password')}${safeNote()}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#nmail').focus(), async () => {
     const email = cleanMail($('#nmail').value), pw = $('#npass').value, bad = mailProblem(email) || pwProblem(pw); if (bad) return bad;
     if (Cloud.email !== email) await Cloud.create(email, cleanPw(pw)); // already made when an earlier try stopped halfway
     const old = acctKey(fullName(S)); S.tag = await Cloud.claim(S.name, S.tag); S.uid = Cloud.tok.uid;
     if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); save(); await Cloud.push().catch(() => { });
   });
-  if (y && tabNow === 'settings') open('settings');
+  if (y) remake();
+}
+// A player from before accounts who just got one goes through the same steps as a new one: name, character and tutorial. What they had is filled in, and nothing is lost.
+function remake() {
+  const av = { ...S.av }; let name = S.name; if (tabNow !== 'map') open('map');
+  page(`<h1>${esc(t('chNew'))}</h1><label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(name)}">${errLine}<div id="ued"></div>`, 'done', async () => {
+    const want = name.trim(), old = acctKey(fullName(S)); if (want !== S.name) { const bad = nameProblem(want); if (bad) return bad; await Cloud.rename(want); if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); }
+    S.av = av; S.made = S.tut = 1; save(); enter(true).then(() => Tour.start());
+  });
+  editor($('#ued'), av); $('#uname').oninput = e => name = e.target.value;
 }
 async function changePassword() {
   const y = await ask(`<h2>${esc(t('pwChange'))}</h2>${pwField('opass', 'pwOld', 'current-password')}${pwField('npass', 'pwNew', 'new-password')}${safeNote()}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#opass').focus(), async () => {
@@ -283,6 +292,7 @@ async function syncNow() {
   }
   try {
     if (await Cloud.sync() && !Lesson.on) { upgrade(S); await loadLang(S.lang); applySettings(); World.texts(); nav(); badge(); if (tabNow !== 'map') open(tabNow); }
+    if (S && S.uid && S.pwAsk && !S.made && free() && !acting && $('#sky').hidden) remake(); // got their account without these steps
   } catch (e) { if (S && signedOut(e) && !againAsked && free()) { againAsked = true; signInAgain(); } }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && S.uid && Cloud.on && S.up !== S.synced) Cloud.push(true).catch(() => { }); } else syncNow(); });

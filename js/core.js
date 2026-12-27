@@ -21,9 +21,14 @@ const store = {
 
 // Sizes and positions in the page's own pixels. With another screen size in Settings these differ from the browser's.
 const View = {
-  get w() { return document.body.clientWidth; }, get h() { return document.body.clientHeight; }, k: 1,
+  get w() { return document.body.clientWidth; }, get h() { return document.body.clientHeight; }, k: 1, top: 0,
   // How many browser pixels one page pixel takes, measured because browsers differ.
-  measure() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:1px;visibility:hidden'; document.body.append(d); this.k = d.getBoundingClientRect().width / 100 || 1; d.remove(); },
+  measure() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:1px;visibility:hidden'; document.body.append(d); this.k = d.getBoundingClientRect().width / 100 || 1; d.style.height = 'env(safe-area-inset-top,0px)'; this.top = d.offsetHeight; d.remove(); this.fill(); },
+  // An iPhone app on the Home Screen that runs under the clock can be told a height that is too short by the clock's strip. Then the page is made as tall as the screen.
+  fill() {
+    if (!navigator.standalone) return; const { width: a, height: b } = screen, wide = innerWidth > innerHeight, full = (wide ? Math.min(a, b) : Math.max(a, b)) * document.documentElement.clientWidth / (wide ? Math.max(a, b) : Math.min(a, b)), gap = full - innerHeight;
+    if (gap > 90) return; const css = this.top && gap > 1 ? { height: full + 'px', bottom: 'auto', contain: 'layout' } : { height: '', bottom: '', contain: '' }; Object.assign(document.body.style, css); document.documentElement.style.height = css.height; // a bigger gap is the keyboard
+  },
   rect(el) { const r = el.getBoundingClientRect(), k = this.k; return { left: r.left / k, right: r.right / k, top: r.top / k, bottom: r.bottom / k, width: r.width / k, height: r.height / k }; },
   x(e) { return e.clientX / this.k; }, y(e) { return e.clientY / this.k; },
 };
