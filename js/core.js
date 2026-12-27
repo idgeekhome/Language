@@ -95,7 +95,8 @@ pToys pOcean pBugs pWest pRobots pKnights pGods pNeon pCrystal bu_winter bu_beac
 c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43 em_bow em_salute em_jacks em_drums em_guitar em_hula em_chicken em_running em_swim em_flex em_kicks em_cartwheel em_handstand em_float em_ballet c44 c45 c46 hintsN hintsAll bu_build bu_doctor bu_detective c47 c48 c49 c50 c51 quiz quizT quizNone quizN quizYou tapPan em_surf em_rain em_fly em_lasso em_magic em_row em_roar em_thunder em_skip em_karate em_lift em_shuffle em_zombie c52 c53 c54 c55`.split(/\s+/);
 const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache', 'nightcap', 'sunhat', 'hardhat', 'sleepmask', 'apron', 'stetho'];
 // The Admin tab, and the page of a banned player.
-const UI_19 = `admin adMode adModeT adText adTextT adNone adHold adAdmins adAdd adAddQ adDrop adOwner adBan adUnban adBans adNoBan adLong adEver adUntil adSwap adMore adPrice adReset adOn adOff adOffNow adKeep adQuiz adQuizT adLive adRules banT banE banU banAgain adEdit`.split(' ');
+const UI_19 = `admin adMode adModeT adText adTextT adNone adHold adAdmins adAdd adAddQ adDrop adOwner adBan adUnban adBans adNoBan adLong adEver adUntil adSwap adMore adPrice adReset adOn adOff adOffNow adKeep adQuiz adQuizT adLive adRules banT banE banU banAgain adEdit
+edPlayers edOwn edLock edChar edShut edNews edCos edAdd edPass edTake edSteps mainGo mainOn mainOff edGo`.split(/\s+/);
 // Added with the UI mode.
 const UI_20 = 'tabUi c58 c59 c60 c61'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
@@ -216,7 +217,7 @@ const localNames = () => { try { return Object.keys(localStorage).filter(k => k.
 let saveTimer = 0;
 function save() {
   if (!S || S.guest) return; // a guest is never stored
-  S.up = Date.now(); store.set(acctKey(fullName(S)), S);
+  S.up = Date.now(); Cloud.stored();
   if (Cloud.on && S.uid) { clearTimeout(saveTimer); saveTimer = setTimeout(() => Cloud.push().catch(() => { }), 2500); }
 }
 
@@ -229,6 +230,8 @@ const Cloud = {
   get on() { return !!(this.cfg && this.cfg.apiKey && this.cfg.projectId); },
   tok: null,
   get email() { return (this.tok ||= store.get('jargon:tok'))?.email || ''; },
+  // Whose save this is: the account that is signed in, or the shared one while an admin plays as it.
+  get me() { return Players.main ? MAIN.uid : this.tok?.uid; },
   auth(path) { return `${this.cfg.authHost || 'https:/'}/identitytoolkit.googleapis.com/v1/accounts:${path}?key=${this.cfg.apiKey}`; },
   docs() { return `${this.cfg.dbHost || 'https://firestore.googleapis.com'}/v1/projects/${this.cfg.projectId}/databases/(default)/documents`; },
   async post(url, body, form) {
@@ -242,12 +245,12 @@ const Cloud = {
   async signIn(email, pw) { this.keep(await this.post(this.auth('signInWithPassword'), { email, password: pw, returnSecureToken: true })); return this.tok.uid; },
   // Reserves a name with its number. Keeps the wanted number if it is free, otherwise draws another.
   nameDoc: (name, tag) => `/names/${name.toLowerCase()}.${tag}`,
-  async claim(name, tag) {
-    await this.token();
+  async claim(name, tag, uid) {
+    await this.token(); uid ||= this.me;
     for (let i = 0; i < 8; i++) {
       const at = this.nameDoc(name, tag);
-      try { await this.call('PATCH', { fields: { uid: { stringValue: this.tok.uid } } }, false, at + '?currentDocument.exists=false'); return tag; }
-      catch (e) { if (!/^HTTP4/.test(e.message)) throw e; const d = await this.call('GET', null, false, at); if (!d) throw e; if (d.fields.uid.stringValue === this.tok.uid) return tag; tag = freeTag(name); }
+      try { await this.call('PATCH', { fields: { uid: { stringValue: uid } } }, false, at + '?currentDocument.exists=false'); return tag; }
+      catch (e) { if (!/^HTTP4/.test(e.message)) throw e; const d = await this.call('GET', null, false, at); if (!d) throw e; if (d.fields.uid.stringValue === uid) return tag; tag = freeTag(name); }
     }
     throw new Error('NET');
   },
@@ -257,35 +260,43 @@ const Cloud = {
     if (Date.now() > this.tok.exp) this.keep(await this.post(`${this.cfg.authHost || 'https:/'}/securetoken.googleapis.com/v1/token?key=${this.cfg.apiKey}`, { grant_type: 'refresh_token', refresh_token: this.tok.ref }, true));
     return this.tok.id;
   },
-  async call(method, body, keepalive, path = `/players/${this.tok ? this.tok.uid : ''}`) {
-    const id = await this.token(); let r; if (path === '/players/') path += this.tok.uid;
+  async call(method, body, keepalive, path = `/players/${this.me || ''}`) {
+    const id = await this.token(); let r; if (path === '/players/') path += this.me;
     try { r = await fetch(this.docs() + path, { method, keepalive, headers: { Authorization: 'Bearer ' + id, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); } catch { throw new Error('NET'); }
     if (r.status === 404) return null;
     if (!r.ok) throw new Error('HTTP' + r.status);
     return r.json();
   },
-  async mine() { await this.token(); if (this.tok.uid !== S.uid) throw new Error('NOAUTH'); }, // never mix up two players' saves
-  async pull() { const d = await this.call('GET'); return d && d.fields && d.fields.save ? JSON.parse(d.fields.save.stringValue) : null; },
+  async mine() { await this.token(); if (this.me !== S.uid) throw new Error('NOAUTH'); }, // never mix up two players' saves
+  // The save online, and the last things admins changed in it, see js/players.js.
+  async look() { const f = (await this.call('GET'))?.fields; return f?.save ? { far: JSON.parse(f.save.stringValue), ops: JSON.parse(f.ops?.stringValue || '[]') } : null; },
+  async pull() { return (await this.look())?.far || null; },
+  sheet: p => ({ save: { stringValue: JSON.stringify(p) }, name: { stringValue: fullName(p) }, rev: { integerValue: String(p.rev || 0) }, lock: { stringValue: Object.keys(p.lock || {}).sort().join() } }),
+  // Keeps the save on this device, also after its name changed. The shared account is never kept here.
+  stored(old) { if (Players.main) return; const k = acctKey(fullName(S)); if (old && old !== k) { store.del(old); store.set('jargon:cur', fullName(S)); } store.set(k, S); },
   async push(leaving) {
     clearTimeout(saveTimer); if (!S || !S.uid) return;
     await this.mine(); if (!leaving) await this.ownName();
-    const all = JSON.stringify(S);
-    await this.call('PATCH', { fields: { save: { stringValue: all }, name: { stringValue: fullName(S) } } }, leaving && all.length < 50000);
+    const send = () => { const fields = this.sheet(S); return this.call('PATCH', { fields }, leaving && fields.save.stringValue.length < 50000, `/players/${S.uid}?${Object.keys(fields).map(k => 'updateMask.fieldPaths=' + k).join('&')}`); };
+    try { await send(); } catch (e) { if (leaving || e.message !== 'HTTP403' || !await this.caught()) throw e; await send(); }
     await this.publish().catch(() => { }); // the public part, for the leaderboards
-    S.synced = S.up; store.set(acctKey(fullName(S)), S);
+    S.synced = S.up; this.stored();
   },
+  // A save is refused while an admin's change is not on this device yet. True when that was it, and it is here now.
+  async caught() { const who = S, x = await this.look(); return S === who && !!x && (x.far.rev || 0) > (S.rev || 0) && Players.merge(x.far, x.ops); },
   // A device that was away can still hold a name that was changed elsewhere, and that someone else may have by now.
   async ownName() {
     const who = S, d = await this.call('GET', null, false, this.nameDoc(S.name, S.tag)); if (d && d.fields.uid.stringValue === S.uid) return;
     const far = await this.pull(), old = acctKey(fullName(who)); if (S !== who) return;
     if (far && fullName(far).toLowerCase() !== fullName(who).toLowerCase()) { who.name = far.name; who.tag = far.tag; } else who.tag = await this.claim(who.name, who.tag);
-    store.del(old); store.set(acctKey(fullName(who)), who); store.set('jargon:cur', fullName(who));
+    this.stored(old);
   },
   // Take whichever copy is newer: this device's unsent changes, or the one another device saved.
   async sync() {
-    const who = S; await this.mine(); const far = await this.pull();
+    const who = S; await this.mine(); const x = await this.look(), far = x?.far, news = !!far && (far.rev || 0) > (S.rev || 0);
     if (S !== who) return false;
-    if (far && far.up > S.up) { S = { ...far, uid: S.uid, synced: far.up }; store.set(acctKey(fullName(S)), S); return true; }
+    if (news && far.up <= S.up && Players.merge(far, x.ops)) { if (S.up > far.up) await this.push(); return true; }
+    if (far && (news || far.up > S.up)) { const old = acctKey(fullName(S)); S = { ...far, uid: S.uid, synced: far.up }; this.stored(old); return true; }
     const was = fullName(S); if (!far || S.up > far.up) await this.push();
     return S === who && fullName(S) !== was;
   },
@@ -297,8 +308,11 @@ const Cloud = {
   },
   // What other players may see: name, character and scores. One number field per leaderboard, so Firestore can sort by it.
   async publish() {
-    const me = publicSelf(S), n = {}; for (const [l, x] of Object.entries({ all: me.all, ...me.langs })) for (const k of BOARDS) n[`${l}_${k}`] = { integerValue: String(x[k] || 0) };
-    await this.call('PATCH', { fields: { me: { stringValue: JSON.stringify(me) }, ...n } }, false, '/board/' + this.tok.uid);
+    await this.call('PATCH', { fields: this.card(S) }, false, '/board/' + S.uid);
+  },
+  card(p) {
+    const me = publicSelf(p), n = {}; for (const [l, x] of Object.entries({ all: me.all, ...me.langs })) for (const k of BOARDS) n[`${l}_${k}`] = { integerValue: String(x[k] || 0) };
+    return { me: { stringValue: JSON.stringify(me) }, ...n };
   },
   async top(lang, by) {
     const f = { fieldPath: `${lang}_${by}` }, r = await this.call('POST', { structuredQuery: { from: [{ collectionId: 'board' }], where: { fieldFilter: { field: f, op: 'GREATER_THAN', value: { integerValue: '0' } } }, orderBy: [{ field: f, direction: 'DESCENDING' }], limit: 50 } }, false, ':runQuery');
@@ -313,7 +327,7 @@ const Cloud = {
   async password(old, pw) { await this.signIn(this.email, old); this.keep(await this.post(this.auth('update'), { idToken: this.tok.id, password: pw, returnSecureToken: true })); },
   // Signs the current player in again, after the password was changed on another device.
   async again(email, pw) {
-    const was = this.tok; await this.signIn(email, pw); if (this.tok.uid === S.uid) return;
+    const was = this.tok; await this.signIn(email, pw); if (this.me === S.uid) return;
     this.tok = was; was ? store.set('jargon:tok', was) : store.del('jargon:tok'); throw new Error('BAD');
   },
   forget() { this.tok = null; store.del('jargon:tok'); },

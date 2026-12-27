@@ -45,7 +45,7 @@ const Live = {
   slot(key, p) { const x = this.d.lim[key]; return x ? PASS[x.id] : p; },
   get quiz() { return this.d.quiz || QUIZ_SIZES; },
   /* Who is signed in: an admin, a banned player, or neither. The rules in Firestore are what really decides. */
-  role() { const u = S && !S.guest && Cloud.on && S.uid; isAdmin = !!u && (Admin.always(u) || this.me?.uid === u && !!this.me.admin); document.body.classList.toggle('admode', Admin.on); },
+  role() { const u = S && !S.guest && Cloud.on && (Players.main ? Cloud.email && Cloud.tok.uid : S.uid); isAdmin = !!u && (Admin.always(u) || this.me?.uid === u && !!this.me.admin); document.body.classList.toggle('admode', Admin.on); },
   async who() {
     const uid = (await Cloud.token(), Cloud.tok.uid), base = `projects/${Cloud.cfg.projectId}/databases/(default)/documents/`; let r;
     try { r = await Cloud.call('POST', { documents: [`${base}admins/${uid}`, `${base}bans/${uid}`] }, false, ':batchGet'); } catch (e) { if (/^HTTP40[34]$/.test(e.message)) return; throw e; }
@@ -56,12 +56,12 @@ const Live = {
   // Looks for changes and for a ban. True when the player has to leave.
   async sync() {
     if (!Cloud.on) return false; const had = isAdmin, [news] = await Promise.all([Date.now() - this.at > 2e4 ? this.pull().catch(() => false) : false, S?.uid || !S && Cloud.email ? this.who().catch(() => { }) : 0]);
-    if (this.banned && !S?.guest) { banPage(); return true; } this.role(); if (news || had !== isAdmin) this.redraw(); return false;
+    if (this.banned && !S?.guest) { banPage(); return true; } this.role(); if (Players.main && !isAdmin) { Players.home(true); return true; } if (news || had !== isAdmin) this.redraw(); return false;
   },
   // Shows the changes. Someone who is typing or in the middle of something sees them on the next screen.
   redraw() {
     if (!S) { World.texts(); return; } if (Lesson.on || !$('#sky').hidden) return; World.texts(); Mode.fit();
-    if (!isAdmin && tabNow === 'admin') return open('map'); if (tabNow !== 'map' && !$('#modal.open') && !document.activeElement?.matches('input,textarea')) open(tabNow);
+    if (!isAdmin && ['admin', 'aduser'].includes(tabNow)) return open('map'); if (tabNow !== 'map' && !$('#modal.open') && !document.activeElement?.matches('input,textarea')) open(tabNow);
   },
 };
 // The only page a banned player sees.
@@ -73,4 +73,4 @@ function banPage() {
 }
 function banOut() { const cur = store.get('jargon:cur'), p = cur && store.get(acctKey(cur)); if (p?.uid && p.uid === Cloud.tok?.uid) store.del(acctKey(cur)); store.del('jargon:cur'); store.del('jargon:me'); Live.me = null; Cloud.forget(); signup(); }
 const whenText = ms => new Date(ms).toLocaleString(uiLang(), { dateStyle: 'medium', timeStyle: 'short' });
-setInterval(() => { if (!document.hidden && !Lesson.on && !Tour.on && !acting && !$('#modal.open') && $('#sky').hidden) Live.sync(); }, 3e5);
+setInterval(() => { if (!document.hidden && !Lesson.on && !Tour.on && !acting && !$('#modal.open') && $('#sky').hidden) S?.uid ? syncNow() : Live.sync(); }, 3e5);

@@ -241,7 +241,7 @@ for (const a of ACH) a.prize = { coins: a.kind === 'ufo' ? 25 : a.g === 'pathway
 function checkAch() {
   if (!S) return; const got = []; let coins = 0;
   const give = (a, l) => {
-    const box = l ? S.prog[l].ach : S.ach, id = l ? l + ':' + a.id : a.id; if (!box[a.id] && a.get(l ? S.prog[l] : null) >= a.n) { box[a.id] = Date.now(); got.push((l ? langName(l) + ': ' : '') + nick(a) + ': ' + a.text()); }
+    const box = l ? S.prog[l].ach : S.ach, id = l ? l + ':' + a.id : a.id; if (!box[a.id] && !S.noach?.[id] && a.get(l ? S.prog[l] : null) >= a.n) { box[a.id] = Date.now(); got.push((l ? langName(l) + ': ' : '') + nick(a) + ': ' + a.text()); }
     if (box[a.id] && !S.won[id]) { S.won[id] = 1; coins += a.prize.coins; }
   };
   for (const l in S.prog) { if (S.prog[l].n) { progOf(l); for (const a of ACH) if (a.g !== 'other') give(a, l); } } for (const a of ACH) if (a.g === 'other') give(a);

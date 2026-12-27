@@ -7,7 +7,7 @@
 .gome{flex:none;width:44px;height:44px;border-radius:50%;background:var(--sel);border:2px solid var(--selb);overflow:hidden;padding:2px}.gome .av{width:100%;height:100%;display:block}
 .gotitle{flex:1;min-width:0;font:600 21px/1.15 Fredoka,"Noto Sans",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
 #gobar .mycoins{flex:none;min-height:40px;background:none;padding:0}
-[data-mode=go]:is([data-view=cont][data-tab=map],[data-tab=board],[data-tab=user],[data-tab=friends],[data-tab=chat],[data-tab=rewards][data-deep]) .gome{visibility:hidden}
+[data-mode=go]:is([data-view=cont][data-tab=map],[data-tab=board],[data-tab=user],[data-tab=friends],[data-tab=chat],[data-tab=aduser],[data-tab=rewards][data-deep]) .gome{visibility:hidden}
 [data-mode=go][data-tab=rewards][data-deep]>#backBtn{opacity:1!important;pointer-events:auto!important}
 
 /* ---------- The tabs at the bottom, with their names ---------- */
@@ -39,7 +39,7 @@
 #dock button :is(b,span){position:relative}#dock button span{color:#ffe04a;font-size:23px;-webkit-text-stroke:3.5px #5b3516;paint-order:stroke fill}#dock button:active{filter:brightness(.9)}#dock .gold .sign{filter:hue-rotate(12deg) saturate(1.9) brightness(1.18)}[data-theme=dark] #dock .sign{filter:brightness(.72)}[data-theme=dark] #dock button{color:#fff}
 /* the way back is where the player's face was */
 [data-mode=go] #backBtn{top:calc(6px + var(--safe-t));left:12px;width:44px;height:44px;border-radius:50%;background:var(--sel);border:2px solid var(--selb);color:var(--ink);padding:0}[data-mode=go] #backBtn .ic{width:24px;height:24px}
-[data-mode=go]:is([data-tab=board],[data-tab=user],[data-tab=friends],[data-tab=chat],[data-tab=rewards][data-deep]) #backBtn,[data-mode=go][data-view=cont] #backBtn{transform:none}[data-mode=go].flying>#backBtn{transform:none!important}
+[data-mode=go]:is([data-tab=board],[data-tab=user],[data-tab=friends],[data-tab=chat],[data-tab=aduser],[data-tab=rewards][data-deep]) #backBtn,[data-mode=go][data-view=cont] #backBtn{transform:none}[data-mode=go].flying>#backBtn{transform:none!important}
 [dir=rtl] [data-mode=go] #backBtn,[data-mode=go]:has(#gobar[dir=rtl]) #backBtn{left:auto;right:12px}
 
 /* ---------- Pages lie between the two bars ---------- */

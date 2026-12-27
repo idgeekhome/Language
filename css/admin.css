@@ -11,6 +11,12 @@
 .langs.one{grid-template-columns:1fr}.langs.one button{text-align:start;padding:8px 14px}.langs.one:empty{display:none}.adbox .langs button.on{border-color:var(--selb)}
 .adgo{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 12px}.adgo .ic{width:22px;height:22px}
 .adform{padding:14px 18px;display:grid;gap:10px}.adform>div:not(.langs){display:flex;gap:8px}.adform .field{min-width:0}.adform .note,.adform .err{margin:0}
-.adplayer{flex-wrap:wrap}.adplayer .bopen{flex:1 1 190px}.adplayer .fbtns{flex-wrap:wrap;align-items:center;margin-inline-start:auto;padding:4px}.adplayer .note{margin:0}
+.adplayer{flex-wrap:wrap}.adplayer .bopen{flex:1 1 190px}.adplayer .fbtns{flex:0 1 auto;max-width:100%;flex-wrap:wrap;align-items:center;margin-inline-start:auto;padding:4px}.adplayer .note{margin:0;flex:0 1 auto;min-width:0;white-space:normal}
 /* On the go: General and Editing hold several parts each, so their headings stay */
-[data-mode=go][data-tab=admin] .sset>.sh{display:block}
+[data-mode=go]:is([data-tab=admin],[data-tab=aduser]) #pbody .sset>.sh{display:block}
+/* Changing one player */
+.edwait{opacity:.6;pointer-events:none}.adhit>.btn.wide,.edcos+.btn,.edpasses+.btn{margin-top:10px}
+.ednums,.edpasses{padding:14px 18px;display:grid;gap:12px}.ednum{display:flex;align-items:center;gap:8px}.ednum label{flex:1 1 90px;display:flex;align-items:center;gap:6px;font-weight:800;margin:0}.ednum label .ic{width:22px;height:22px}.ednum .field{flex:0 1 150px;min-width:0;margin:0}
+.edpasses form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}.edpasses form>b{flex:1 1 150px}.edpasses form>span{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.edpasses .field{width:76px;margin:0}
+.edcos:empty{display:none}.edcos button{padding:0;background:none}.edach .srow small{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.adcards .pcard.on{outline:4px solid var(--selb);outline-offset:1px}

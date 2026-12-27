@@ -9,6 +9,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/core.js` | accounts, saves, app text, sound, voice, optional cloud |
 | `js/live.js` | what admins changed for everyone (shop, passes, quiz, text), who is an admin, and bans |
 | `js/admin.js`, `css/admin.css` | the Admin tab and admin mode |
+| `js/players.js` | changing one player as an admin, locks, and the account all admins share |
 | `js/avatar.js`, `js/items.js` | characters, cosmetics, rarities, titles, passes, shop, achievements |
 | `js/rig.js` | how the character moves: joints, victory animations, idle animations, floating, turning around |
 | `js/model.js` | the 3D model of the character and its clothes, painted with WebGL and built from the drawings in `js/avatar.js` |
@@ -46,7 +47,7 @@ Without any setup, accounts live on the device they were made on and need no ema
 3. Create a Firestore database and paste `firestore.rules` into its Rules tab. Paste it again whenever that file changes.
 4. Add a web app and copy its `apiKey` and `projectId` into `js/config.js`.
 
-The same setup turns on the worldwide leaderboards, and friends and gifts on other devices. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see. The rest of a save stays private, and the email is never part of it.
+The same setup turns on the worldwide leaderboards, and friends and gifts on other devices. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see. The rest of a save can only be seen by its player and by admins, and the email is never part of it.
 
 Each name with its number is reserved in the `names` collection, so no two players have the same. A new name keeps the account and its uid.
 
@@ -61,6 +62,10 @@ Guest mode plays without an account. A guest is kept in memory only, so it is go
 The permanent admins are named by account id in both `js/config.js` and `firestore.rules`; the two must match. Other admins are added and removed in the Admin tab. `firestore.rules` is what enforces admin rights and bans, so paste it again whenever it changes.
 
 Changes made in admin mode are one document, `config/live`, that every device reads. Swaps in the shop and of time limited passes end when that part of the shop changes anyway. An open app looks for changes and bans every 5 minutes.
+
+Admins can open every player except other admins and change the name, character, XP, coins, cosmetics, passes and achievements, or lock the name, character, shop or passes. Each change is a small step (`ops` in the player's document, counted by `rev`) that the player's devices repeat in their own copy, so nothing earned in the meantime is lost. `firestore.rules` refuses saves from a device that has not seen the newest change. It also enforces the name lock; the other locks are enforced by the app only, because the rules can't look inside a save.
+
+Main #1783 is a player without an email or password, with the fixed id `main1783user` in `js/players.js` and `firestore.rules`. Admins play as it from Settings, still signed in as themselves, so someone who stops being an admin can't open it any more. It is created the first time an admin uses it. It can't have friends or gifts.
 
 ## Credits
 
