@@ -1,5 +1,5 @@
 # Sends the funny reminders to practice, see reminders/send.js.
-# Four times an hour, because every player picks their own time. "Run workflow" sends a test to the admins' phones right away.
+# GitHub skips many of these starts, so each run also waits for the reminders of the next hour, see AHEAD in the script. "Run workflow" sends a test to the admins' phones right away.
 name: Practice reminders
 on:
   schedule:
@@ -8,11 +8,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: reminders
+  group: reminders-${{ github.event_name }} # a test by hand doesn't wait for a run that is still waiting
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - run: node reminders/send.js
