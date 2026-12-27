@@ -35,11 +35,12 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/paint.js` | paints the map: land as finished pictures, what stands still as another one, what moves and the clouds on canvases above them |
 | `js/talks.js` | conversations: places, things people hold, and which reply fits |
 | `js/lesson.js` | generated levels, endless mode, boat, plane, airport and hotel challenges, bonus objectives, results |
-| `js/quiz.js` | the Quiz tab: questions about learned words and sentences, no hints, results at the end |
+| `js/quiz.js` | the Quiz tab: built from the kinds of questions the player did well on, always with people to talk to, no hints, results at the end |
+| `js/convo.js` | conversations with slang, in levels with four stars or more, timed bonus levels, endless mode and quizzes: the player puts words together, and what the other one says depends on it |
 | `js/hang.js` | hangman, a question in levels with three stars or more |
 | `js/bots.js` | the 15 robot players on the leaderboards: names, looks and what they are good at. They exist only in the app, not in Firebase |
 | `js/app.js` | sign-up, character editor, profile, passes, shop, guest mode, leaderboards, settings |
-| `lang/` | 144 words, 94 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` |
+| `lang/` | 144 words, 94 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` `LV(...)` adds the conversations with slang and their versions (`id.turn.part`, see `CONVOS` in `js/convo.js`). |
 
 When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Settings are in `CHANGES` at the top of `js/app.js`.
 

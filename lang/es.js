@@ -83,5 +83,211 @@ LT('es', `Los admins tienen una insignia especial a la izquierda de su nombre`);
 LQ('es', `Guarda bien tu contraseña. Si la olvidas, solo un admin puede ayudarte a volver a entrar.|Olvidé mi contraseña|Un admin puede dejarte entrar de nuevo. Tu palabra secreta ayuda a mostrar que eres tú: el admin ve si es correcta, no la palabra.|Contactar al admin|Tu nombre de usuario y cualquier cosa que muestre que eres tú|Palabra secreta|Si olvidas tu contraseña, un admin comprueba esta palabra antes de dejarte entrar. Elige una que otros no puedan adivinar y que no sea tu contraseña.|Déjalo vacío si no tienes una.|Tu palabra secreta no puede ser una grosería. Elige otra.|Tu solicitud se envió a los admins. Vuelve a este dispositivo: solo aquí se iniciará la sesión.|Después de que un admin acepte, suele tardar uno o dos minutos.|Un admin dijo que sí. Pronto entrarás aquí.|Tu solicitud no fue aprobada o es demasiado antigua. Puedes enviar otra.|Cancelar solicitud|Ya casi estás dentro. Elige una contraseña nueva.|Esto tardó demasiado. Espera unos minutos e inténtalo otra vez.|Esto aún no está listo. Inténtalo más tarde.|Repite la contraseña nueva|Las dos contraseñas no son iguales.|Alguien pidió a los admins entrar en tu cuenta. ¿Fuiste tú?|Sí, fui yo|No, detenerlo|Contraseñas olvidadas|No hay solicitudes ahora.|Aprobar|Rechazar|La palabra secreta es correcta|La palabra secreta es incorrecta|No se envió ninguna palabra secreta|Este jugador no tiene palabra secreta|No se encontró ningún jugador con este correo.|Quien envió esto entrará en la cuenta y elegirá una contraseña nueva. Aprueba solo si estás seguro de que es esa persona.|Es la cuenta de un admin. Solo un admin permanente puede aprobarla.|Aprobada. El jugador entrará en uno o dos minutos.|Alguien olvidó su contraseña. Mira en la pestaña Admin.|¿Olvidaste tu contraseña? Pide a un admin que te deje entrar y elige una palabra secreta en Ajustes para mostrar que eres tú|Crea una clave de GitHub una sola vez y guárdala aquí. Así los jugadores entran justo después de que apruebes. Elige solo el repositorio de esta app.|Crear una clave de GitHub|Clave de GitHub|Listo: los jugadores entran justo después de que apruebes. Una clave nueva reemplaza a la anterior.|Esta clave no funciona. Cópiala entera y comprueba que es para este repositorio y que puede gestionar Actions.|Aprobada, pero no se pudo iniciar la entrada. Quizá falta la clave de GitHub o es demasiado antigua.|Dejar entrar ahora|Escribe una palabra secreta en esta casilla.|Nombres de usuario libres: espacios, símbolos y cualquier alfabeto, desde 3 caracteres. Solo se prohíben las groserías`);
 LR('es', `Este es un jugador robot. No puedes agregar robots como amigos.|15 jugadores robot en las clasificaciones, cada uno bueno en algo distinto. ¿Puedes ganarles a todos?`);
 LS('es', `Todos|Solo amigos|Mi puesto|Aún no estás en esta lista. ¡Juega para entrar!|Clasificación: un botón que salta a tu puesto y una lista solo con tus amigos`);
+LV('es', `Ten una conversación|Podrías decir:|Decirlo|¡Le ha encantado hablar contigo!|¡Has llegado al final de la conversación!|La charla ha ido mal|Está hecho con los tipos de ejercicios que se te dan bien, y siempre hablas con gente.|Conversaciones con jerga en los niveles de 4 estrellas o más, los niveles extra con tiempo y el modo infinito: respondes con palabras y la gente reacciona a lo que dices|Los tests se hacen con los tipos de ejercicios que se te dan bien, y ahí también hablas con gente`,
+`¡Ey, qué pasa! ¡Hace siglos que no te veo!|¡Me va genial! ¿Y a ti?|Estoy bien.|Cuesta diez dólares.|¡No me quejo, aquí de relax!|Hoy no estás muy hablador, ¿eh?|¿Diez pavos? ¿De qué vas?
+Luego vamos unos cuantos a picar algo. ¿Te apuntas?|¡Claro, me apunto!|Quizás, tengo sueño.|No, me caes mal.|¡Guay, lo vamos a petar!|¡Venga ya, no seas aguafiestas!|¡Hala, qué borde!
+¿Y qué te apetece? Yo mataría por una pizza.|¡Una pizza suena genial!|No sé, elige tú.|Mis zapatos son azules.|¡Qué buen gusto tienes, colega!|Vale, pues pizza.|Eh... ¿molan tus zapatos, supongo?
+Bueno, me piro. Dame un toque luego, ¿vale?|¡Te escribo esta noche!|Vale, adiós.|¡Déjame en paz!|¡Guay, nos vemos!|Venga, hasta luego.|Vaya, pues nada. Tú mismo.
+¡Tío, me muero de hambre! Este sitio es la leche.|¡Yo también tengo mucha hambre!|Ya he comido algo.|Estoy en el aeropuerto.|¡Pues vas a flipar!|¡Qué dices, tienes que probarlo!|¿El aeropuerto? ¡Si estás aquí sentado!
+Los fideos picantes son una pasada. ¿Aguantas el picante?|¡Claro, me encanta el picante!|Solo un poco, por favor.|Sí, hoy hace mucho frío.|¡Qué crack! Me gusta tu estilo.|Tranqui, te lo ponemos suave.|¿Frío? ¡Hablo de la comida, hombre!
+¿Y? ¿Qué tal? No te cortes, dime la verdad.|¡Está buenísimo, de verdad!|Está bien, pero pica mucho.|Esto es un asco.|¡Te lo dije! El mejor sitio de la ciudad.|¡Jaja, te has puesto como un tomate!|¡Ostras, que te oye el cocinero!
+La cuenta. ¡Madre mía, cuesta un ojo de la cara!|Pagamos a medias, es lo justo.|¿Puedes pagar por mí?|Me voy sin pagar.|¡Hecho! Eres un sol.|Vale, pero la próxima pagas tú.|¿Se te ha ido la olla? ¡Eso no mola!
+Uf, mi vuelo va con retraso otra vez. ¡Qué rollo!|¡Oh, no! ¡Qué fastidio!|Mi vuelo sale a su hora.|¡Felicidades!|¿Verdad? Estoy hasta las narices.|¡Qué potra tienes!|¿Felicidades? ¿Me estás vacilando?
+En fin, ¿y tú para dónde tiras?|¡Me voy a la playa!|Solo vuelvo a casa.|A las tres.|¡No me digas, qué envidia!|Hogar, dulce hogar, te entiendo.|¡He dicho dónde, no cuándo, jaja!
+Voy a por un café, estoy hecho polvo. ¿Quieres uno?|¡Sí, gracias, qué amable!|No, gracias, no tengo sed.|Tienes muy mala cara.|¡Marchando, invito yo!|Vale, ¡más para mí!|Vaya, muchas gracias, majo...
+¡Ostras, están llamando a mi vuelo! ¡Me voy pitando!|¡Que tengas buen viaje!|Vale, hasta luego.|¡Siéntate, estoy hablando!|¡Gracias, eres la caña! ¡Cuídate!|¡Venga, adiós!|¡Lo siento, no estoy para esto!
+¡Buenas, vecino! ¿Oíste el fiestón de anoche?|¡Sí, no pude dormir nada!|No, dormí muy bien.|Quiero dos manzanas.|Ya ves, yo estoy hecho un trapo.|¿En serio? ¡Duermes como un tronco!|¿Manzanas? ¡Tú necesitas dormir!
+Por cierto, el desayuno aquí mola mucho. ¿Lo has probado?|Todavía no, ¿vamos juntos?|Yo nunca desayuno.|La ducha está rota.|¡Buena idea, tira!|¡Pues no sabes lo que te pierdes!|Vaya faena, pero hablaba de la comida.
+¿Qué plan tienes hoy? Yo voy a mi bola.|Quiero ver el casco antiguo.|Nada, me quedo aquí.|Ayer llovió.|¡Qué guay, eso no te lo puedes perder!|Día de sofá, te entiendo.|¡Hoy, no ayer! ¡Espabila!
+Esta noche vemos la puesta de sol en la azotea. ¡Pásate!|¡Me encantaría, hasta esta noche!|Me lo voy a pensar.|¡Silencio o llamo a la policía!|¡Toma ya! ¡Va a ser la bomba!|Sin agobios, ya sabes dónde estamos.|¡Hala, relájate un poco!
+¡Guau, el mar está de locos hoy! ¿Te metes?|¡Sí, vamos a nadar!|El agua está muy fría.|He perdido mi tren.|¡Vamooos!|¡Venga, no seas gallina!|¿Un tren? ¡Que estamos en la playa!
+¿Has ido alguna vez en barco? Es una pasada.|¡No, pero me encantaría!|Sí, pero me mareé.|Los barcos son tontos.|¡Pues hoy es tu día de suerte!|Pobre, qué mal rollo.|¡Oye, no te pases! ¡Adoro mi barco!
+Mi colega vio un delfín antes. ¡En serio!|¿De verdad? ¡Es increíble!|Prefiero los gatos.|Me lo ceno esta noche.|¿A que sí? ¡Yo flipé!|Jaja, ¡pero los gatos no nadan así!|¿Qué? ¡Se te va la pinza!
+Me voy a sobar pronto, este sol me mata.|¡Bebe agua y descansa!|Yo también tengo sueño.|El sol es una estrella.|¡Bien visto, gracias por cuidarme!|Pues lo dejamos por hoy.|Gracias, profe...
+¡Ey, vaya pintaza! ¡Qué bien te queda!|¡Gracias, a ti también!|Es viejo.|Gira a la izquierda.|¡Ay, calla, qué majo!|¡Lo viejo mola, lúcelo!|¿A la izquierda? ¿Te has perdido o qué?
+¡Este temazo es lo más! ¿Bailamos?|¡Sí, vamos a bailar!|No bailo muy bien.|Esta música es horrible.|¡Yuju, enséñame esos pasos!|¿Y qué más da? ¡Déjate llevar!|Vaya, qué cortarrollos.
+¿De qué conoces a Leo? Somos colegas de toda la vida.|Trabajamos juntos.|No conozco a Leo.|Leo está en la nevera.|¡Qué guay, los amigos de Leo son mis amigos!|Jaja, ¿te has colado en la fiesta? ¡Qué morro!|¿En la nevera? ¡Me parto contigo!
+Casi no queda tarta. ¿Quieres el último trozo?|¡Vamos a compartirlo!|No, gracias, no puedo más.|¡Dámelo ahora mismo!|¡Ay, qué cielo eres!|¡Toma! ¡Más tarta para mí!|¡Eh, para el carro! ¡Se pide por favor!
+¿Eh? ¿Cómo dices?|Perdona, no pillo nada.`,
+{ MX: `friend.0.ask ¡Qué onda! ¡Hace un buen que no te veo!
+friend.0.goodA ¡Aquí nomás, echando la flojera!
+friend.0.badA ¿Diez dólares? ¿De qué hablas?
+friend.1.ask Al rato vamos varios a echar un taco. ¿Le entras?
+friend.1.good ¡Claro, yo le entro!
+friend.1.goodA ¡Órale, se va a poner bien chido!
+friend.1.okA ¡Ándale, no seas aguafiestas!
+friend.1.badA ¡Híjole, qué mala onda!
+friend.2.ask ¿Y qué se te antoja? Yo mataría por una pizza.
+friend.2.goodA ¡Qué buen gusto tienes, compa!
+friend.2.okA Sale, pues pizza.
+friend.2.badA Eh... ¿están chidos tus zapatos, supongo?
+friend.3.ask Bueno, ya me voy. Échame un grito luego, ¿va?
+friend.3.ok Sale, adiós.
+friend.3.goodA ¡Chido, ahí nos vemos!
+friend.3.okA Sale, nos vemos.
+friend.3.badA Uy, pues ya qué.
+food.0.ask ¡Güey, me muero de hambre! Este lugar está bien padre.
+food.0.ok Ya comí algo.
+food.0.goodA ¡Pues te va a encantar!
+food.0.okA ¡No manches, tienes que probarlo!
+food.1.ask Los fideos picosos están bien buenos. ¿Aguantas el picante?
+food.1.goodA ¡Qué crack! Me gusta tu estilo.
+food.1.okA Tranqui, te lo ponemos leve.
+food.2.goodA ¡Te dije! El mejor lugar de la ciudad.
+food.2.okA ¡Jaja, te pusiste como jitomate!
+food.2.badA ¡Híjole, te va a oír el cocinero!
+food.3.goodA ¡Sale! Eres a todo dar.
+food.3.okA Va, pero la próxima tú pagas.
+food.3.badA ¿Estás loco? ¡Qué mala onda!
+trip.0.ask Uf, mi vuelo viene tarde otra vez. ¡Qué relajo!
+trip.0.goodA ¿Verdad? Ya estoy hasta el gorro.
+trip.0.okA ¡Qué suertudo!
+trip.0.badA ¿Felicidades? ¿Me estás cotorreando?
+trip.1.ask En fin, ¿y tú para dónde vas?
+trip.1.goodA ¡No manches, qué envidia!
+trip.1.badA ¡Dije dónde, no cuándo, jaja!
+trip.2.ask Voy por un cafecito, ando bien cansado. ¿Quieres uno?
+trip.2.goodA ¡Ahorita te lo traigo, yo invito!
+trip.2.okA Va, ¡más para mí!
+trip.2.badA Ay, muchas gracias, eh...
+trip.3.ask ¡Híjole, están llamando mi vuelo! ¡Me voy volando!
+trip.3.ok Sale, nos vemos.
+trip.3.goodA ¡Gracias, eres lo máximo! ¡Cuídate!
+trip.3.okA ¡Sale, bye!
+hotel.0.ask ¡Quihubo, vecino! ¿Oíste el fiestón de anoche?
+hotel.0.goodA Igual yo, ando bien desvelado.
+hotel.1.ask Por cierto, el desayuno aquí está bien padre. ¿Ya lo probaste?
+hotel.1.ok Yo nunca desayuno.
+hotel.1.bad La regadera está rota.
+hotel.1.goodA ¡Buena idea, vámonos!
+hotel.1.badA Qué mala onda, pero hablaba de la comida.
+hotel.2.ask ¿Qué vas a hacer hoy? Yo, lo que salga.
+hotel.2.good Quiero ver el centro histórico.
+hotel.2.goodA ¡Qué padre, eso no te lo puedes perder!
+hotel.3.ask En la noche vemos el atardecer en la azotea. ¡Cáele!
+hotel.3.goodA ¡Eso! ¡Se va a poner buenísimo!
+hotel.3.okA Sin presión, ya sabes dónde estamos.
+hotel.3.badA ¡Uy, bájale tantito!
+beach.0.bad Perdí mi tren.
+beach.0.ask ¡Guau, el mar está increíble hoy! ¿Te metes?
+beach.0.goodA ¡Vámonooos!
+beach.0.okA ¡Ándale, no seas gallina!
+beach.1.ask ¿Te has subido a un barco? Está bien padre.
+beach.1.okA Pobre, qué feo.
+beach.1.badA ¡Oye, no te pases! ¡Amo mi barco!
+beach.2.ask Mi cuate vio un delfín hace rato. ¡Neta!
+beach.2.goodA ¿Verdad? ¡Yo me quedé de a seis!
+beach.2.badA ¿Qué? ¡No manches!
+beach.3.ask Ya mero caigo dormido, este sol me mata.
+party.0.ask ¡Hola, qué guapura! ¡Te ves muy bien!
+party.0.good ¡Gracias, tú también!
+party.0.goodA ¡Ay, ya, qué lindo!
+party.0.okA ¡Lo viejo está chido, lúcelo!
+party.0.badA ¿A la izquierda? ¿Te perdiste o qué?
+party.1.ask ¡Esta rola es la mejor! ¿Bailamos?
+party.1.goodA ¡Yuju, enséñame esos pasos!
+party.1.badA Uy, qué aguafiestas.
+party.2.ask ¿De dónde conoces a Leo? Somos cuates de toda la vida.
+party.2.bad Leo está en el refri.
+party.2.goodA ¡Qué chido, los amigos de Leo son mis amigos!
+party.2.okA Jaja, ¿te colaste a la fiesta? ¡Qué valiente!
+party.2.badA ¿En el refri? ¡Me matas de risa!
+party.3.ask Ya casi no hay pastel. ¿Quieres el último pedazo?
+party.3.okA ¡Eso! ¡Más pastel para mí!
+party.3.badA ¡Ey, tranquilo! ¡Se pide por favor!
+huh1 ¿Mande? ¿Cómo?
+huh2 Perdón, no te caché nada.`,
+AR: `friend.0.ask ¡Che, qué hacés! ¡Hace mil que no te veo!
+friend.0.goodA ¡Todo tranqui, acá andamos!
+friend.0.badA ¿Diez dólares? ¿De qué hablás?
+friend.1.ask Después vamos unos cuantos a morfar algo. ¿Te prendés?
+friend.1.good ¡Dale, me prendo!
+friend.1.goodA ¡Genial, va a estar bárbaro!
+friend.1.okA ¡Dale, no seas ortiva!
+friend.1.badA ¡Uh, qué mala onda!
+friend.2.ask ¿Y qué tenés ganas de comer? Yo mataría por una pizza.
+friend.2.ok No sé, elegí vos.
+friend.2.goodA ¡Qué buen gusto tenés, che!
+friend.2.okA Dale, pizza entonces.
+friend.2.badA Eh... ¿copados tus zapatos, supongo?
+friend.3.ask Bueno, me rajo. Pegame un toque después, ¿dale?
+friend.3.ok Dale, chau.
+friend.3.bad ¡Dejame en paz!
+friend.3.goodA ¡Buenísimo, nos vemos!
+friend.3.okA Dale, chau.
+friend.3.badA Bueno, che. Como quieras.
+food.0.ask ¡Che, me muero de hambre! Este lugar es un golazo.
+food.0.ok Ya comí algo.
+food.0.goodA ¡Entonces te va a volar la cabeza!
+food.0.okA ¡Nada que ver, tenés que probarlo!
+food.1.ask Los fideos picantes son una bomba. ¿Te la bancás?
+food.1.goodA ¡Qué capo! Me gusta tu estilo.
+food.1.okA Tranqui, te lo hacemos suave.
+food.1.badA ¿Frío? ¡Hablo de la comida, che!
+food.2.badA ¡Uh, te va a escuchar el cocinero!
+food.2.okA ¡Jaja, te pusiste como un tomate!
+food.3.good Pagamos a medias, es lo justo.
+food.3.ok ¿Podés pagar por mí?
+food.3.goodA ¡Hecho! Sos un genio.
+food.3.okA Dale, pero la próxima pagás vos.
+food.3.badA ¿Estás del tomate? ¡Cualquiera!
+trip.0.ask Uf, mi vuelo viene atrasado otra vez. ¡Qué bardo!
+trip.0.goodA ¿Viste? Estoy re podrido.
+trip.0.okA ¡Qué suerte que tenés!
+trip.0.badA ¿Felicidades? ¿Me estás cargando?
+trip.1.ask En fin, ¿y vos para dónde vas?
+trip.1.badA ¡Dije dónde, no cuándo, jaja!
+trip.2.ask Voy por un café, estoy hecho pelota. ¿Querés uno?
+trip.2.bad Tenés muy mala cara.
+trip.2.goodA ¡De una, invito yo!
+trip.2.badA Uh, muchas gracias, eh...
+trip.3.ask ¡Uh, están llamando a mi vuelo! ¡Salgo corriendo!
+trip.3.good ¡Que tengas buen viaje!
+trip.3.ok Dale, nos vemos.
+trip.3.bad ¡Sentate, estoy hablando!
+trip.3.goodA ¡Gracias, sos lo más! ¡Cuidate!
+trip.3.okA ¡Dale, chau!
+hotel.0.ask ¡Hola, vecino! ¿Escuchaste la joda de anoche?
+hotel.0.okA ¿Posta? ¡Dormís como un tronco!
+hotel.0.badA ¿Manzanas? ¡Vos necesitás dormir!
+hotel.1.ask Che, el desayuno acá está buenísimo. ¿Lo probaste?
+hotel.1.goodA ¡De una, vamos!
+hotel.2.ask ¿Qué hacés hoy? Yo voy viendo sobre la marcha.
+hotel.2.ok Nada, me quedo acá.
+hotel.2.goodA ¡Qué copado, eso no te lo podés perder!
+hotel.3.ask Esta noche vemos el atardecer en la terraza. ¡Caete!
+hotel.3.goodA ¡Vamos! ¡Va a estar re bueno!
+hotel.3.badA ¡Eh, bajá un cambio!
+beach.0.bad Perdí mi tren.
+beach.0.okA ¡Dale, no seas gallina!
+beach.1.ask ¿Anduviste alguna vez en barco? Es una locura.
+beach.1.badA ¡Eh, no te zarpes! ¡Amo mi barco!
+beach.2.ask Mi amigo vio un delfín hace un rato. ¡Posta!
+beach.2.goodA ¿Viste? ¡Yo flasheé!
+beach.2.badA ¿Qué? ¡Estás re loco!
+beach.3.ask Me voy a apolillar pronto, este sol me mata.
+beach.3.good ¡Tomá agua y descansá!
+party.0.ask ¡Eh, qué facha! ¡Te queda re bien!
+party.0.good ¡Gracias, a vos también!
+party.0.bad Doblá a la izquierda.
+party.0.goodA ¡Ay, callate, qué divino!
+party.0.okA ¡Lo viejo garpa, lucilo!
+party.0.badA ¿A la izquierda? ¿Te perdiste o qué?
+party.1.ask ¡Este temazo me puede! ¿Bailamos?
+party.1.goodA ¡Eso, mostrame esos pasos!
+party.1.okA ¿Y qué importa? ¡Dejate llevar!
+party.1.badA Uh, qué bajón.
+party.2.ask ¿De dónde conocés a Leo? Somos amigos de toda la vida.
+party.2.bad Leo está en la heladera.
+party.2.goodA ¡Qué copado, los amigos de Leo son mis amigos!
+party.2.okA Jaja, ¿te colaste en la fiesta? ¡Qué caradura!
+party.2.badA ¿En la heladera? ¡Me matás!
+party.3.ask Casi no queda torta. ¿Querés el último pedazo?
+party.3.bad ¡Dámelo ahora mismo!
+party.3.goodA ¡Ay, sos un amor!
+party.3.okA ¡Golazo! ¡Más torta para mí!
+party.3.badA ¡Pará un poco! ¡Se pide por favor!
+huh1 ¿Eh? ¿Qué dijiste?
+huh2 Perdón, no cacé una.` });
 LFX('es', `Arreglado: el taco, la manzana, las pesas, la gorra, la corona, las capuchas de dinosaurio y muchos otros sombreros|Las animaciones de comida y bebida ahora están en la tienda, menos la manzana. Si ya las usabas, las conservas`);
 LC('es', `Creador de niveles|Encuentra la palabra|¿Qué significa?|Tradúcelo|Conversación en jerga|Respuestas para elegir|Palabras de más|Letras de más|Frases por conversación|Con qué frecuencia sale (0 = nunca)|Sin texto todavía|Nuevo|Cambiado|Probar|Idioma|Segmento|Añadir|Los cambios se publican para todos los jugadores.|Este dispositivo no tiene voz para este idioma.|Rellena al menos dos idiomas: uno para aprender y uno que se hable.|Falta algún texto.|Palabra|Frase|Imagen (un emoji)|Qué es, para las pistas|Sale a partir de|Cómo se pronuncia|Pon un espacio entre las fichas.|Usar en|Texto|Los jugadores lo ven si tiene texto en el idioma que aprenden y en el que hablan. Un cambio vale en todos los sitios donde se usa este texto.|Lugar|Te dicen|Respuesta correcta|Respuestas incorrectas|Vacío: las elige la aplicación.|Tú sostienes|La otra persona sostiene|Añadir una frase|Eliminar|Se quita para todos los jugadores y no se puede deshacer.|Elige un objeto|Cada parte necesita una pregunta y una respuesta.|Añade al menos una respuesta incorrecta en cada parte.|No queda sitio para más cambios. Elimina algunos primero.|Mejor respuesta|Respuesta pasable|Mala respuesta|Qué contesta|También en estos niveles extra`);
