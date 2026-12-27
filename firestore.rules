@@ -64,6 +64,34 @@ service cloud.firestore {
                             && request.resource.data.at is int && request.resource.data.at >= 0 && request.resource.data.at < 1440;
       allow update: if sends() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sent', 'next', 'test']);
     }
+    // Secret words, for players who forget their password. Only a hash is kept, and only admins can read it; not even the player it belongs to can. The email has to be the one of the account.
+    match /secrets/{uid} {
+      allow read: if isAdmin();
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if owns(uid)
+                            && request.resource.data.keys().hasOnly(['mail', 'word', 'at'])
+                            && request.resource.data.mail == request.auth.token.email
+                            && request.resource.data.get('word', '') is string && request.resource.data.get('word', '').size() < 60
+                            && request.resource.data.at is int;
+    }
+    // Requests to get back into an account. Anyone can make one, because whoever does is not signed in. Its long random id is only known to the device that made it, and that is what lets it look at the request or take it back.
+    // An admin can only say yes or no. rescue/approve.js does the rest: it checks who said yes, and leaves a way in that only that device can open.
+    match /resets/{id} {
+      allow get, delete: if true;
+      allow list: if request.auth != null && (resource.data.mail == request.auth.token.email || isAdmin());
+      allow create: if id.matches('[A-Za-z0-9_-]{32}')
+                    && request.resource.data.keys().hasOnly(['mail', 'word', 'note', 'pub', 'lang', 'state', 'at'])
+                    && request.resource.data.mail is string && request.resource.data.mail.size() < 255 && request.resource.data.mail.matches('[^@]+@[^@]+')
+                    && request.resource.data.word is string && request.resource.data.word.size() < 60
+                    && request.resource.data.note is string && request.resource.data.note.size() <= 200
+                    && request.resource.data.pub is string && request.resource.data.pub.size() < 100
+                    && request.resource.data.lang is string && request.resource.data.lang.size() < 6
+                    && request.resource.data.state == 'ask' && request.resource.data.at == request.time;
+      allow update: if isAdmin() && resource.data.state == 'ask'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'by', 'when'])
+                    && request.resource.data.state in ['ok', 'no']
+                    && request.resource.data.by == request.auth.uid && request.resource.data.when == request.time;
+    }
     // A player's whole save: only its owner and admins can see or change it. "rev" counts what admins changed, "ops" lists the last of it and "lock" says what is locked.
     // A device that has not seen the newest change yet can't save over it: it gets that change first.
     function same(k, d) { return request.resource.data.get(k, d) == resource.data.get(k, d); }

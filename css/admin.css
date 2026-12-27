@@ -22,3 +22,5 @@
 .edcos:empty{display:none}.edcos button{padding:0;background:none}.edach .srow small{display:block;font-size:13px;color:var(--mute);font-weight:600}
 .adcards .pcard.on{outline:4px solid var(--selb);outline-offset:1px}
 :is(.rmdset,.rmdtest) .btn{margin:4px 0 14px}
+/* Players who forgot their password. */
+.adreset{display:grid;gap:8px;overflow-wrap:anywhere}.adreset p{margin:0}.adface{display:flex;align-items:center;gap:10px;text-align:start}.adword{display:flex;align-items:center;gap:8px;font-weight:700;text-align:start}.adword .ic{width:24px;height:24px;flex:none}.adword.yep{color:var(--greend)}.adword.nope{color:var(--red)}.adsaid{background:var(--sel);border-radius:14px;padding:10px 14px;text-align:start;white-space:pre-wrap}.adreset .fbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.box .adface,.box .adword{justify-content:center}

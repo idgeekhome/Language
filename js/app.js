@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c72', 'c70', 'c71', 'c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c73', 'c72', 'c70', 'c71', 'c67', 'c68', 'c69', 'c62', 'c64', 'c65', 'c63', 'c66', 'cMsg', 'c58', 'c59', 'c60', 'c61', 'c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -34,7 +34,7 @@ const ICON = {
 };
 /* ---------- Small shared pieces ---------- */
 const coinTag = n => `<span class="coins">${ICON.coin}<b>${n}</b></span>`;
-function badge() { if (!S) return; $$('.mycoins').forEach(e => e.innerHTML = coinTag(S.coins)); const n = S ? passClaims() : 0, b = $('#nav [data-tab=rewards]'); if (b) b.classList.toggle('dot', n > 0); }
+function badge() { if (!S) return; $$('.mycoins').forEach(e => e.innerHTML = coinTag(S.coins)); const n = S ? passClaims() : 0, b = $('#nav [data-tab=rewards]'); if (b) b.classList.toggle('dot', n > 0); const a = $('#nav [data-tab=admin]') || $('#nav [data-tab=more]'); if (a) a.classList.toggle('dot', isAdmin && Rescue.open.length > 0); }
 const passClaims = () => Object.keys(S.passes).reduce((n, id) => n + claimable(id).length, 0);
 const claimable = id => { if (Live.off(id)) return []; const l = passLevel(id), o = []; for (let i = 0; i < l; i++) if (!S.passes[id].got[i]) o.push(i); return o; };
 // A password box with a button that shows what was typed.
@@ -188,9 +188,9 @@ function placeBars() {
 setInterval(placeBars, 300); addEventListener('resize', placeBars);
 
 /* ---------- First screen ---------- */
-const guest = { name: '', email: '', pw: '', av: null };
+const guest = { name: '', email: '', pw: '', word: '', av: null };
 const mailField = (id, v = '') => `<label for="${id}">${esc(t('email'))}</label><input id="${id}" class="field" type="email" dir="ltr" maxlength="254" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(v)}">`;
-// There is no way to reset a password, so every place that sets one says so.
+// Without the password only an admin can help, see js/rescue.js, so every place that sets one says so.
 const safeNote = () => `<p class="okay">${esc(t('pwSafe'))}</p>`;
 const langField = () => `<label for="ulang">${esc(t('yourLang'))}</label><select id="ulang" class="field">${langOptions(guestLang)}</select>`;
 // A page in the clouds: what is on it, its main button, what that does (it can give back the key of an error), and links under it.
@@ -216,24 +216,28 @@ function signup() {
 }
 function creator() {
   guest.av ||= DEFAULT_AV();
-  page(`<h1>${esc(t(Cloud.on ? 'chNew' : 'create'))}</h1><label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(guest.name)}">${errLine}${langField()}<div id="ued"></div>`, 'done', async () => {
-    const name = guest.name.trim(), bad = nameProblem(name); if (bad) return bad; let tag = freeTag(name);
-    if (Cloud.on) { const far = await Cloud.pull(); if (far) return void await adopt(far); tag = await Cloud.claim(name, tag); }
-    S = newPlayer(name, tag, guestLang, guest.av); if (Cloud.on) S.uid = Cloud.tok.uid; guest.name = guest.email = ''; guest.av = null; store.set('jargon:cur', fullName(S)); S.tut = 1; save(); enter(true).then(() => Tour.start());
+  page(`<h1>${esc(t(Cloud.on ? 'chNew' : 'create'))}</h1><label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(guest.name)}">${Cloud.on ? Rescue.field() : ''}${errLine}${langField()}<div id="ued"></div>`, 'done', async () => {
+    const name = guest.name.trim(), bad = nameProblem(name) || Cloud.on && Rescue.problem(guest.word, name, Cloud.email, Cloud.email.split('@')[0]); if (bad) return bad; let tag = freeTag(name), word = 0;
+    if (Cloud.on) { const far = await Cloud.pull(); if (far) return void await adopt(far); tag = await Cloud.claim(name, tag); word = await Rescue.keep(guest.word).then(() => 1, () => 0); } // if the word could not be saved, the player is asked again later
+    S = newPlayer(name, tag, guestLang, guest.av); if (Cloud.on) S.uid = Cloud.tok.uid; if (word) S.word = 1; guest.name = guest.email = guest.word = ''; guest.av = null; store.set('jargon:cur', fullName(S)); S.tut = 1; save(); enter(true).then(() => Tour.start());
   }, Cloud.on ? [['signOut', () => { Cloud.forget(); signup(); }]] : [...(localNames().length ? [['have', signin]] : []), ['guestGo', askGuest]]);
-  editor($('#ued'), guest.av); $('#uname').oninput = e => guest.name = e.target.value;
+  editor($('#ued'), guest.av); $('#uname').oninput = e => guest.name = e.target.value; if (Cloud.on) { $('#sword').value = guest.word; $('#sword').oninput = e => guest.word = e.target.value; }
 }
 // Opens the save of the account that just signed in. What this device has not sent yet is kept.
 async function adopt(far) {
   const here = store.get(acctKey(fullName(far))), p = here && here.pid === far.pid && here.up > far.up ? here : { ...far, synced: far.up };
   S = upgrade({ ...p, uid: Cloud.tok.uid }); store.set(acctKey(fullName(S)), S); store.set('jargon:cur', fullName(S)); await loadLang(S.lang).catch(() => { }); enter(true);
 }
+// Opens the account that just signed in on this device.
+async function into() {
+  await Live.who().catch(() => { }); if (Live.banned) return banPage();
+  let far; try { far = await Cloud.pull(); } catch (e) { Cloud.forget(); throw e; } far ? await adopt(far) : creator(); // no save yet: the character was never made
+}
 function signin() {
   const known = localNames();
   page(`<h1>${esc(t('signin'))}</h1>${known.map(n => `<button type="button" class="who" data-who="${esc(n)}">${avatar(store.get(acctKey(n)).av, { view: 'head' })}<b dir="ltr">${esc(n)}</b></button>`).join('')}${Cloud.on ? mailField('mail', guest.email) + pwField('pass', 'password', 'current-password') + errLine : ''}`, Cloud.on && 'signin', async () => {
-    const email = cleanMail($('#mail').value), bad = mailProblem(email); if (bad) return bad; await Cloud.signIn(email, cleanPw($('#pass').value)); await Live.who().catch(() => { }); if (Live.banned) return banPage();
-    let far; try { far = await Cloud.pull(); } catch (e) { Cloud.forget(); throw e; } far ? await adopt(far) : creator(); // no save yet: the character was never made
-  }, [['emNew', signup]]);
+    const email = cleanMail($('#mail').value), bad = mailProblem(email); if (bad) return bad; await Cloud.signIn(email, cleanPw($('#pass').value)); return into();
+  }, [['emNew', signup], ...(Cloud.on ? [['forgot', () => Rescue.forgot()]] : [])]);
   if (Cloud.on) $('#mail').oninput = e => guest.email = e.target.value;
   $$('[data-who]').forEach(b => b.onclick = () => { if (acting) return; const n = b.dataset.who; S = upgrade(store.get(acctKey(n))); store.set('jargon:cur', n); enter(true).then(syncNow); });
 }
@@ -249,10 +253,10 @@ async function makePassword() {
 }
 // A player from before accounts who just got one goes through the same steps as a new one: name, character and tutorial. What they had is filled in, and nothing is lost.
 function remake() {
-  const av = { ...S.av }; let name = S.name; if (tabNow !== 'map') open('map');
-  page(`<h1>${esc(t('chNew'))}</h1><label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(name)}">${errLine}<div id="ued"></div>`, 'done', async () => {
-    const want = name.trim(), old = acctKey(fullName(S)); if (want !== S.name) { const bad = nameProblem(want); if (bad) return bad; await Cloud.rename(want); if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); }
-    S.av = av; S.made = S.tut = 1; save(); enter(true).then(() => Tour.start());
+  const av = { ...S.av }, ask4 = !S.word; let name = S.name; if (tabNow !== 'map') open('map');
+  page(`<h1>${esc(t('chNew'))}</h1><label for="uname">${esc(t('username'))}</label><input id="uname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(name)}">${ask4 ? Rescue.field() : ''}${errLine}<div id="ued"></div>`, 'done', async () => {
+    const want = name.trim(), old = acctKey(fullName(S)), word = ask4 && $('#sword').value, no = ask4 && Rescue.problem(word, want, Cloud.email, Cloud.email.split('@')[0]); if (no) return no; if (want !== S.name) { const bad = nameProblem(want); if (bad) return bad; await Cloud.rename(want); if (acctKey(fullName(S)) !== old) store.del(old); store.set('jargon:cur', fullName(S)); }
+    if (ask4) await Rescue.keep(word).then(() => { S.word = 1; }, () => { }); S.av = av; S.made = S.tut = 1; save(); enter(true).then(() => Tour.start());
   });
   editor($('#ued'), av); $('#uname').oninput = e => name = e.target.value;
 }
@@ -283,7 +287,7 @@ async function boot() {
     Live.sync();
     World.clouds('hide');
     if (Cloud.on && Cloud.email) { try { const far = await Cloud.pull(); if (far) { await adopt(far); return Start.done(); } } catch (e) { if (signedOut(e)) Cloud.forget(); } } // signed in, but the character was not finished here
-    signup(); return Start.done();
+    if (Rescue.mine) { signin(); Start.shown.then(() => Rescue.status()); } else signup(); return Start.done();
   }
   $('#sky').hidden = true; await enter(false); await resume(); Start.done(); syncNow(); setTimeout(() => Social.poll(), 1500); if (S.tut) Start.shown.then(() => Tour.start()); // closed before the tutorial was over
 }
@@ -305,6 +309,7 @@ async function syncNow() {
     if (await Cloud.sync() && !Lesson.on) { upgrade(S); await loadLang(S.lang); applySettings(); World.texts(); nav(); badge(); if (tabNow !== 'map') open(tabNow); }
     Remind.sync().catch(() => { });
     if (S && S.uid && S.pwAsk && !S.made && free() && !acting && $('#sky').hidden) remake(); // got their account without these steps
+    if (S && S.uid) { await Rescue.news().catch(() => { }); await Rescue.guard().catch(() => { }); if (S && S.uid && !S.word && !S.wordAsk && !S.tut && !Players.main && free() && !acting && $('#sky').hidden) Rescue.offer(); }
   } catch (e) { if (S && signedOut(e) && !againAsked && free()) { againAsked = true; signInAgain(); } }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && S.uid && Cloud.on && S.up !== S.synced) Cloud.push(true).catch(() => { }); } else syncNow(); });
@@ -533,7 +538,7 @@ function panelSettings(b) {
     + part('help', `<details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details><button class="btn go wide tutbtn" id="stut">${ICON.talk || ICON.map}${esc(t('tutAgain'))}</button>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>`)
     + part('sAcct', Players.main ? Players.card() : S.guest ? `<div class="card-s acct"><p><b>${esc(t('guest'))}</b></p><p class="note">${esc(t('guestOn'))}</p><button class="btn go wide" id="gout">${esc(t(home ? 'guestOff' : 'emNew'))}</button>${home ? `<p class="note">${esc(t('guestBack', { x: home }))}</p>` : ''}</div>`
-      : `<div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p>${S.uid ? `<p dir="ltr">${esc(Cloud.email)}</p>` : ''}<p class="note">${esc(t(S.uid ? 'pwNote' : 'localNote'))}</p>${Cloud.on ? `<button class="btn ghost wide" id="spw">${esc(t(S.uid ? 'pwChange' : 'pwMake'))}</button>` : ''}<button class="btn ghost wide" id="gin">${esc(t('guest'))}</button>${Players.button()}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`);
+      : `<div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p>${S.uid ? `<p dir="ltr">${esc(Cloud.email)}</p>` : ''}<p class="note">${esc(t(S.uid ? 'pwNote' : 'localNote'))}</p>${Cloud.on ? `<button class="btn ghost wide" id="spw">${esc(t(S.uid ? 'pwChange' : 'pwMake'))}</button>` : ''}${S.uid && Cloud.on ? `<button class="btn ghost wide" id="sword1">${esc(t('sword'))}</button>` : ''}<button class="btn ghost wide" id="gin">${esc(t('guest'))}</button>${Players.button()}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`);
   $$('.srow', b).forEach(x => x.onclick = e => { const i = $('input', x); if (!i || e.target === i || e.target.closest('button')) return; e.preventDefault(); if (!i.disabled) { i.focus({ preventScroll: true }); i.click(); } }); // a label would scroll its switch into view
   $('[data-always]', b).onchange = e => { S.set.idle = e.target.checked; save(); Sound.play(S.set.idle ? 'pop' : 'off'); };
   $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'anim') open('settings'); });
@@ -542,7 +547,7 @@ function panelSettings(b) {
   const resize = o => { const top = () => $('.sizes', b).getBoundingClientRect().top, was = top(); Device.set(o); Device.fit(); Sound.play('pop'); open('settings'); Place.at(b.scrollTop + (top() - was) / View.k); }; // the buttons stay under the finger
   $$('[data-size]', b).forEach(x => x.onclick = () => resize(x.dataset.size === 'custom' ? { size: 'custom', zoom: Start.scale(Device.get()) } : { size: x.dataset.size }));
   $$('[data-z]', b).forEach(x => x.onclick = () => resize({ zoom: Math.min(1.6, Math.max(.6, Math.round(Start.scale(Device.get()) * 100 + +x.dataset.z) / 100)) }));
-  if ($('#spw')) $('#spw').onclick = () => S.uid ? changePassword() : makePassword();
+  if ($('#spw')) $('#spw').onclick = () => S.uid ? changePassword() : makePassword(); if ($('#sword1')) $('#sword1').onclick = () => Rescue.word();
   $('#stut').onclick = () => { Sound.play('whoosh'); Tour.start(); };
   if (Players.main) { $('#gout').onclick = () => Players.home(); return; }
   if (S.guest) { $('#gout').onclick = leaveGuest; return; }
