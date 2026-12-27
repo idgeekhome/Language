@@ -1,6 +1,6 @@
 // Screens around the map: sign-up, character editor, profile, rewards, shop and settings.
 'use strict';
-const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
+const VERSION = '1.7', CHANGES = [{ v: '1.7', d: '2026-12-27', items: ['c56', 'c57', 'c52', 'c53', 'c54', 'c55', 'c47', 'c48', 'c49', 'c50', 'c51', 'c44', 'c45', 'c46', 'c41', 'c42', 'c43', 'c40', 'c39', 'c33', 'c34', 'c35', 'c36', 'c37', 'c38'] }, { v: '1.6', d: '2026-12-26', items: ['c29', 'c30', 'c31', 'c32', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28'] }, { v: '1.5', d: '2026-12-26', items: ['c22'] }, { v: '1.4', d: '2026-12-26', items: ['c21'] }, { v: '1.3', d: '2026-12-26', items: ['c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20'] }, { v: '1.2', d: '2026-12-26', items: ['c8', 'c9', 'c10', 'c11', 'c12', 'c13'] }, { v: '1.1', d: '2026-12-26', items: ['c4', 'c7', 'c5', 'c6'] }, { v: '1.0', d: '2026-12-26', items: ['c1', 'c2', 'c3'] }];
 const ic = (d, x = '') => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   friends: ic('<circle cx="16.500" cy="8" r="3.600" fill="#ff9a3c"/><path d="M10.500 20Q10.500 12.800 16.500 12.800T22.500 20Z" fill="#ff9a3c"/><circle cx="8.500" cy="8.500" r="4.200" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/><path d="M1.200 21.400Q1.200 13.600 8.500 13.600T15.800 21.400Z" fill="#46b4f2" stroke="#fff" stroke-width="1.200"/>'),
@@ -299,11 +299,11 @@ addEventListener('online', syncNow);
 
 /* ---------- Bottom buttons and panels ---------- */
 let tabNow = 'map';
-const TABNAME = { rewards: 'passes' }; // the tab is still called rewards inside the code and in what devices remember
+const TABNAME = PAGENAME; // the passes tab is still called rewards inside the code and in what devices remember
 function nav() {
-  $('#nav').innerHTML = ['quiz', 'map', 'profile', 'rewards', 'shop', 'settings', ...(isAdmin ? ['admin'] : [])].map(k => `<button data-tab="${k}" class="${k === tabNow ? 'on' : ''}" aria-label="${esc(t(TABNAME[k] || k))}" ${k === tabNow ? 'aria-current="page"' : ''}>${ICON[k]}<span>${esc(t(TABNAME[k] || k))}</span></button>`).join(''); applyDir();
+  $('#nav').innerHTML = Mode.tabs().map(k => `<button data-tab="${k}" class="${Mode.on(k) ? 'on' : ''}" aria-label="${esc(t(TABNAME[k] || k))}" ${Mode.on(k) ? 'aria-current="page"' : ''}>${ICON[k]}<span>${esc(t(TABNAME[k] || k))}</span></button>`).join(''); applyDir();
 }
-$('#nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; if (k === tabNow) { if (k === 'map' && World.mode === 'cont') World.toWorld(); return; } Sound.play(k === 'map' ? 'down' : 'whoosh'); open(k); };
+$('#nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; if (k === 'more') return void Mode.more(); if (k === tabNow) { if (k === 'map' && World.mode === 'cont') World.toWorld(); return; } Sound.play(k === 'map' ? 'down' : 'whoosh'); open(k); };
 const PANELS = { quiz: panelQuiz, profile: panelProfile, rewards: panelRewards, shop: panelShop, settings: panelSettings, board: panelBoard, user: panelUser, friends: panelFriends, chat: panelChat, admin: b => panelAdmin(b) };
 // Where a panel is scrolled to. Only the player's own scrolling changes it: when a tap makes the page shorter, room stays below so that nothing jumps.
 const Place = {
@@ -311,7 +311,7 @@ const Place = {
   at(y) { this.y = Math.max(0, y); this.fit(); },
   fit() {
     // Measured without scrollHeight, which also counts rows that are still popping in.
-    const b = $('#pbody'), had = parseFloat(b.style.getPropertyValue('--hold')) || 0, end = Math.max(0, ...[...b.children].map(e => e.offsetTop + e.offsetHeight)) + parseFloat(getComputedStyle(b).paddingBottom) - had, gap = Math.max(0, Math.ceil(this.y + b.clientHeight - end));
+    const b = $('#pbody'), had = parseFloat(b.style.getPropertyValue('--hold')) || 0, end = Math.max(0, ...[...b.children].map(e => e.offsetTop + e.offsetHeight)) + parseFloat(getComputedStyle(b).paddingBottom) - had, gap = this.y > 0 ? Math.max(0, Math.ceil(this.y + b.clientHeight - end)) : 0;
     if (gap !== had) b.style.setProperty('--hold', gap + 'px'); if (Math.abs(b.scrollTop - this.y) > 1) b.scrollTop = this.y;
   },
   start() {
@@ -322,15 +322,16 @@ const Place = {
 Place.start();
 // Panels are sheets that rise from below. The map stays where it is behind them.
 function open(k) {
-  const same = k === tabNow; if (!same) k === 'map' ? World.mode === 'world' && World.arrive() : World.leave(); tabNow = k; Device.set({ tab: { user: 'board', chat: 'friends' }[k] || k }); document.body.dataset.tab = k; $$('#nav [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
-  const p = $('#panel'), b = $('#pbody'); document.body.classList.toggle('panel-open', k !== 'map'); if (k === 'map') { p.classList.remove('open'); return World.challenge(); }
+  const same = k === tabNow; if (!same) k === 'map' ? World.mode === 'world' && World.arrive() : World.leave(); tabNow = k; Device.set({ tab: { user: 'board', chat: 'friends' }[k] || k }); document.body.dataset.tab = k; $$('#nav [data-tab]').forEach(b => { const on = Mode.on(b.dataset.tab); b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  const p = $('#panel'), b = $('#pbody'); document.body.classList.toggle('panel-open', k !== 'map'); if (k === 'map') { p.classList.remove('open'); Mode.bar(); return World.challenge(); }
   if (!same && k === 'rewards') { passTab = 'owned'; passView = S.pass; }
   const rows = same ? ['.mlangs', '.tiers', '.passes'].map(q => [q, $(q, b)?.scrollLeft]) : [], shown = same ? $$('details', b).map(d => d.open) : [], y = same ? Place.y : 0; if (!same) Place.at(0);
-  PANELS[k](b); applyDir(); for (const [q, x] of rows) if (x != null && $(q, b)) $(q, b).scrollLeft = x; $$('details', b).forEach((d, i) => { if (shown[i]) d.open = true; }); Place.at(y); p.classList.toggle('sky', k !== 'settings'); if (!same) { p.classList.remove('open'); void p.offsetWidth; } p.classList.add('open');
+  PANELS[k](b); Mode.split(k, b); Mode.bar(); applyDir(); for (const [q, x] of rows) if (x != null && $(q, b)) $(q, b).scrollLeft = x; $$('details', b).forEach((d, i) => { if (shown[i]) d.open = true; }); Place.at(y); p.classList.toggle('sky', k !== 'settings'); if (!same) { p.classList.remove('open'); void p.offsetWidth; } p.classList.add('open');
 }
 const RNAME = { basic: 'rBasic', common: 'rCommon', uncommon: 'rUncommon', cool: 'rCool', awesome: 'rAwesome', limited: 'rLimited' };
 const rTag = id => `<span class="rtag ${rClass(id)}">${esc(t(RNAME[rarity(id)]))}</span>`;
-const headRow = k => `<header class="phead"><h1>${esc(t(TABNAME[k] || k))}</h1><span class="mycoins">${coinTag(S.coins)}</span></header>`;
+// On the long pages where coins are spent, the coins stay in sight while the page scrolls.
+const headRow = k => { const coins = c => `<span class="mycoins ${c}">${coinTag(S.coins)}</span>`, keep = k === 'shop' || k === 'rewards'; return `${keep ? coins('follow') : ''}<header class="phead"><h1>${esc(t(TABNAME[k] || k))}</h1>${keep ? '' : coins('')}</header>`; };
 
 let achTab = 'pathways', langView = null, userView = null, wordsOpen = false;
 const sceneBg = av => av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : '';
@@ -351,7 +352,7 @@ function panelProfile(b) {
   if (!$('.wordbox', b)) wordsOpen = false;
   const live = S.streak.day >= dayNo() - 1 ? S.streak.n : 0, mine = Object.keys(S.prog).filter(l => S.prog[l].n).sort((x, y) => S.prog[y].n - S.prog[x].n);
   if (!mine.includes(langView)) langView = S.learn && mine.includes(S.learn.lang) ? S.learn.lang : mine[0] || null;
-  b.innerHTML = `${headRow('profile').replace('<span class="mycoins">', `<button class="btn" id="pfriends">${ICON.friends}${esc(t('friends'))}<i class="count" hidden></i></button><span class="mycoins">`)}<div class="hero">${sceneBg(S.av)}${model(S.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(S.name)} <small>#${esc(S.tag)}</small>${S.guest ? '' : `<button class="mini" id="pname" aria-label="${esc(t('rename'))}" title="${esc(t('rename'))}">${ICON.pencil}</button>`}</h2>${itemArt(S.av.title || STARTER.title[0])}</div><button class="btn go" id="pedit">${esc(t('edit'))}</button></div>${S.guest ? `<p class="note guestnote">${ICON.warn}<span>${esc(t('guestOn'))}</span></p>` : ''}
+  b.innerHTML = `${headRow('profile').replace('<span class="mycoins ">', `<button class="btn" id="pfriends">${ICON.friends}${esc(t('friends'))}<i class="count" hidden></i></button><span class="mycoins ">`)}<div class="hero">${sceneBg(S.av)}${model(S.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(S.name)} <small>#${esc(S.tag)}</small>${S.guest ? '' : `<button class="mini" id="pname" aria-label="${esc(t('rename'))}" title="${esc(t('rename'))}">${ICON.pencil}</button>`}</h2>${itemArt(S.av.title || STARTER.title[0])}</div><button class="btn go" id="pedit">${esc(t('edit'))}</button></div>${S.guest ? `<p class="note guestnote">${ICON.warn}<span>${esc(t('guestOn'))}</span></p>` : ''}
 ${statRow(S.xp, S.st.levels, val.words(), live)}
 <div class="ptitle"><h2>${esc(t('learned'))}</h2></div>${mine.length ? `<p class="sub">${esc(t('learning'))}</p>${langTabs(mine, langView)}<div class="card-s wordbox"></div>` : `<div class="card-s"><p class="empty">${ICON.map}${esc(t('noWords'))}</p></div>`}<div class="achwrap"></div>`;
   const words = async () => {
@@ -494,7 +495,7 @@ function panelSettings(b) {
   const sw = (k, l) => `<label class="srow"><span>${esc(t(l))}</span><input type="checkbox" role="switch" data-set="${k}" ${S.set[k] ? 'checked' : ''}><i></i></label>`;
   const part = (k, body) => `<section class="sset"><h2 class="sh">${esc(t(k))}</h2>${body}</section>`, home = !S.guest || store.get('jargon:cur');
   b.innerHTML = headRow('settings') + part('sGen', `<div class="card-s"><label class="srow"><span>${esc(t('appLang'))}</span><select class="field" id="slang">${langOptions(S.lang)}</select></label>${sw('dark', 'dark')}${sw('skip', 'skip')}</div>`)
-    + part('sMove', `<div class="card-s">${sw('sound', 'sound')}${sw('anim', 'anim')}${sw('pan', 'tapPan')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>`) + part('size', sizeCard())
+    + part('sMove', `<div class="card-s">${sw('sound', 'sound')}${sw('anim', 'anim')}${sw('pan', 'tapPan')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>`) + part('uiMode', Mode.card()) + part('size', sizeCard())
     + part('help', `<details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details><button class="btn go wide tutbtn" id="stut">${ICON.talk || ICON.map}${esc(t('tutAgain'))}</button>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>`)
     + part('sAcct', S.guest ? `<div class="card-s acct"><p><b>${esc(t('guest'))}</b></p><p class="note">${esc(t('guestOn'))}</p><button class="btn go wide" id="gout">${esc(t(home ? 'guestOff' : 'emNew'))}</button>${home ? `<p class="note">${esc(t('guestBack', { x: home }))}</p>` : ''}</div>`
@@ -502,6 +503,7 @@ function panelSettings(b) {
   $$('.srow', b).forEach(x => x.onclick = e => { const i = $('input', x); if (!i || e.target === i) return; e.preventDefault(); if (!i.disabled) { i.focus({ preventScroll: true }); i.click(); } }); // a label would scroll its switch into view
   $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'dark') setTimeout(() => open('settings'), 260); if (x.dataset.set === 'anim') open('settings'); });
   $('#slang').onchange = async e => { try { await loadLang(e.target.value); } catch { e.target.value = S.lang; return toast(ICON.cross, t('netErr')); } S.lang = e.target.value; guestLang = S.lang; save(); World.texts(); World.langButton(); nav(); open('settings'); };
+  Mode.wire(b);
   const resize = o => { const top = () => $('.sizes', b).getBoundingClientRect().top, was = top(); Device.set(o); Device.fit(); Sound.play('pop'); open('settings'); Place.at(b.scrollTop + (top() - was) / View.k); }; // the buttons stay under the finger
   $$('[data-size]', b).forEach(x => x.onclick = () => resize(x.dataset.size === 'custom' ? { size: 'custom', zoom: Start.scale(Device.get()) } : { size: x.dataset.size }));
   $$('[data-z]', b).forEach(x => x.onclick = () => resize({ zoom: Math.min(1.6, Math.max(.6, Math.round(Start.scale(Device.get()) * 100 + +x.dataset.z) / 100)) }));
@@ -559,7 +561,7 @@ async function pickLevel() {
       $('.ltell', m).innerHTML = `<h3>${esc(t(D.nm))}<span>XP ×${D.xp}</span><span>${ICON.coin}${D.coin} / ${esc(t('bonus'))}</span></h3><p>${esc(t(D.nm + 'T'))}</p><p class="hintline">${ICON.gHint}<span>${esc(D.hints < 99 ? t('hintsN', { n: D.hints }) : t('hintsAll'))}</span></p>${yes ? '' : `<p class="lockline">${ICON.lock}<span>${esc(t(c === 'hard' ? 'unHard' : 'unInsane'))}</span></p>`}`;
     }; const tell = $('.ltell', m), mine = c; let tall = 0; for (c of Object.keys(DIFF)) { show(); tall = Math.max(tall, tell.offsetHeight); } c = mine; show(); tell.style.minHeight = tall + 'px'; $$('[data-level]', m).forEach(x => x.onclick = () => { c = x.dataset.level; Sound.play('pop'); show(); });
   });
-  if (!y || c === S.set.level) return; S.set.level = c; save(); World.diffButton(); Sound.play(c === 'easy' ? 'pop' : c === 'hard' ? 'whoosh' : 'alarm'); toast(ICON.flame, t(DIFF[c].nm));
+  if (!y || c === S.set.level) return; S.set.level = c; save(); World.diffButton(); if (World.mode === 'cont') { World.fits = null; World.dropPins(); World.jump(World.frame()); } Sound.play(c === 'easy' ? 'pop' : c === 'hard' ? 'whoosh' : 'alarm'); toast(ICON.flame, t(DIFF[c].nm));
 }
 $('#langBtn').onclick = () => pickLanguage();
 // Languages A to Z: all of them, or only the ones widely spoken on the continent that was tapped. Then the version, like Spanish from Mexico or from Spain.

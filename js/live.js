@@ -59,7 +59,7 @@ const Live = {
   },
   // Shows the changes. Someone who is typing or in the middle of something sees them on the next screen.
   redraw() {
-    if (!S) { World.texts(); return; } if (Lesson.on || !$('#sky').hidden) return; World.texts(); nav(); badge(); Social.dots();
+    if (!S) { World.texts(); return; } if (Lesson.on || !$('#sky').hidden) return; World.texts(); Mode.fit();
     if (!isAdmin && tabNow === 'admin') return open('map'); if (tabNow !== 'map' && !$('#modal.open') && !document.activeElement?.matches('input,textarea')) open(tabNow);
   },
 };

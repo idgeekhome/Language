@@ -40,10 +40,9 @@ const Start = (() => {
     try { if (!who || who.set.sound) { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume().catch(() => { }); } } catch { }
     setTimeout(() => play(), 2500); // a slow connection does not hold it up for long
   }
-  // Most browsers keep an app silent until the first tap or key. Where that is so, a start button comes first, and the animation is played with its sounds.
+  // Most browsers keep an app silent until the first tap or key. So with sound on, it waits for a tap anywhere, and then the animation is played with its sounds.
   async function gate() {
-    if (!ctx || ctx.state === 'running') return; await new Promise(ok => setTimeout(ok, 160)); if (ctx.state === 'running') return;
-    const b = document.createElement('button'); b.className = 'tap'; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500V19.500L20 12Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>`; b.append(t('start')); el.append(b); el.removeAttribute('aria-hidden'); b.focus({ preventScroll: true });
+    if (!ctx) return; const b = document.createElement('button'); b.className = 'tap'; b.textContent = t('tapStart'); el.append(b); el.removeAttribute('aria-hidden'); b.focus({ preventScroll: true });
     await new Promise(ok => { const go = e => { if (e.type === 'keydown' && /^(Tab|Shift|Control|Alt|Meta|Escape)$/.test(e.key)) return; e.preventDefault(); for (const k of ['click', 'keydown']) removeEventListener(k, go, true); ctx.resume().catch(() => { }); ok(); }; for (const k of ['click', 'keydown']) addEventListener(k, go, true); });
     b.remove(); await new Promise(ok => { setTimeout(ok, 250); if (ctx.state === 'running') ok(); else ctx.onstatechange = ok; });
   }

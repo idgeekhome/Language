@@ -37,7 +37,7 @@ const Device = {
   get() { return S.guest ? S.dev || {} : (store.get('jargon:dev') || {})[S.pid] || {}; },
   set(o) { if (!S) return; if (S.guest) return void (S.dev = { ...S.dev, ...o }); const all = store.get('jargon:dev') || {}; all[S.pid] = { ...all[S.pid], ...o }; store.set('jargon:dev', all); },
   // Applies the screen size and lays the map out again.
-  fit() { Start.fit(S ? this.get() : null); View.measure(); dispatchEvent(new Event('resize')); },
+  fit() { Start.fit(S ? this.get() : null); Mode.set(); View.measure(); dispatchEvent(new Event('resize')); Mode.fit(); },
 };
 
 /* ---------- Languages: the 20 most spoken (Ethnologue 2026, total speakers), Italian, 10 more, and Cantonese ---------- */
@@ -96,6 +96,8 @@ c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43 em_bow em_salute em_ja
 const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache', 'nightcap', 'sunhat', 'hardhat', 'sleepmask', 'apron', 'stetho'];
 // The Admin tab, and the page of a banned player.
 const UI_19 = `admin adMode adModeT adText adTextT adNone adHold adAdmins adAdd adAddQ adDrop adOwner adBan adUnban adBans adNoBan adLong adEver adUntil adSwap adMore adPrice adReset adOn adOff adOffNow adKeep adQuiz adQuizT adLive adRules banT banE banU banAgain`.split(' ');
+// Added with the UI mode.
+const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
@@ -118,6 +120,7 @@ function LI(code, u) { u = u.trim().split(/[\n|]/); UI_19.forEach((x, i) => DATA
 function LG(code, u) {
   u = u.trim().split(/[\n|]/); const D = DATA[code], put = (keys, o) => keys.forEach(k => o[k] = u.shift()); put(UI_17, D.ui); put(TITLES_17, D.titles); put(NAMES_17, D.names);
 }
+function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
 const loading = {};

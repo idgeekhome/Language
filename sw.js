@@ -2,8 +2,8 @@
 const VERSION = 'jargon-v18';
 const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha it ko tr pl nl el sv uk he th fil yue'.split(' ');
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/admin.css',
-  ...['start', 'config', 'block', 'core', 'versions', 'timed', 'faces', 'avatar', 'model', 'rig', 'stage', 'things', 'props', 'items', 'land', 'art', 'wonders', 'paint', 'map', 'social', 'gifts', 'talks', 'lesson', 'quiz', 'tutorial', 'live', 'app', 'admin'].map(f => `js/${f}.js`),
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/go.css', 'css/admin.css',
+  ...['start', 'config', 'block', 'core', 'versions', 'timed', 'faces', 'avatar', 'model', 'rig', 'stage', 'things', 'props', 'items', 'land', 'art', 'wonders', 'paint', 'map', 'social', 'gifts', 'talks', 'lesson', 'quiz', 'tutorial', 'mode', 'live', 'admin', 'app'].map(f => `js/${f}.js`),
   ...LANGS.map(l => `lang/${l}.js`),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png',
 ];

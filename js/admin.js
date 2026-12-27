@@ -6,7 +6,7 @@ const Admin = {
   bar() { this.picking &&= this.on; document.body.classList.toggle('admode', this.on); document.body.classList.toggle('adpick', this.picking); $('#adbar').innerHTML = `<button class="btn ${this.picking ? 'go' : ''}" aria-pressed="${this.picking}">${ICON.pencil}${esc(t('adText'))}</button>`; },
   fail(e) { Sound.play('wrong'); toast(ICON.cross, t(e.message === 'HTTP403' ? 'adRules' : 'netErr'), 3500); },
   // Saves one change for all players and draws the screen again.
-  async put(f) { try { await Live.edit(f); Sound.play('claim'); toast(ICON.tick, t('adLive')); } catch (e) { this.fail(e); } if (!S || Lesson.on) return; World.texts(); nav(); badge(); Social.dots(); this.bar(); if (tabNow !== 'map') open(tabNow); },
+  async put(f) { try { await Live.edit(f); Sound.play('claim'); toast(ICON.tick, t('adLive')); } catch (e) { this.fail(e); } if (!S || Lesson.on) return; World.texts(); Mode.fit(); this.bar(); if (tabNow !== 'map') open(tabNow); },
   reset() { Object.assign(this, { picking: false, q: '', lang: '', who: '', hit: null, admins: null, bans: null }); this.bar(); },
   btn: (k, id, cls = '', icon = '') => `<button class="btn small ${cls}" data-adm="${id}">${icon}${esc(t(k))}</button>`,
 
@@ -121,7 +121,7 @@ const Admin = {
 
 function panelAdmin(b) {
   Admin.lang ||= S.lang; const L = Admin.lang, part = (k, body) => `<section class="sset"><h2 class="sh">${esc(t(k))}</h2>${body}</section>`, tabs = [['shop', 'shop'], ['rewards', 'passes'], ['quiz', 'quiz']];
-  b.innerHTML = `<header class="phead"><h1>${esc(t('admin'))}</h1></header><div class="card-s"><label class="srow"><span>${esc(t('adMode'))}</span><input type="checkbox" role="switch" id="adon" ${Admin.on ? 'checked' : ''}><i></i></label><p class="note">${esc(t('adModeT'))}</p><div class="adgo">${tabs.map(([k, n]) => `<button class="btn small" data-go="${k}" ${Admin.on ? '' : 'disabled'}>${ICON[k]}${esc(t(n))}</button>`).join('')}</div></div>
+  b.innerHTML = `<header class="phead"><h1>${esc(t('admin'))}</h1></header>${part('adMode', `<div class="card-s"><label class="srow"><span>${esc(t('adMode'))}</span><input type="checkbox" role="switch" id="adon" ${Admin.on ? 'checked' : ''}><i></i></label><p class="note">${esc(t('adModeT'))}</p><div class="adgo">${tabs.map(([k, n]) => `<button class="btn small" data-go="${k}" ${Admin.on ? '' : 'disabled'}>${ICON[k]}${esc(t(n))}</button>`).join('')}</div></div>`)}
 ${part('fFind', `<form class="ffind adfind"><label for="adwho">${esc(t('fHint', { x: 'Name#1234' }))}</label><div><input id="adwho" class="field" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(Admin.who)}"><button class="btn go">${esc(t('fFind'))}</button></div>${errLine}</form><div class="adhit"></div>`)}${part('adAdmins', '<div class="adlist a"></div>')}${part('adBans', '<div class="adlist b"></div>')}
 ${part('adText', `<div class="card-s adform"><p class="note">${esc(t('adTextT'))}</p><select class="field" id="adlang" aria-label="${esc(t('appLang'))}">${langOptions(L)}</select><input class="field" id="adq2" type="search" dir="auto" autocomplete="off" aria-label="${esc(t('fFind'))}" placeholder="${esc(t('fFind'))}" value="${esc(Admin.q)}"><div class="langs one adtexts"></div></div>`)}${part('quiz', Admin.quizCard())}`;
   Admin.quizWire(b); const live = () => tabNow === 'admin' && b.contains(lists[0]), lists = $$('.adlist', b), again = () => { if (live()) draw(); };
