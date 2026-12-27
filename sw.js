@@ -1,5 +1,5 @@
 // Keeps Jargon working without a connection. Raise VERSION whenever any file changes.
-const VERSION = 'jargon-v39';
+const VERSION = 'jargon-v41';
 const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha it ko tr pl nl el sv uk he th fil yue'.split(' ');
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/go.css', 'css/admin.css',

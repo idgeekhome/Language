@@ -2,7 +2,7 @@
 // The player builds each reply from words. What the other one says next depends on it, and good replies count more.
 'use strict';
 // The same for every language: where it happens, what the other one holds, how many turns it has, and the timed bonus levels it suits.
-// The text is DATA[lang].cv, with keys like "friend.0.ask": conversation, turn from 0, and a part of Levels.PARTS. See LT in js/core.js.
+// The text is DATA[lang].cv, with keys like "friend.0.ask": conversation, turn from 0, and a part of Levels.PARTS. See LV in js/core.js.
 const CONVOS = [
   { id: 'friend', at: 'street', them: 'phone', turns: 4, chal: [] },
   { id: 'food', at: 'diner', them: 'plate', turns: 4, chal: [] },

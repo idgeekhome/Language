@@ -6,7 +6,7 @@ LM('yue', { w: `機場|護照|飛|海關|背囊|相機|的士|地圖|手提電�
   r: `gei1 coeng4|wu6 ziu3|fei1|hoi2 gwaan1|bui3 nong4|soeng2 gei1|dik1 si2|dei6 tou4|sau2 tai4 din6 nou5|ngan4 baau1|kei4|gaau3 zin2|sing1 gong3 gei1|faa1 saa2|juk6 gong1|faan1 gaan2|ngaa4 caat2|maa5 tung2|toi2 dang1|so1 faa2|din6 si6|geng3|zung1 zai2|zou2 caan1`,
   p: `登記 櫃台 喺 邊度？|我 個 行李箱 仲 未 到。|唔該 出示 你 嘅 護照 同 機票。|我 班 機 喺 邊個 閘口 出發？|我 訂咗 一間 房， 住 兩 晚。|早餐 由 朝早 七點 到 十點。|我 間 房 嘅 花灑 壞咗。|唔該 可唔可以 畀 多 條 毛巾 我？`,
   pr: `Dang1 gei3 gwai6 toi2 hai2 bin1 dou6?|Ngo5 go3 hang4 lei5 soeng1 zung6 mei6 dou3.|M4 goi1 ceot1 si6 nei5 ge3 wu6 ziu3 tung4 gei1 piu3.|Ngo5 baan1 gei1 hai2 bin1 go3 zaap6 hau2 ceot1 faat3?|Ngo5 deng6 zo2 jat1 gaan1 fong2, zyu6 loeng5 maan5.|Zou2 caan1 jau4 ziu1 zou2 cat1 dim2 dou3 sap6 dim2.|Ngo5 gaan1 fong2 ge3 faa1 saa2 waai6 zo2.|M4 goi1 ho2 m4 ho2 ji5 bei2 do1 tiu4 mou4 gan1 ngo5?` });
-LT('yue', null,
+LV('yue', null,
 `喂，最近點呀？好耐冇見喎！|我 好 好， 你 呢？|都 係 咁。|呢個 十 蚊。|唔錯呀，日日hea！|今日咁靜嘅？|十蚊？你講乜呀？
 我哋一陣去搵食。你嚟唔嚟？|梗係 啦， 預埋 我！|可能 啦， 我 有啲 眼瞓。|唔去， 我 唔 鍾意 你。|正呀，實好玩！|唉，唔好掃興啦！|嘩，好傷人喎！
 咁你想食咩？我好想食薄餅呀。|薄餅 真係 好 正！|唔 知， 你 揀 啦。|我 對 鞋 係 藍色。|好有品味喎，老友！|好啦，薄餅就薄餅。|呃，對鞋幾型吖？

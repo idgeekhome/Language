@@ -40,7 +40,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/hang.js` | hangman, a question in levels with three stars or more |
 | `js/bots.js` | the 15 robot players on the leaderboards: names, looks and what they are good at. They exist only in the app, not in Firebase |
 | `js/app.js` | sign-up, character editor, profile, passes, shop, guest mode, leaderboards, settings |
-| `lang/` | 144 words, 94 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` `LT(...)` adds the conversations with slang and their versions (`id.turn.part`, see `CONVOS` in `js/convo.js`). |
+| `lang/` | 144 words, 94 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` `LV(...)` adds the conversations with slang and their versions (`id.turn.part`, see `CONVOS` in `js/convo.js`). |
 
 When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Settings are in `CHANGES` at the top of `js/app.js`.
 
@@ -86,6 +86,8 @@ Guest mode plays without an account. A guest is kept in memory only, so it is go
 ## Admins
 
 The permanent admins are named by account id in both `js/config.js` and `firestore.rules`; the two must match. Other admins are added and removed in the Admin tab. `firestore.rules` is what enforces admin rights and bans, so paste it again whenever it changes.
+
+Admins have a badge on the left of their name everywhere in the app. Players can't read who is in `admins`, so the ids are also in `config/live` (`staff`). The app of an admin keeps that list right; it only decides who gets the badge.
 
 Changes made in admin mode are one document, `config/live`, that every device reads. Swaps in the shop and of time limited passes end when that part of the shop changes anyway. An open app looks for changes and bans every 5 minutes.
 
