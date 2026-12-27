@@ -78,7 +78,7 @@ earlybird coffeelover traveler coolcat lucky daydreamer musicfan speedster bigbr
 const UI_13 = `gold goldItems bundles bundle colors rLimited passOf leaves limNote diff dEasy dHard dInsane dEasyT dHardT dInsaneT allGoals noReward endless endlessT start best record over timeUp
 nLevels nWords nXp nStar1 nStar2 nStar3 nStar4 nObj nPerfect nTime nCombo nStreak nPerf4 nAllobj h11 h12 h13 c14 c15 c16 c17 c18 c19 c20 c21
 pwShort pwChange pwOld pwMake pwMany pwShow c22
-email emBad emTaken emNew pwForgot pwReset pwSend pwSent pwAgain pwSame pwGone pwDone chNew`.split(/\s+/);
+email emBad emTaken emNew pwSafe chNew`.split(/\s+/);
 // Added with friends and the screen size setting.
 const UI_16 = `friends fNow fSeen fFind fGot fNone fNoSeen fNoGot fHint fMiss fAdd fYes fNo fOff fOffQ block blockQ unblock blocked fWants fNew fCant fLocal chat chatNone pet pets backs necks
 e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 size szSmall szMed szCustom szSmallT szMedT intro h14 h15 c23 c24 c25 c26 c27 c28 fStop pickVer verPlain back c29 c30 tut1 tut2 tut3 tut4 tut5 tut6 tut7 tut8 tut9 tutAgain tutSkip c31 c32`.split(/\s+/);
@@ -210,8 +210,8 @@ const Cloud = {
   get email() { return (this.tok ||= store.get('jargon:tok'))?.email || ''; },
   auth(path) { return `${this.cfg.authHost || 'https:/'}/identitytoolkit.googleapis.com/v1/accounts:${path}?key=${this.cfg.apiKey}`; },
   docs() { return `${this.cfg.dbHost || 'https://firestore.googleapis.com'}/v1/projects/${this.cfg.projectId}/databases/(default)/documents`; },
-  async post(url, body, form, more) {
-    let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json', ...more }, body: form ? new URLSearchParams(body) : JSON.stringify(body) }); } catch { throw new Error('NET'); }
+  async post(url, body, form) {
+    let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(body) : JSON.stringify(body) }); } catch { throw new Error('NET'); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error((j.error && j.error.message || 'NET').split(' ')[0]);
     return j;
@@ -295,16 +295,12 @@ const Cloud = {
     const was = this.tok; await this.signIn(email, pw); if (this.tok.uid === S.uid) return;
     this.tok = was; was ? store.set('jargon:tok', was) : store.del('jargon:tok'); throw new Error('BAD');
   },
-  // Sends the email with the link to choose a new password. Never tells whether the address has an account.
-  async forgot(email) { const l = { arz: 'ar', pcm: 'en' }[uiLang()] || uiLang(); try { await this.post(this.auth('sendOobCode'), { requestType: 'PASSWORD_RESET', email }, false, { 'X-Firebase-Locale': l }); } catch (e) { if (e.message !== 'EMAIL_NOT_FOUND') throw e; } },
-  // Checks the code from that link, and with a password sets it. Gives back the email it is for.
-  async reset(code, pw) { return (await this.post(this.auth('resetPassword'), { oobCode: code, ...(pw && { newPassword: pw }) })).email; },
   forget() { this.tok = null; store.del('jargon:tok'); },
 };
 // True when this device has to sign in again, because the password was changed or the account was deleted elsewhere.
 const signedOut = e => /^(TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN|INVALID_ID_TOKEN|NOAUTH|HTTP401)$/.test(e.message);
 // The text to show for an error from the account server.
-const authErr = e => /^(INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|USER_DISABLED|BAD)$/.test(e.message) ? 'pwBad' : /^(INVALID_EMAIL|MISSING_EMAIL)$/.test(e.message) ? 'emBad' : e.message === 'EMAIL_EXISTS' ? 'emTaken' : /_OOB_CODE$/.test(e.message) ? 'pwGone' : /^(WEAK_PASSWORD|PASSWORD_DOES_NOT_MEET)/.test(e.message) ? 'pwShort' : /^TOO_MANY/.test(e.message) ? 'pwMany' : 'netErr';
+const authErr = e => /^(INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|USER_DISABLED|BAD)$/.test(e.message) ? 'pwBad' : /^(INVALID_EMAIL|MISSING_EMAIL)$/.test(e.message) ? 'emBad' : e.message === 'EMAIL_EXISTS' ? 'emTaken' : /^(WEAK_PASSWORD|PASSWORD_DOES_NOT_MEET)/.test(e.message) ? 'pwShort' : /^TOO_MANY/.test(e.message) ? 'pwMany' : 'netErr';
 const cleanMail = v => v.trim().toLowerCase(), mailProblem = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanMail(v)) ? null : 'emBad';
 const cleanPw = v => v.normalize('NFC'); // the same letters, however a keyboard types their accents
 const pwProblem = v => [...cleanPw(v)].length < 8 ? 'pwShort' : null;
