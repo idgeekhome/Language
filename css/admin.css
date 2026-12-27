@@ -21,3 +21,4 @@
 .edpasses form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}.edpasses form>b{flex:1 1 150px}.edpasses form>span{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.edpasses .field{width:76px;margin:0}
 .edcos:empty{display:none}.edcos button{padding:0;background:none}.edach .srow small{display:block;font-size:13px;color:var(--mute);font-weight:600}
 .adcards .pcard.on{outline:4px solid var(--selb);outline-offset:1px}
+.rmdset .btn{margin:4px 0 14px}
