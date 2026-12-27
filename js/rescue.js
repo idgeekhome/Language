@@ -36,7 +36,7 @@ const Rescue = {
     if (this.mine) return this.status(); const from = $('#mail')?.value || guest.email;
     const y = await ask(`<h2>${esc(t('forgot'))}</h2><p>${esc(t('forgotT'))}</p>${mailField('fmail', from)}${this.field('fword', 'swordNo')}<label for="fnote">${esc(t('askNote'))}</label><textarea id="fnote" class="field" rows="2" maxlength="200" dir="auto"></textarea>${errLine}`, [[t('cancel'), 'ghost', 0], [t('askGo'), 'go', 1]], () => $('#fmail').focus(), async () => {
       const mail = cleanMail($('#fmail').value), bad = mailProblem(mail); if (bad) return bad;
-      try { await this.send(mail, $('#fword').value, $('#fnote').value.trim()); } catch (e) { return e.message === 'PERMISSION_DENIED' || /^Missing/.test(e.message) ? 'askOff' : 'netErr'; }
+      try { await this.send(mail, $('#fword').value, $('#fnote').value.trim()); } catch (e) { return e.message === 'NET' ? 'netErr' : 'askOff'; }
     });
     if (y) { Sound.play('claim'); this.status(); }
   },
