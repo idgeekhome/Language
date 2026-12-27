@@ -6,13 +6,14 @@ const pairId = (a, b) => a < b ? a + '_' + b : b + '_' + a;
 const KEEP = 12; // how many of a player's own emojis are kept in each chat
 // One emoji message is stored as a single number: the time it was sent and, in the last two digits, which emoji.
 const packEmote = e => Date.now() * 100 + e;
-const readEmotes = l => (Array.isArray(l) ? l : []).map(Number).filter(v => v > 0 && v % 100 < EMOTES.length && v / 100 < Date.now() + 864e5).slice(-KEEP).map(v => ({ e: v % 100, at: Math.floor(v / 100) }));
+const DAY = 864e5, TEXT = 99; // the number that stands for a written message
+const readEmotes = l => (Array.isArray(l) ? l : []).map(Number).filter(v => v > 0 && (v % 100 < EMOTES.length || v % 100 === TEXT) && v / 100 < Date.now() + DAY && v / 100 > Date.now() - DAY).slice(-KEEP).map(v => ({ e: v % 100, at: Math.floor(v / 100) }));
 
 /* Where it is stored. Both kinds have the same functions; players are named by `me`. */
 // Online, in Firestore. firestore.rules decides who may write what.
 const fval = v => typeof v === 'number' ? { integerValue: String(v) } : Array.isArray(v) ? { arrayValue: { values: v.map(fval) } } : { stringValue: v };
 const fdoc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fval(v)])) });
-const fread = v => v.arrayValue ? (v.arrayValue.values || []).map(fread) : v.integerValue != null ? Number(v.integerValue) : v.stringValue;
+const fread = v => v.arrayValue ? (v.arrayValue.values || []).map(fread) : v.integerValue != null ? Number(v.integerValue) : v.timestampValue ? Date.parse(v.timestampValue) : v.stringValue;
 const undoc = d => Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, fread(v)]));
 const OnlineSocial = {
   get me() { return S.uid; },
@@ -37,7 +38,31 @@ const OnlineSocial = {
   async drop(u) { await Promise.all([this.del(`/emotes/${this.me}_${u}`), this.del(`/emotes/${u}_${this.me}`)].map(p => p.catch(() => { }))); await this.del('/links/' + pairId(this.me, u)).catch(e => { if (e.message !== 'HTTP403') throw e; }); },
   block(u) { return this.put(`/blocks/${this.me}_${u}`, { by: this.me }); },
   unblock(u) { return this.del(`/blocks/${this.me}_${u}`); },
-  send(u, m) { return this.put(`/emotes/${this.me}_${u}`, { from: this.me, to: u, m }); },
+  // Sends a message, and notes in the list of last emojis that there is one: that is all a friend's app has to look at now and then.
+  send(u, m, msg) {
+    const pair = pairId(this.me, u), name = k => `projects/${Cloud.cfg.projectId}/databases/(default)/documents/${k}`, now = [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }];
+    return Cloud.call('POST', { writes: [
+      { update: { name: name('chats/' + pair), ...fdoc({ who: [this.me, u].sort(), from: this.me }) }, updateTransforms: now },
+      { update: { name: name(`chats/${pair}/m/${newId()}`), ...fdoc({ from: this.me, ...msg }) }, updateTransforms: now, currentDocument: { exists: false } },
+      { update: { name: name(`emotes/${this.me}_${u}`), ...fdoc({ from: this.me, to: u, m }) } },
+    ] }, false, ':commit');
+  },
+  async asked(q, at = '') { return (await Cloud.call('POST', { structuredQuery: q }, false, at + ':runQuery')).filter(x => x.document).map(x => ({ key: x.document.name.split('/').pop(), ...undoc(x.document) })); },
+  byTime: (from, op, ms, limit) => ({ from: [{ collectionId: from }], ...(op ? { where: { fieldFilter: { field: { fieldPath: 'at' }, op, value: { timestampValue: new Date(ms).toISOString() } } } } : {}), orderBy: [{ field: { fieldPath: 'at' }, direction: 'ASCENDING' }], limit }),
+  // The messages of one chat after a moment.
+  async log(pair, since) { const all = []; for (;;) { const l = await this.asked(this.byTime('m', 'GREATER_THAN', all.at(-1)?.at ?? since, 200), '/chats/' + pair); all.push(...l); if (l.length < 200) return all; } },
+  // Every chat of the last day, the newest first. For admins only.
+  async chats() { return (await this.asked({ ...this.byTime('chats', 'GREATER_THAN', Date.now() - DAY, 300), orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }] })).map(x => ({ pair: x.key, ...x })); },
+  /* Deletes what is older than a day. Firebase only does that by itself on a paid plan, so the apps of both friends and of every admin do it. */
+  async tidy() {
+    const old = Date.now() - DAY - 6e4, name = k => `projects/${Cloud.cfg.projectId}/databases/(default)/documents/${k}`, mine = this.can ? await this.list('chats', 'who', 'ARRAY_CONTAINS') : [], all = isAdmin ? await this.asked(this.byTime('chats', '', 0, 100)) : [], seen = new Set();
+    for (const c of [...mine, ...all]) {
+      if (seen.has(c.key)) continue; seen.add(c.key); const gone = c.at < old; for (;;) { const l = await this.asked(this.byTime('m', 'LESS_THAN', old, 200), '/chats/' + c.key); if (l.length) await Cloud.call('POST', { writes: l.map(x => ({ delete: name(`chats/${c.key}/m/${x.key}`) })) }, false, ':commit'); if (l.length < 200) break; }
+      if (gone) await this.del('/chats/' + c.key);
+    }
+    if (this.can) for (const x of [...await this.list('emotes', 'to'), ...await this.list('emotes', 'from')]) if (!x.m?.some(v => v / 100 > old)) await this.del('/emotes/' + x.key);
+  },
+  get can() { return Social.can; },
   gifts() { return this.list('gifts', 'to'); },
   gift(u, o) { return this.put(`/gifts/${this.me}_${newId()}`, { from: this.me, to: u, ...o }); },
   took(key) { return this.del('/gifts/' + key); },
@@ -59,17 +84,19 @@ const LocalSocial = {
   async drop(u) { this.edit(d => { delete d.links[pairId(this.me, u)]; delete d.emotes[`${this.me}_${u}`]; delete d.emotes[`${u}_${this.me}`]; }); },
   async block(u) { this.edit(d => d.blocks[`${this.me}_${u}`] = 1); },
   async unblock(u) { this.edit(d => delete d.blocks[`${this.me}_${u}`]); },
-  async send(u, m) { if (this.get().links[pairId(this.me, u)]?.state !== 'yes') throw new Error('HTTP403'); this.edit(d => d.emotes[`${this.me}_${u}`] = m); },
+  async send(u, m, msg) { const k = pairId(this.me, u); if (this.get().links[k]?.state !== 'yes') throw new Error('HTTP403'); this.edit(d => { d.emotes[`${this.me}_${u}`] = m; ((d.chats ||= {})[k] ||= []).push({ from: this.me, ...msg, at: Date.now() }); }); },
+  async log(pair, since) { return (this.get().chats?.[pair] || []).filter(m => m.at > since); },
+  async tidy() { if (this.get().chats) this.edit(d => { for (const k in d.chats) { d.chats[k] = d.chats[k].filter(m => m.at > Date.now() - DAY); if (!d.chats[k].length) delete d.chats[k]; } }); },
   async gifts() { return Object.entries(this.get().gifts || {}).filter(([, g]) => g.to === this.me).map(([key, g]) => ({ key, ...g })); },
   async gift(u, o) { if (this.get().links[pairId(this.me, u)]?.state !== 'yes') throw new Error('HTTP403'); this.edit(d => (d.gifts ||= {})[`${this.me}_${newId()}`] = { from: this.me, to: u, ...o }); },
   async took(key) { this.edit(d => delete d.gifts?.[key]); },
 };
 
 const Social = {
-  friends: [], got: [], asked: [], blocked: [], inbox: {}, gifts: [], who: new Map(), ready: false, at: 0, turn: 0,
+  friends: [], got: [], asked: [], blocked: [], inbox: {}, gifts: [], who: new Map(), ready: false, at: 0, turn: 0, tidied: 0,
   get store() { return Cloud.on ? OnlineSocial : LocalSocial; },
   get can() { return !!S && !S.guest && !Players.main && (!Cloud.on || !!S.uid); },
-  reset() { Object.assign(this, { friends: [], got: [], asked: [], blocked: [], inbox: {}, gifts: [], ready: false, at: 0 }); this.who.clear(); this.turn++; this.dots(); },
+  reset() { Object.assign(this, { friends: [], got: [], asked: [], blocked: [], inbox: {}, gifts: [], ready: false, at: 0, tidied: 0 }); this.who.clear(); this.turn++; this.dots(); },
   isMe(u) { return u.id === S.pid || this.can && u.uid === this.store.me; },
   // How this player and another one stand: friend, got (they asked), asked (this player asked), blocked, or nothing yet.
   with(uid) { return this.blocked.includes(uid) ? 'blocked' : this.friends.includes(uid) ? 'friend' : this.got.includes(uid) ? 'got' : this.asked.includes(uid) ? 'asked' : ''; },
@@ -79,8 +106,10 @@ const Social = {
     if (turn !== this.turn || !S) return false; this.at = Date.now(); const pick = f => links.filter(f).map(l => l.who.find(w => w !== me)).filter(u => u && !blocked.includes(u));
     this.friends = pick(l => l.state === 'yes'); this.got = pick(l => l.state === 'ask' && l.from !== me); this.asked = pick(l => l.state === 'ask' && l.from === me); this.blocked = blocked; this.gifts = gifts.filter(g => !(S.took || []).includes(g.key));
     this.inbox = {}; for (const x of inbox) if (this.friends.includes(x.from)) this.inbox[x.from] = readEmotes(x.m);
-    this.dots(); return true;
+    this.dots(); this.clean(); return true;
   },
+  // Once an hour, away with what is older than a day.
+  clean() { if (Date.now() - this.tidied < 36e5) return; this.tidied = Date.now(); this.store.tidy().catch(() => { }); },
   // Public profiles, kept for five minutes.
   async people(ids) {
     const old = Date.now() - 3e5, need = ids.filter(i => !(this.who.get(i)?.at > old)); for (let i = 0; i < need.length; i += 100) for (const u of await this.store.people(need.slice(i, i + 100))) this.who.set(u.uid, { u, at: Date.now() });
@@ -99,7 +128,7 @@ const Social = {
       if (!first) {
         const ask = this.got.filter(u => !got.includes(u)), yes = this.friends.filter(u => !friends.includes(u) && !got.includes(u)), mail = this.friends.filter(u => this.unread(u).some(m => m.at > (had[u] || 0)));
         for (const u of await this.people([...new Set([...ask, ...yes, ...mail])])) {
-          if (S.hide[u.id]) continue; if (ask.includes(u.uid)) toast(ICON.friends, t('fWants', { x: u.name })); else if (yes.includes(u.uid)) toast(ICON.friends, t('fNew', { x: u.name })); if (mail.includes(u.uid)) { const m = this.unread(u.uid).at(-1); toast(`<span class="em">${EMOTES[m.e]}</span>`, `${u.name}: ${t('e' + m.e)}`); }
+          if (S.hide[u.id]) continue; if (ask.includes(u.uid)) toast(ICON.friends, t('fWants', { x: u.name })); else if (yes.includes(u.uid)) toast(ICON.friends, t('fNew', { x: u.name })); if (mail.includes(u.uid)) { const m = this.unread(u.uid).at(-1); m.e === TEXT ? toast(ICON.chat, t('msgNew', { x: u.name })) : toast(`<span class="em">${EMOTES[m.e]}</span>`, `${u.name}: ${t('e' + m.e)}`); }
         }
       }
       if (near && !$('#modal.open') && !(tabNow === 'friends' && friendTab === 'fFind')) open(tabNow);
@@ -162,7 +191,7 @@ function panelFriends(b) {
     const ids = k === 'fNow' ? [...Social.friends, ...Social.blocked] : k === 'fGot' ? Social.got : S.recent || []; let l; try { l = await Social.people(ids); } catch { if (live()) box.innerHTML = none(ICON.cross, 'netErr'); return; } if (!live()) return;
     if (k === 'fNow') {
       const mine = l.filter(u => Social.friends.includes(u.uid)).sort((x, y) => Social.unread(y.uid).length - Social.unread(x.uid).length || x.name.localeCompare(y.name)), off = l.filter(u => Social.blocked.includes(u.uid));
-      box.innerHTML = (mine.length ? mine.map((u, i) => { const n = Social.unread(u.uid); return row(u, i, `<button class="mini chat ${n.length ? 'new' : ''}" data-chat="${esc(u.uid)}" aria-label="${esc(t('chat'))}" title="${esc(t('chat'))}">${n.length ? `<span class="em">${EMOTES[n.at(-1).e]}</span>` : ICON.chat}</button><button class="mini" data-more="${esc(u.uid)}" aria-label="${esc(t('fOff'))}, ${esc(t('block'))}">${ICON.more}</button>`); }).join('') : none(ICON.friends, 'fNone')) + (off.length ? `<h3 class="fh">${esc(t('blocked'))}</h3>${off.map((u, i) => row(u, i, `<span class="fbtns">${linkBtn(u, 'small')}</span>`)).join('')}` : '');
+      box.innerHTML = (mine.length ? mine.map((u, i) => { const n = Social.unread(u.uid); return row(u, i, `<button class="mini chat ${n.length ? 'new' : ''}" data-chat="${esc(u.uid)}" aria-label="${esc(t('chatT'))}" title="${esc(t('chatT'))}">${n.length && n.at(-1).e !== TEXT ? `<span class="em">${EMOTES[n.at(-1).e]}</span>` : ICON.chat}</button><button class="mini" data-more="${esc(u.uid)}" aria-label="${esc(t('fOff'))}, ${esc(t('block'))}">${ICON.more}</button>`); }).join('') : none(ICON.friends, 'fNone')) + (off.length ? `<h3 class="fh">${esc(t('blocked'))}</h3>${off.map((u, i) => row(u, i, `<span class="fbtns">${linkBtn(u, 'small')}</span>`)).join('')}` : '');
       $$('[data-more]', box).forEach(x => x.onclick = async () => {
         const u = l.find(q => q.uid === x.dataset.more); Sound.play('tap'); const y = await ask(`<div class="moreu">${faceName(u)}</div>`, [[t('cancel'), 'ghost', 0], [t('fOff'), 'ghost', 'off'], [t('block'), 'red', 'block']]); if (!y) return;
         if (!await ask(`<h2>${esc(t(y === 'off' ? 'fOff' : 'block'))}</h2><p>${esc(t(y === 'off' ? 'fOffQ' : 'blockQ', { x: u.name }))}</p>`, [[t('cancel'), 'ghost', 0], [t(y === 'off' ? 'fOff' : 'block'), 'red', 1]])) return;
@@ -174,22 +203,57 @@ function panelFriends(b) {
   $$('[data-ft]', b).forEach(x => x.onclick = () => { friendTab = x.dataset.ft; Sound.play('tap'); $$('[data-ft]', b).forEach(y => y.setAttribute('aria-selected', y === x)); draw(); }); mark(); draw();
 }
 
-/* ---------- Emoji chat with one friend ---------- */
-let sentTo = null, sentList = [], lastSent = 0;
+/* ---------- The chat with one friend ----------
+   Messages and emojis disappear after a day. Swear words are hidden from the friend, but admins see them. */
+let lastSent = 0;
+const Chat = {
+  uid: '', list: [], sent: [], sig: '', busy: false, loaded: false,
+  open(uid) { Object.assign(this, { uid, list: [], sent: null, sig: '', busy: false, loaded: false }); },
+  // The newest thing the friend sent, as the last poll saw it. Only when that changes are the messages themselves fetched.
+  now() { return String(Social.inbox[this.uid]?.at(-1)?.at || 0); },
+  async load(draw) {
+    if (this.busy || this.loaded && this.sig === this.now()) return; this.busy = true; const uid = this.uid, sig = this.now(), s = Social.store;
+    try {
+      const last = this.list.findLast(m => !m.wait)?.at || Date.now() - DAY, [l, sent] = await Promise.all([s.log(pairId(s.me, uid), last), this.sent || s.sent(uid)]); if (this.uid !== uid) return;
+      const has = new Set(this.list.map(m => m.key).filter(Boolean)); this.list = [...this.list.filter(m => !m.wait), ...l.filter(m => !m.key || !has.has(m.key)), ...this.list.filter(m => m.wait && !m.done)]; this.sent = sent; this.sig = sig; this.loaded = true;
+    } catch { if (this.uid === uid && !this.loaded) toast(ICON.cross, t('netErr')); } if (this.uid === uid) { this.busy = false; draw(); }
+  },
+  async send(msg, draw) {
+    if (Date.now() - lastSent < 600 || !this.loaded) return false; lastSent = Date.now(); const uid = this.uid, m = { from: Social.store.me, ...msg, at: Date.now(), wait: true }, mark = Date.now() * 100 + (msg.e < 0 ? TEXT : msg.e), was = this.sent; this.sent = [...was.filter(v => v / 100 > Date.now() - DAY), mark].slice(-KEEP); this.list.push(m); Sound.play('pop'); draw(true);
+    try { await Social.store.send(uid, this.sent, msg); m.done = true; if (this.uid === uid) { this.loaded = false; this.load(draw); } return true; }
+    catch (e) { if (this.uid === uid) { this.sent = was; this.list = this.list.filter(x => x !== m); draw(); } Sound.play('wrong'); toast(ICON.cross, t(e.message === 'HTTP403' ? 'fCant' : 'netErr')); return false; }
+  },
+  bubble(m, mine, cls = '', name = '', raw = false) {
+    const e = EMOTES[m.e], s = String(m.text || '').slice(0, 200); return `<div class="msg ${mine ? 'mine' : 'them'} ${cls} ${e ? '' : 'wordy'}">${name ? `<em dir="ltr">${esc(name)}</em>` : ''}${e ? `<span class="em">${e}</span><b>${esc(t('e' + m.e))}</b>` : `<p dir="auto">${esc(raw || mine ? s : cleanText(s))}</p>`}<small>${new Date(m.at).toLocaleTimeString(uiLang(), { hour: 'numeric', minute: '2-digit' })}</small></div>`;
+  },
+
+  /* What admins see: all chats of the last day, and everything in one of them. */
+  all: null, many: 8,
+  async adminList(box, live) {
+    if (!box) return; const none = k => `<p class="note card-s">${esc(t(k))}</p>`; Social.clean(); let people = [];
+    try { this.all = await OnlineSocial.chats(); people = await Social.people([...new Set(this.all.flatMap(c => c.who))]); } catch (e) { if (live()) box.innerHTML = none(e.message === 'HTTP403' ? 'adRules' : 'netErr'); return; } if (!live()) return;
+    const of = id => { const u = people.find(x => x.uid === id) || Players.all?.find(x => x.uid === id); return u ? `${u.name}#${u.tag}` : '?'; };
+    const draw = () => {
+      box.innerHTML = this.all.slice(0, this.many).map((c, i) => `<button class="brow bopen adchat" data-c="${i}">${ICON.chat}<b dir="ltr">${c.who.map(id => esc(of(id))).join(' · ')}</b><small>${esc(whenText(c.at))}</small></button>`).join('') + (this.all.length > this.many ? `<button class="btn wide" data-all>${esc(t('more'))} (${this.all.length - this.many})</button>` : '') || none('adNoMsg');
+      if ($('[data-all]', box)) $('[data-all]', box).onclick = () => { this.many += 24; Sound.play('tap'); draw(); };
+      $$('[data-c]', box).forEach(x => x.onclick = async () => {
+        const c = this.all[x.dataset.c]; if (x.disabled) return; x.disabled = true; Sound.play('tap'); let l; try { l = await OnlineSocial.log(c.pair, Date.now() - DAY); } catch { return toast(ICON.cross, t('netErr')); } finally { x.disabled = false; } if (!live()) return;
+        ask(`<h2>${esc(t('adChats'))}</h2><div class="chatlog">${l.map(m => this.bubble(m, m.from === c.who[1], '', of(m.from), true)).join('') || none('adNoMsg')}</div>`, [[t('cont'), 'go', 1]], m => { $('.box', m).classList.add('big'); const g = $('.chatlog', m); g.scrollTop = g.scrollHeight; $('.btn', m).focus({ preventScroll: true }); });
+      });
+    }; draw();
+  },
+};
 function panelChat(b) {
   const u = chatWith; if (!u) return open('friends'); Social.read(u.uid);
-  if (!$('.chatlog', b) || b.dataset.chat !== u.uid) {
-    b.dataset.chat = u.uid; b.innerHTML = `<header class="phead center"><h1>${esc(t('chat'))}</h1></header><button class="brow bopen chead">${faceName(u)}</button><div class="chatlog card-s" aria-live="polite"></div><div class="emotes">${EMOTES.map((e, i) => `<button data-e="${i}"><span class="em">${e}</span><b>${esc(t('e' + i))}</b></button>`).join('')}</div>`;
-    $('.chead', b).onclick = () => viewUser(u, 'chat');
-    $$('[data-e]', b).forEach(x => x.onclick = async () => {
-      if (Date.now() - lastSent < 600 || sentTo !== u.uid) return; lastSent = Date.now(); const v = packEmote(+x.dataset.e), m = [...sentList, v].slice(-KEEP); Sound.play('pop'); x.classList.remove('hop'); void x.offsetWidth; x.classList.add('hop'); const was = sentList; sentList = m; draw(true);
-      try { await Social.store.send(u.uid, m); } catch (e) { if (sentTo === u.uid) { sentList = was; draw(); } Sound.play('wrong'); toast(ICON.cross, t(e.message === 'HTTP403' ? 'fCant' : 'netErr')); }
-    });
-    sentTo = null; sentList = []; Social.store.sent(u.uid).then(m => { sentTo = u.uid; sentList = m; if (b.dataset.chat === u.uid && $('.chatlog', b)) draw(); }).catch(() => toast(ICON.cross, t('netErr')));
-  }
   const draw = fresh => {
-    const box = $('.chatlog', b); if (!box) return; const l = [...(Social.inbox[u.uid] || []).map(m => ({ ...m, who: 'them' })), ...readEmotes(sentList).map(m => ({ ...m, who: 'mine' }))].sort((x, y) => x.at - y.at), key = l.map(m => m.at).join(); if (box.dataset.key === key) return; box.dataset.key = key;
-    box.innerHTML = l.length ? l.map((m, i) => `<div class="msg ${m.who} ${fresh && i === l.length - 1 ? 'fresh' : ''}"><span class="em">${EMOTES[m.e]}</span><b>${esc(t('e' + m.e))}</b><small>${new Date(m.at).toLocaleTimeString(uiLang(), { hour: 'numeric', minute: '2-digit' })}</small></div>`).join('') : `<p class="empty">${ICON.chat}${esc(t('chatNone'))}</p>`; box.scrollTop = box.scrollHeight;
+    const box = $('.chatlog', b); if (!box || b.dataset.chat !== u.uid || Chat.uid !== u.uid) return; const l = Chat.list = Chat.list.filter(m => m.at > Date.now() - DAY), key = l.map(m => m.at + (m.key || '')).join(); if (box.dataset.key === key && Chat.loaded) return; box.dataset.key = key; const low = box.scrollHeight - box.scrollTop - box.clientHeight < 60, first = !box.childElementCount;
+    box.innerHTML = l.length ? l.map((m, i) => Chat.bubble(m, m.from === Social.store.me, fresh && i === l.length - 1 ? 'fresh' : '')).join('') : `<p class="empty">${ICON.chat}${esc(t(Chat.loaded ? 'msgNone' : 'checking'))}</p>`; if (low || first || fresh) box.scrollTop = box.scrollHeight;
   };
-  draw();
+  if (!$('.chatlog', b) || b.dataset.chat !== u.uid) {
+    Chat.open(u.uid); b.dataset.chat = u.uid; b.innerHTML = `<header class="phead center"><h1>${esc(t('chatT'))}</h1></header><button class="brow bopen chead">${faceName(u)}</button><p class="note chatnote">${esc(t('msgNote'))}</p><div class="chatlog card-s" aria-live="polite"></div><form class="write"><input class="field" maxlength="200" autocomplete="off" enterkeyhint="send" dir="auto" aria-label="${esc(t('msgSay'))}" placeholder="${esc(t('msgSay'))}"><button class="btn go">${esc(t('msgSend'))}</button></form><div class="emotes">${EMOTES.map((e, i) => `<button data-e="${i}"><span class="em">${e}</span><b>${esc(t('e' + i))}</b></button>`).join('')}</div>`;
+    $('.chead', b).onclick = () => viewUser(u, 'chat'); const i = $('.write input', b);
+    $('.write', b).onsubmit = async e => { e.preventDefault(); const s = i.value.replace(/\s+/g, ' ').trim(); if (!s) return; i.value = ''; if (!await Chat.send({ text: s, e: -1 }, draw) && i.isConnected && !i.value) i.value = s; }; // what could not be sent comes back
+    $$('[data-e]', b).forEach(x => x.onclick = () => { x.classList.remove('hop'); void x.offsetWidth; x.classList.add('hop'); Chat.send({ text: '', e: +x.dataset.e }, draw); });
+  }
+  draw(); Chat.load(draw);
 }

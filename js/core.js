@@ -96,7 +96,8 @@ c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43 em_bow em_salute em_ja
 const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache', 'nightcap', 'sunhat', 'hardhat', 'sleepmask', 'apron', 'stetho'];
 // The Admin tab, and the page of a banned player.
 const UI_19 = `admin adMode adModeT adText adTextT adNone adHold adAdmins adAdd adAddQ adDrop adOwner adBan adUnban adBans adNoBan adLong adEver adUntil adSwap adMore adPrice adReset adOn adOff adOffNow adKeep adQuiz adQuizT adLive adRules banT banE banU banAgain adEdit
-edPlayers edOwn edLock edChar edShut edNews edCos edAdd edPass edTake edSteps mainGo mainOn mainOff edGo`.split(/\s+/);
+edPlayers edOwn edLock edChar edShut edNews edCos edAdd edPass edTake edSteps mainGo mainOn mainOff edGo
+chatT msgSay msgSend msgNote msgNew msgNone adChats adNoMsg cMsg`.split(/\s+/);
 // Added with the UI mode.
 const UI_20 = 'tabUi c58 c59 c60 c61'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
@@ -347,17 +348,22 @@ function maskName(n) {
   n = String(n).replace(/[^A-Za-z0-9_]/g, '').slice(0, 16);
   for (let guard = 0; guard < 8 && rude(n); guard++) { let hit = null; for (let len = 2; len <= n.length && !hit; len++) for (let i = 0; i + len <= n.length; i++) if (!n.slice(i, i + len).includes('$') && rude(n.slice(i, i + len))) { hit = [i, len]; break; } if (!hit) return '$'.repeat(n.length); n = n.slice(0, hit[0]) + '$'.repeat(hit[1]) + n.slice(hit[0] + hit[1]); } return n;
 }
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
+// Whether one word, in small letters, is a swear word, also with numbers for letters or letters repeated.
+function swear(w) {
+  if (/^(harshit|ashit|akshita?|sushi|dickson|hancock|dickens)\d*$/.test(w)) return false;
+  const un = w.replace(/\d/g, d => LEET[d] || ''), forms = new Set();
+  for (const f of [w, un, un.replace(/i/g, 'l'), w.replace(/\d/g, '')]) { forms.add(f); forms.add(f.replace(/(.)\1+/g, '$1')); forms.add(f.replace(/(.)\1{2,}/g, '$1$1')); }
+  for (const f of forms) if (BLOCK.exact.has(f) || BLOCK.inside.some(b => f.includes(b))) return true; return false;
+}
+// A message as the other player sees it: swear words are replaced with stars.
+const cleanText = s => s.replace(/[\p{L}\p{M}\p{N}]+/gu, w => /\p{L}/u.test(w) && swear(w.toLowerCase()) ? '*'.repeat([...w].length) : w);
 function rude(n) {
-  const leet = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
   const low = n.toLowerCase(), bits = low.split('_').filter(Boolean);
   // Letters spaced out with underscores are read as one word; ordinary words are read one by one.
   const words = bits.every(b => b.length < 3) ? [bits.join('')] : bits.concat(bits.length > 1 ? [] : low);
   for (const w of words) {
-    if (/^(harshit|ashit|akshita?|sushi|dickson|hancock|dickens)\d*$/.test(w)) continue;
-    const un = w.replace(/\d/g, d => leet[d] || ''), forms = new Set();
-    for (const f of [w, un, un.replace(/i/g, 'l'), w.replace(/\d/g, '')]) { forms.add(f); forms.add(f.replace(/(.)\1+/g, '$1')); forms.add(f.replace(/(.)\1{2,}/g, '$1$1')); }
-    for (const f of forms) if (BLOCK.exact.has(f) || BLOCK.inside.some(b => f.includes(b))) return true;
-    if (/^(mod|support|official|staff|system)$/.test(w) || /jargon|admin|moderator/.test(un)) return true;
+    if (swear(w) || /^(mod|support|official|staff|system)$/.test(w) || /jargon|admin|moderator/.test(w.replace(/\d/g, d => LEET[d] || ''))) return true;
   }
   return false;
 }

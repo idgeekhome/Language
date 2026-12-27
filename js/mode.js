@@ -55,13 +55,13 @@ const Mode = {
   tierName: k => t(k === 'owned' ? 'owned' : k === 'legendary' ? 'tierLegendary' : RNAME[k]),
   // Draws the first two steps. The pass itself is the same page as in Classic, so then this says false.
   passes(b) {
-    if (!this.go || this.pass && PASS[this.pass]) return false; if (this.shelf && this.shelf !== 'owned' && !inTier(this.shelf).length) this.shelf = null;
+    if (this.pass && Live.off(this.pass) && !Admin.on) this.pass = null; if (!this.go || this.pass && PASS[this.pass]) return false; if (this.shelf && !inTier(this.shelf).length) this.shelf = null;
     const ends = Object.fromEntries(limitedNow().map(x => [x.p.id, x.end])), look = p => `style="--p1:#${p.bg[0]};--p2:#${p.bg[1]}"`, news = p => S.passes[p.id] && claimable(p.id).length;
     if (!this.shelf) {
       b.innerHTML = `<div class="shelf">${['owned', 'basic', 'cool', 'awesome', 'legendary', 'limited'].map(k => [k, inTier(k)]).filter(([k, l]) => l.length).map(([k, l], i) => `<button class="t-${k}" data-shelf="${k}" style="--i:${i}"><b>${esc(this.tierName(k))}</b><span class="many">${ICON.rewards}${l.length}</span><span class="fan">${l.slice(0, 3).map(p => `<i ${look(p)}>${itemArt(passFace(p))}</i>`).join('')}</span>${k === 'owned' && passClaims() ? '<i class="new"></i>' : ''}</button>`).join('')}</div>`;
       $$('[data-shelf]', b).forEach(x => x.onclick = () => { this.shelf = passTab = x.dataset.shelf; this.turn('whoosh'); }); return true;
     }
-    b.innerHTML = `${this.shelf === 'limited' ? `<p class="sub limnote">${esc(t('limNote'))}</p>` : ''}<div class="pgrid">${inTier(this.shelf).map((p, i) => { const o = S.passes[p.id]; return `<button class="pcard" data-pass="${p.id}" ${look(p).slice(0, -1)};--i:${i}">${ends[p.id] ? `<em class="ends">${ICON.gTime}<span data-left="${ends[p.id]}">${esc(left(ends[p.id] - Date.now()))}</span></em>` : ''}${itemArt(passFace(p))}<b>${esc(passName(p))}</b><span>${p.id === S.pass ? ICON.tick + esc(t('active')) : o ? `${passLevel(p.id)}/${p.n}` : ICON.coin + p.cost}</span>${news(p) ? '<i class="new"></i>' : ''}</button>`; }).join('')}</div>`;
+    b.innerHTML = `${this.shelf === 'limited' ? `<p class="sub limnote">${esc(t('limNote'))}</p>` : ''}<div class="pgrid">${inTier(this.shelf).map((p, i) => { const o = S.passes[p.id]; return `<button class="pcard ${Live.off(p.id) ? 'adoff' : ''}" data-pass="${p.id}" ${look(p).slice(0, -1)};--i:${i}">${ends[p.id] ? `<em class="ends">${ICON.gTime}<span data-left="${ends[p.id]}">${esc(left(ends[p.id] - Date.now()))}</span></em>` : ''}${itemArt(passFace(p))}<b>${esc(passName(p))}</b><span>${p.id === passNow() ? ICON.tick + esc(t('active')) : o ? `${passLevel(p.id)}/${p.n}` : ICON.coin + p.cost}</span>${news(p) ? '<i class="new"></i>' : ''}</button>`; }).join('')}</div>`;
     $$('[data-pass]', b).forEach(x => x.onclick = () => { this.pass = passView = x.dataset.pass; this.turn('whoosh'); }); return true;
   },
   turn(snd) { Sound.play(snd); open('rewards'); Place.at(0); },
@@ -75,4 +75,4 @@ const Mode = {
   wire(b) { $$('[data-mode-to]', b).forEach(x => x.onclick = () => { if ((x.dataset.modeTo === 'go') === this.go) return; Device.set({ ui: x.dataset.modeTo }); this.left = null; this.part.settings = 2; // the tab with this choice
      Device.fit(); Sound.play('whoosh'); const card = () => $('.modes', b).getBoundingClientRect().top; open('settings'); if (this.go) Place.at(0); else Place.at(b.scrollTop + (card() - 90) / View.k); }); },
 };
-const PAGENAME = { rewards: 'passes', user: 'profile', aduser: 'admin' };
+const PAGENAME = { chat: 'chatT', rewards: 'passes', user: 'profile', aduser: 'admin' };

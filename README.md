@@ -17,7 +17,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/things.js` | the 3D objects people hold in conversations |
 | `js/faces.js` | cosmetic faces, which pass or shop they come from |
 | `js/versions.js` | the three versions of every language: what each one says differently |
-| `js/social.js` | friends, requests, emojis, blocking |
+| `js/social.js` | friends, requests, messages and emojis, blocking |
 | `js/tutorial.js` | the tutorial for new players, replayed from Settings |
 | `js/mode.js`, `css/go.css` | the list of pages, and the "On the go" arrangement for phones |
 | `js/props.js` | the emblems, props and pets that only one pass has |
@@ -65,7 +65,15 @@ Changes made in admin mode are one document, `config/live`, that every device re
 
 Admins can open every player except other admins and change the name, character, XP, coins, cosmetics, passes and achievements, or lock the name, character, shop or passes. Each change is a small step (`ops` in the player's document, counted by `rev`) that the player's devices repeat in their own copy, so nothing earned in the meantime is lost. `firestore.rules` refuses saves from a device that has not seen the newest change. It also enforces the name lock; the other locks are enforced by the app only, because the rules can't look inside a save.
 
-Main #1783 is a player without an email or password, with the fixed id `main1783user` in `js/players.js` and `firestore.rules`. Admins play as it from Settings, still signed in as themselves, so someone who stops being an admin can't open it any more. It is created the first time an admin uses it. It can't have friends or gifts.
+Main #1783 is a player without an email or password, with the fixed id `main1783user` in `js/players.js` and `firestore.rules`. Admins play as it from Settings, still signed in as themselves, so someone who stops being an admin can't open it any more. It is always first in the player list, and it is created the first time an admin plays as it or edits it. It can't have friends or gifts.
+
+A disabled pass can't be used by anyone, also not by players who own it: they don't see it, it earns no XP and gives no rewards. Another pass they own is used instead. When the pass is enabled again, everything is as it was.
+
+### Messages between friends
+
+Messages are in Firestore under `chats/{both ids}/m`. Only the two friends and admins can read them; admins find them under Admin > General. Swear words are replaced with stars for the friend, but admins see the original. The rules make sure that nobody can change a message, delete it before it is a day old, or leave a chat out of the admins' list.
+
+Messages are hidden after 24 hours. Firebase only deletes old documents by itself on its paid plan, so the app does it: it deletes old messages when one of the two friends or an admin has the app open (`tidy` in `js/social.js`, at most once an hour).
 
 ## Credits
 
