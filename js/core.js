@@ -116,6 +116,8 @@ adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adA
 runT runNew runKey runOk runBad runFail runGo swNone c76`.split(/\s+/);
 const UI_26 = 'botNote c74'.split(' ');
 const UI_27 = 'everyone fOnly myPlace noPlace c75'.split(' ');
+// Added with the new taco and apple.
+const UI_FX = 'cLook cFood'.split(' ');
 // Added with the Level creator.
 const UI_LC = `creator lcPic lcChoose lcBack lcConvo lcMany lcExtra lcLetters lcLines lcOften lcMiss lcNew lcMod lcTry lcLang lcSeg lcAdd lcLive lcVoice lcNeed lcEmpty lcWord lcLine lcPict lcWhat lcFrom lcRom lcGaps lcUse lcText lcTextT
 lcPlace lcThey lcYou lcWrong lcAuto lcMine lcTheirs lcMore lcDel lcDelT lcHold lcLines2 lcWrong2 lcFull lcGood lcOk lcBad lcThen lcAlso`.split(/\s+/);
@@ -157,6 +159,7 @@ function LT(code, u) { u = u.split('|'); UI_28.forEach((x, i) => DATA[code].ui[x
 function LQ(code, u) { u = u.split('|'); UI_25.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LFX(code, u) { u = u.split('|'); UI_FX.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LC(code, u) { u = u.split('|'); UI_LC.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
@@ -189,7 +192,7 @@ function applyDir() {
 let S = null;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36).padStart(2, '0')).join('');
 const newPlayer = (name, tag, lang, av) => ({
-  v: 4, v17: 1, v18: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
+  v: 4, v17: 1, v18: 1, v26: 1, pid: newId(), name, tag, lang, av, xp: 0, won: {}, rare: {}, fresh: {}, hide: {}, chal: null, coins: 0, owned: {}, pass: 'learner', passes: { learner: { xp: 0, got: {} } },
   prog: {}, learn: null, ver: {}, ach: {}, streak: { d: '', n: 0 }, up: Date.now(),
   st: { levels: 0, star: [0, 0, 0, 0, 0, 0], conts: {}, obj: 0, perfect: 0, perf4: 0, time: 0, combo: 0, allobj: 0, meet: {}, buy: 0, coins: 0, passes: 1, pets: 0, ufo: 0, char: 0, talk: 0, best: 0 },
   set: { dark: false, anim: !matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, skip: true, intro: true, pan: false }, v20: 1,
@@ -206,6 +209,7 @@ function upgrade(p) {
   if (p && !p.v18) v18(p);
   if (p && p.v >= 4 && !p.v20) v20(p);
   if (p && !p.v25) v25(p);
+  if (p && !p.v26) v26(p);
   if (!p || p.v >= 4) return p;
   if (p.v < 3) toV3(p);
   // Clothes could be any color before; the ones being worn stay unlocked.
@@ -222,6 +226,11 @@ function v17(p) {
 // Harder and Insane are opened in every language separately. They stay open in the languages they were opened in.
 // Four passes got an idle animation: whoever already claimed that step gets it, too.
 function v25(p) { p.v25 = 1; for (const id in PASS_IDLES) PASS[id].rewards.forEach((r, i) => { if (r.item?.startsWith('idle') && p.passes?.[id]?.got[i]) p.owned[r.item] ||= Date.now(); }); }
+// Taco, soda and burrito moved to the shop. Whoever had one of them on, picked or from the start, keeps it.
+function v26(p) {
+  p.v26 = 1; p.owned ||= {}; p.av.idles ||= [p.av.extra ? 'pet' : 'yawn', 'phone', 'taco', 'soda', 'selfie', 'chair', ...(p.av.extra ? [] : ['pet'])]; // petting only happens with a pet
+  for (const k of ['taco', 'soda', 'burrito']) if (p.av.idles.includes(k)) p.owned[idleId(k)] ||= Date.now();
+}
 function v20(p) {
   p.v20 = 1; const had = p.un || {}, star = l => p.prog[l].s?.star || [], all = Object.keys(p.prog); let any = false;
   for (const l of all) { const u = {}; if (star(l)[3] || star(l)[4]) u.hard = 1; if (star(l)[4]) u.insane = 1; if (u.hard) { p.prog[l].un = u; any = true; } }

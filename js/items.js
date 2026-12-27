@@ -133,8 +133,8 @@ const PASS_EMOTES = { learner: 'wave', festive: 'clap', creepy: 'twist', toys: '
 const EMOTE_NAMES = ['cheer', ...Object.values(PASS_EMOTES), ...Object.keys(SHOP_EMOTES)], emoteId = k => STARTER.emote[0].replace('cheer', k);
 const emoteCls = av => 'em-' + (av.emote ? cut(av.emote).s : 'cheer');
 for (const k in SHOP_EMOTES) RARE[emoteId(k)] = costRarity(SHOP_EMOTES[k]);
-// Idle animations (js/idles.js) that are not there from the start: one in every part of the shop, and one each in four passes.
-const PASS_IDLES = { pirate: 'spyglass', ocean: 'bubbles', toys: 'juggle', super: 'dumbbell' }, SHOP_IDLES = { daily: { coffee: 10, popcorn: 12 }, weekly: { yoyo: 26, book: 30 }, monthly: { basketball: 60, umbrella: 68 } };
+// Idle animations (js/idles.js) that are not there from the start (of all eating and drinking, only the apple is): one at a time in every part of the shop, and one each in four passes.
+const PASS_IDLES = { pirate: 'spyglass', ocean: 'bubbles', toys: 'juggle', super: 'dumbbell' }, SHOP_IDLES = { daily: { coffee: 10, popcorn: 12, soda: 8 }, weekly: { yoyo: 26, book: 30, taco: 24, burrito: 28 }, monthly: { basketball: 60, umbrella: 68 } };
 const idleId = k => `idle:${k}:plain:ffd23f:ff5a1f`, IDLE_NAMES = [...Idles.FIRST, ...Object.values(PASS_IDLES), ...Object.values(SHOP_IDLES).flatMap(Object.keys)];
 const idleCost = id => Object.assign({}, ...Object.values(SHOP_IDLES))[cut(id).s];
 for (const l of Object.values(SHOP_IDLES)) for (const k in l) RARE[idleId(k)] = costRarity(l[k]);
