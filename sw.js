@@ -1,5 +1,5 @@
 // Keeps Jargon working without a connection. Raise VERSION whenever any file changes.
-const VERSION = 'jargon-v8';
+const VERSION = 'jargon-v9';
 const LANGS = 'en zh hi es ar fr bn pt id ur ru de ja pcm arz mr vi te sw ha it'.split(' ');
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
@@ -23,7 +23,7 @@ self.addEventListener('fetch', e => {
   }
   // The app's own files: newest from the network, the stored copy when offline.
   e.respondWith(fetch(e.request).then(r => {
-    // Addresses with a search part, like a password reset link, are never stored.
+    // Addresses with a search part are never stored.
     if (r.ok && !url.search) { const copy = r.clone(); e.waitUntil(caches.open(VERSION).then(c => c.put(e.request, copy))); }
     return r;
   }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error())));

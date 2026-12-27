@@ -27,16 +27,13 @@ Without any setup, accounts live on the device they were made on and need no ema
 1. Create a project at https://console.firebase.google.com.
 2. In Authentication, turn on the Email/Password sign-in method.
 3. Create a Firestore database and paste `firestore.rules` into its Rules tab. Paste it again whenever that file changes.
-4. In Authentication, open Templates, choose Password reset, press the pencil and then "customize action URL", and enter the address of the app, https://idgeekhome.github.io/Language/. The link in the email then opens the app's own page, where the new password is typed twice. Without this step Firebase's own page opens instead.
-5. Add a web app and copy its `apiKey` and `projectId` into `js/config.js`.
-
-The free Firebase plan sends up to 150 password reset emails a day.
+4. Add a web app and copy its `apiKey` and `projectId` into `js/config.js`.
 
 The same setup turns on the worldwide leaderboards. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see. The rest of a save stays private, and the email is never part of it.
 
 Each name with its number is reserved in the `names` collection, so no two players have the same. A new name keeps the account and its uid.
 
-Passwords have 8 characters or more, are only sent to Firebase, and are never stored on the device. Players stay signed in until they sign out, delete the account, or change the password on another device.
+Passwords have 8 characters or more, are only sent to Firebase, and are never stored on the device. There is no password reset: the app tells players to keep theirs safe. Players stay signed in until they sign out, delete the account, or change the password on another device.
 
 Accounts made earlier on a device are asked for an email and password, at most once a day, and then move to the cloud with all their progress. Until then they keep working on that device.
 

@@ -150,6 +150,8 @@ setInterval(placeBars, 300); addEventListener('resize', placeBars);
 /* ---------- First screen ---------- */
 const guest = { name: '', email: '', pw: '', av: null };
 const mailField = (id, v = '') => `<label for="${id}">${esc(t('email'))}</label><input id="${id}" class="field" type="email" dir="ltr" maxlength="254" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(v)}">`;
+// There is no way to reset a password, so every place that sets one says so.
+const safeNote = () => `<p class="okay">${esc(t('pwSafe'))}</p>`;
 const langField = () => `<label for="ulang">${esc(t('yourLang'))}</label><select id="ulang" class="field">${langOptions(guestLang)}</select>`;
 // A page in the clouds: what is on it, its main button, what that does (it can give back the key of an error), and links under it.
 function page(html, btn, run, links = []) {
@@ -159,14 +161,14 @@ function page(html, btn, run, links = []) {
   f.oninput = () => { const e = $('.err', f); if (e) e.textContent = ''; };
   f.onsubmit = async e => {
     e.preventDefault(); if (acting || !btn) return; const b = $('#udone'); acting = true; b.disabled = true; b.textContent = t('checking'); let bad; try { bad = await run(); } catch (x) { bad = authErr(x); } acting = false; if (!bad || !b.isConnected) return;
-    b.disabled = false; b.textContent = t(btn); const err = $('.err', f); err.textContent = t(bad); err.scrollIntoView({ block: 'center' }); Sound.play('wrong'); if (bad === 'pwBad') askForgot();
+    b.disabled = false; b.textContent = t(btn); const err = $('.err', f); err.textContent = t(bad); err.scrollIntoView({ block: 'center' }); Sound.play('wrong');
   };
   if ($('#ulang')) $('#ulang').onchange = async e => { const v = e.target.value; try { await loadLang(v); guestLang = v; World.texts(); signup(); } catch { $('.err', f).textContent = t('netErr'); } };
 }
 // Where someone without an account starts: email and password first, then the name and the character.
 function signup() {
   if (!Cloud.on || Cloud.email) return creator();
-  page(`<h1>${esc(t('create'))}</h1>${mailField('mail', guest.email)}${pwField('pass', 'password', 'new-password')}${errLine}${langField()}`, 'cont', async () => {
+  page(`<h1>${esc(t('create'))}</h1>${mailField('mail', guest.email)}${pwField('pass', 'password', 'new-password')}${errLine}${safeNote()}${langField()}`, 'cont', async () => {
     const email = cleanMail(guest.email), bad = mailProblem(email) || pwProblem(guest.pw); if (bad) return bad;
     await Cloud.create(email, cleanPw(guest.pw)); guest.pw = ''; creator();
   }, [['signin', signin]]);
@@ -186,35 +188,18 @@ async function adopt(far) {
   const here = store.get(acctKey(fullName(far))), p = here && here.pid === far.pid && here.up > far.up ? here : { ...far, synced: far.up };
   S = upgrade({ ...p, uid: Cloud.tok.uid }); store.set(acctKey(fullName(S)), S); store.set('jargon:cur', fullName(S)); await loadLang(S.lang).catch(() => { }); enter(true);
 }
-function signin(note = '') {
-  const known = localNames(), say = typeof note === 'string' && note;
-  page(`<h1>${esc(t('signin'))}</h1>${say ? `<p class="okay" role="status">${esc(say)}</p>` : ''}${known.map(n => `<button type="button" class="who" data-who="${esc(n)}">${avatar(store.get(acctKey(n)).av, { view: 'head' })}<b dir="ltr">${esc(n)}</b></button>`).join('')}${Cloud.on ? mailField('mail', guest.email) + pwField('pass', 'password', 'current-password') + errLine : ''}`, Cloud.on && 'signin', async () => {
+function signin() {
+  const known = localNames();
+  page(`<h1>${esc(t('signin'))}</h1>${known.map(n => `<button type="button" class="who" data-who="${esc(n)}">${avatar(store.get(acctKey(n)).av, { view: 'head' })}<b dir="ltr">${esc(n)}</b></button>`).join('')}${Cloud.on ? mailField('mail', guest.email) + pwField('pass', 'password', 'current-password') + errLine : ''}`, Cloud.on && 'signin', async () => {
     const email = cleanMail($('#mail').value), bad = mailProblem(email); if (bad) return bad; await Cloud.signIn(email, cleanPw($('#pass').value));
     let far; try { far = await Cloud.pull(); } catch (e) { Cloud.forget(); throw e; } far ? await adopt(far) : creator(); // no save yet: the character was never made
-  }, [...(Cloud.on ? [['pwForgot', forgot]] : []), ['emNew', signup]]);
+  }, [['emNew', signup]]);
   if (Cloud.on) $('#mail').oninput = e => guest.email = e.target.value;
   $$('[data-who]').forEach(b => b.onclick = () => { if (acting) return; const n = b.dataset.who; S = upgrade(store.get(acctKey(n))); store.set('jargon:cur', n); enter(true).then(syncNow); });
 }
-async function askForgot() { if (await ask(`<h2>${esc(t('pwForgot'))}</h2><p>${esc(t('pwBad'))}</p>`, [[t('cancel'), 'ghost', 0], [t('pwReset'), 'go', 1]])) forgot(); }
-// Asks for the email to send the link to.
-function forgot(err) {
-  page(`<h1>${esc(t('pwReset'))}</h1>${mailField('mail', guest.email)}${errLine}`, 'pwSend', async () => {
-    const email = cleanMail($('#mail').value), bad = mailProblem(email); if (bad) return bad; await Cloud.forgot(email); guest.email = email; signin(t('pwSent', { x: email }));
-  }, [['signin', signin]]);
-  $('#mail').oninput = e => guest.email = e.target.value; if (typeof err === 'string') $('.err').textContent = t(err);
-}
-// Where the link in that email leads: a new password, typed twice.
-async function newPassword(code) {
-  let email; try { email = await Cloud.reset(code); } catch (e) { return forgot(authErr(e)); }
-  page(`<h1>${esc(t('pwReset'))}</h1>${mailField('mail', email)}${pwField('pass', 'pwNew', 'new-password')}${pwField('pass2', 'pwAgain', 'new-password')}${errLine}`, 'save', async () => {
-    const pw = $('#pass').value, bad = pwProblem(pw); if (bad) return bad; if (pw !== $('#pass2').value) return 'pwSame';
-    await Cloud.reset(code, cleanPw(pw)); guest.email = email; signin(t('pwDone'));
-  }, [['signin', signin]]);
-  $('#mail').readOnly = true;
-}
 // Gives an account that only lives on this device an email and password, and moves its save online.
 async function makePassword() {
-  const y = await ask(`<h2>${esc(t('pwMake'))}</h2><p>${esc(t('localNote'))}</p>${mailField('nmail')}${pwField('npass', 'password', 'new-password')}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#nmail').focus(), async () => {
+  const y = await ask(`<h2>${esc(t('pwMake'))}</h2><p>${esc(t('localNote'))}</p>${mailField('nmail')}${pwField('npass', 'password', 'new-password')}${safeNote()}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#nmail').focus(), async () => {
     const email = cleanMail($('#nmail').value), pw = $('#npass').value, bad = mailProblem(email) || pwProblem(pw); if (bad) return bad;
     if (Cloud.email !== email) await Cloud.create(email, cleanPw(pw)); // already made when an earlier try stopped halfway
     const old = acctKey(fullName(S)); S.tag = await Cloud.claim(S.name, S.tag); S.uid = Cloud.tok.uid;
@@ -222,20 +207,17 @@ async function makePassword() {
   });
   if (y && tabNow === 'settings') open('settings');
 }
-const forgotLink = () => `<button type="button" class="link" data-forgot>${esc(t('pwForgot'))}</button>`;
 async function changePassword() {
-  const y = await ask(`<h2>${esc(t('pwChange'))}</h2>${pwField('opass', 'pwOld', 'current-password')}${pwField('npass', 'pwNew', 'new-password')}${errLine}${forgotLink()}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#opass').focus(), async () => {
+  const y = await ask(`<h2>${esc(t('pwChange'))}</h2>${pwField('opass', 'pwOld', 'current-password')}${pwField('npass', 'pwNew', 'new-password')}${safeNote()}${errLine}`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], () => $('#opass').focus(), async () => {
     const pw = $('#npass').value; return pwProblem(pw) || void await Cloud.password(cleanPw($('#opass').value), cleanPw(pw));
   });
   if (y) toast(ICON.tick, t('pwChange'));
 }
 // Asked when the password was changed on another device.
 async function signInAgain() {
-  const y = await ask(`<h2>${esc(t('signin'))}</h2>${mailField('amail', Cloud.email)}${pwField('apass', 'password', 'current-password')}${errLine}${forgotLink()}`, [[t('cancel'), 'ghost', 0], [t('signin'), 'go', 1]], () => $('#apass').focus(), async () => { await Cloud.again(cleanMail($('#amail').value), cleanPw($('#apass').value)); });
+  const y = await ask(`<h2>${esc(t('signin'))}</h2>${mailField('amail', Cloud.email)}${pwField('apass', 'password', 'current-password')}${errLine}`, [[t('cancel'), 'ghost', 0], [t('signin'), 'go', 1]], () => $('#apass').focus(), async () => { await Cloud.again(cleanMail($('#amail').value), cleanPw($('#apass').value)); });
   if (y) syncNow();
 }
-// "Forgot password?" in a box: sends the link to the account's own email.
-document.addEventListener('click', async e => { const b = e.target.closest('[data-forgot]'); if (!b || acting) return; const x = Cloud.email || cleanMail($('#amail')?.value || ''); b.disabled = true; try { if (mailProblem(x)) throw new Error('INVALID_EMAIL'); await Cloud.forgot(x); b.outerHTML = `<p class="okay" role="status">${esc(t('pwSent', { x }))}</p>`; } catch (z) { b.disabled = false; $('#modal .err').textContent = t(authErr(z)); } });
 async function enter(rise) {
   await loadLang(S.lang).catch(() => { }); applySettings(); World.texts(); nav(); badge(); World.mode = 'world'; World.cont = null; World.clouds('hide'); World.jump(World.frame());
   if (rise) { // the sky, the clouds under it and the map below them move up together
@@ -246,8 +228,7 @@ async function enter(rise) {
 async function boot() {
   applySettings(); await loadLang('en'); await loadLang(guestLang).catch(() => { guestLang = 'en'; }); World.build(); World.langButton();
   try { localStorage.removeItem('tilde-v1'); } catch { }
-  const q = new URLSearchParams(location.search), code = Cloud.on && q.get('mode') === 'resetPassword' && q.get('oobCode'); if (location.search) history.replaceState(null, '', location.pathname);
-  const cur = store.get('jargon:cur'); if (code) { World.clouds('hide'); return newPassword(code); }
+  const cur = store.get('jargon:cur');
   S = cur ? upgrade(store.get(acctKey(cur))) : null; if (!S) {
     World.clouds('hide');
     if (Cloud.on && Cloud.email) { try { const far = await Cloud.pull(); if (far) return adopt(far); } catch (e) { if (signedOut(e)) Cloud.forget(); } } // signed in, but the character was not finished here
