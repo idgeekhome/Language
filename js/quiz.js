@@ -6,11 +6,12 @@ let quizLang = null, quizSize = 10;
 const quizWords = l => S.prog[l] ? Object.keys(S.prog[l].w).map(Number) : [];
 function panelQuiz(b) {
   const mine = Object.keys(S.prog).filter(l => quizWords(l).length > 3).sort((x, y) => S.prog[y].n - S.prog[x].n); if (!mine.includes(quizLang)) quizLang = S.learn && mine.includes(S.learn.lang) ? S.learn.lang : mine[0] || null;
-  const n = quizLang ? quizWords(quizLang).length : 0, sizes = QUIZ_SIZES.filter(x => x === 5 || n * 2 >= x), best = quizLang && progOf(quizLang).s.quiz; if (quizLang && !sizes.includes(quizSize)) quizSize = sizes.at(-1);
+  const n = quizLang ? quizWords(quizLang).length : 0, sizes = Live.quiz.filter((x, i) => !i || n * 2 >= x), best = quizLang && progOf(quizLang).s.quiz; if (quizLang && !sizes.includes(quizSize)) quizSize = sizes.at(-1);
   b.innerHTML = `${headRow('quiz')}<div class="hero short">${sceneBg(S.av)}${model(S.av)}</div>` + (quizLang ? `<p class="qtext">${esc(t('quizT'))}</p>${mine.length > 1 ? langTabs(mine, quizLang) : `<p class="sub">${esc(langName(quizLang))}</p>`}
 <div class="card-s qcard"><div class="qrow"><b>${n} ${esc(t('words'))}</b>${best != null ? `<span class="record old">${ICON.trophy}${esc(t('best', { n: best + '%' }))}</span>` : ''}</div><div class="qsizes" role="radiogroup" aria-label="${esc(t('quiz'))}">${sizes.map(x => `<button role="radio" data-q="${x}" aria-checked="${x === quizSize}">${esc(t('quizN', { n: x }))}</button>`).join('')}</div><button class="btn go wide" id="qgo">${esc(t('start'))}</button></div>`
     : `<div class="card-s qcard"><p class="empty">${ICON.quiz}${esc(t('quizNone'))}</p><button class="btn go wide" id="qmap">${esc(t('map'))}</button></div>`);
   $$('[data-ml]', b).forEach(x => x.onclick = () => { quizLang = x.dataset.ml; Sound.play('tap'); open('quiz'); }); $$('[data-q]', b).forEach(x => x.onclick = () => { quizSize = +x.dataset.q; Sound.play('pop'); $$('[data-q]', b).forEach(y => y.setAttribute('aria-checked', y === x)); });
+  Admin.quiz(b);
   if ($('#qmap')) $('#qmap').onclick = () => { Sound.play('down'); open('map'); }; if ($('#qgo')) $('#qgo').onclick = () => startQuiz();
 }
 async function startQuiz() {
