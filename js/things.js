@@ -6,7 +6,7 @@ const Things = (() => {
   const INK = '#2b2733', WOOD = '#8a5a34';
   const text = (x, y, s, size, c = INK) => `<text x="${x}" y="${y}" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="${size}" text-anchor="middle" fill="${c}">${s}</text>`;
   class Maker {
-    constructor(side) { this.side = side; this.kit = new Stage.Kit('thing'); this.jobs = []; this.groups = []; this.m = null; this.start(null); }
+    constructor(side) { this.side = side; this.kit = new Stage.Kit('thing'); this.jobs = []; this.groups = []; this.sheets = []; this.m = null; this.start(null); }
     start(m) { this.m = m; this.kit.g = new Geo(500); this.groups.push({ g: this.kit.g, m }); return this; }
     // Everything after this is turned around the point [x, h, z], in degrees.
     turn(rx, ry, rz, x = 0, h = 0, z = 0) { return this.start(mul(move(x, 100 - h, z), mul(spinZ(rz), mul(spinX(rx), mul(spinY(ry), move(-x, h - 100, -z)))))); }
@@ -23,13 +23,21 @@ const Things = (() => {
     // A picture on a sheet, with bg as its background: flat by default, or bent, when a depth is given for every place from 0 to 1. The middle of the lower edge is at x, h.
     art(svg, x, h, z, w, t, bend, bg, n = bend ? 24 : 1) {
       const G = new Geo(200), at = u => bend ? bend(u) : 0; let prev = null; for (let i = 0; i <= n; i++) { const u = i / n, e = .5 / n, s = (at(u + e) - at(u - e)) / (w * e * 2), N = unit([-s, 0, 1]), row = [0, 1].map(v => G.v([x - w / 2 + u * w, 100 - h - t + v * t, z + at(u)], N, u, v)); if (prev) G.quad(prev[0], row[0], row[1], prev[1]); prev = row; }
-      this.jobs.push(Model.picture((bg ? `<rect width="${w}" height="${t}" fill="${bg}"/>` : '') + svg, [0, 0, w, t], 3).then(im => im && { mesh: G.done(), tex: Model.texture(im), m: this.m })); return this;
+      this.sheets.push({ g: G, m: this.m }); this.jobs.push(Model.picture((bg ? `<rect width="${w}" height="${t}" fill="${bg}"/>` : '') + svg, [0, 0, w, t], 3).then(im => im && { mesh: G.done(), tex: Model.texture(im), m: this.m })); return this;
     }
     // A board on a stick.
     sign(w, t, c, svg, h = 12) { this.bar([0, -14, -8], [0, h + 6, -6], 3.4, WOOD); return this.box(0, h, -3, w, t, 6, c, 3).art(svg, 0, h + 1.5, .3, w - 3, t - 3, null, c); }
     // A closed book, with its pages showing at the side.
     book(w, t, d, c, svg, h = -6) { this.box(0, h, d / 2 - 2, w, t, d, c, 2); this.box(1.4, h + 2, d / 2 - 2, w, t - 4, d - 3.4, '#fff8e8', .6); return this.art(svg, 0, h + 1, d - 1.6, w - 2, t - 2, null, c); }
-    async done() { const solid = this.groups.filter(q => q.g.t).map(q => ({ mesh: q.g.done(), m: q.m })); return solid.concat((await Promise.all(this.jobs.map(j => j.catch(() => null)))).filter(Boolean)); }
+    // Places all over the surface, for finding a spot next to the face where nothing cuts into it (see js/rig.js). Big flat sides get places in their middle too.
+    points() {
+      const out = []; for (const { g, m } of [...this.groups, ...this.sheets]) for (let i = 0; i < g.t; i += 3) {
+        const [A, B, C] = [0, 1, 2].map(q => { const o = g.i[i + q] * 9; return Model.at(m || Model.move(0, 0, 0), [g.f[o], g.f[o + 1], g.f[o + 2]]); }), far = Math.max(Math.hypot(...Model.add(B, A, -1)), Math.hypot(...Model.add(C, A, -1)), Math.hypot(...Model.add(C, B, -1))), n = Math.min(8, Math.ceil(far / 7));
+        for (let a = 0; a <= n; a++) for (let b = 0; a + b <= n; b++) out.push([0, 1, 2].map(q => A[q] + (B[q] - A[q]) * a / n + (C[q] - A[q]) * b / n));
+      }
+      const seen = new Map(); for (const p of out) seen.set(p.map(v => Math.round(v / 4)).join(), p); return [...seen.values()];
+    }
+    async done() { const solid = this.groups.filter(q => q.g.t).map(q => ({ mesh: q.g.done(), m: q.m })), pts = this.points(); return Object.assign(solid.concat((await Promise.all(this.jobs.map(j => j.catch(() => null)))).filter(Boolean)), { pts }); }
   }
   const MAKE = {
     coffee: k => k.turned(0, -10, 10, [[0, 13.5], [2, 14.5], [50, 19]], '#ffffff', 24).turned(0, 3, 10, [[0, 16.4], [24, 18.8]], '#c07a3e', 24).turned(0, 39, 10, [[0, 20.5], [4, 21], [6, 18.5], [11, 17.5]], '#6b3f22', 24).ball(0, 15, 27.4, 5, '#5a3218', 1.4, .5),

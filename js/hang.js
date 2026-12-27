@@ -2,7 +2,7 @@
 // Every wrong letter, and every time the clock runs out, makes the player's own character draw the next part on the board. When the drawing is finished, the word is lost.
 'use strict';
 const HANG_PARTS = ['M22 226H112M44 226V20', 'M42 22H136M46 54 78 22', 'M132 22V56', 'M132 56a21 21 0 1 0 .1 0', 'M132 98V156', 'M132 112 106 136M132 112 158 136', 'M132 156 110 194M132 156 154 194'];
-// By stars: how many parts are on the board from the start, seconds for each part, and letters that are not in the word.
+// By stars: how many parts are on the board from the start, seconds for each part, and letters that are not in the word. Harder and Insane have a shorter clock (DIFF in js/map.js).
 const HANG = { 3: [0, 16, 5], 4: [1, 14, 6], 5: [1, 12, 7], 6: [2, 10, 8] };
 Object.assign(Lesson, {
   hangKey(c) { return c.toLocaleLowerCase(LANGS[this.lang].tts); },
@@ -10,7 +10,7 @@ Object.assign(Lesson, {
   // A word for hangman has a real picture, not a number, and at least two different letters.
   hangs(w) { return this.spells(w) && !picHtml(w).includes('num') && new Set(graphemes(this.T.w[w]).filter(this.isLetter)).size > 1; },
   hangHtml(s) {
-    const L = this.lang, word = graphemes(this.T.w[s.w]), [drawn, secs, room] = HANG[clamp(this.stars, 3, 6)], need = [...new Set(word.filter(this.isLetter).map(c => this.hangKey(c)))], more = [];
+    const L = this.lang, word = graphemes(this.T.w[s.w]), [drawn, base, room] = HANG[clamp(this.stars, 3, 6)], secs = Math.round(base * (this.diff.clock || 1)), need = [...new Set(word.filter(this.isLetter).map(c => this.hangKey(c)))], more = [];
     for (const c of shuffle(shuffle(this.near(s.w)).slice(0, 14).flatMap(x => graphemes(this.T.w[x]))).map(x => this.hangKey(x))) if (more.length < Math.min(room, Math.max(4, 14 - need.length)) && this.isLetter(c) && !need.includes(c) && !more.includes(c)) more.push(c);
     this.hang = { word, need: new Set(need), drawn, secs, left: secs, slips: 0 }; this.speak = this.T.w[s.w]; const dir = LANGS[L].rtl ? 'rtl' : 'ltr';
     return `<div class="scene one you hang"><div class="hboard"><svg viewBox="0 0 190 244" aria-hidden="true">${HANG_PARTS.map((d, i) => `<path pathLength="1" class="${i < drawn ? 'on' : ''}" d="${d}"/>`).join('')}<g class="hface"><path d="M124 73V79M140 73V79"/><path class="hm" d="M125 88Q132 83 139 88"/></g></svg><div class="hclock" role="timer"><i></i></div></div><div class="hwho"><span class="pic">${picHtml(s.w)}</span>${avatar(S.av, { cls: 'idle', rig: 1 })}</div></div>

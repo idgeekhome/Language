@@ -521,10 +521,20 @@ const Rig = (() => {
   }
   // Hands that hold something stay in front of the body; a free one speaks along.
   function hands(st, p, t, now) {
-    const say = st.el.classList.contains('talking') ? 1 : 0; st.gab = max(0, min(1, (st.gab || 0) + (say ? .08 : -.05))); const a = ease(st.gab), h = st.hold || {}, up = st.doing?.k === 'walk' ? .8 : 1; for (const [n, m] of [['L', -1], ['R', 1]]) { if (h[n]) { p[n] = mix(p[n], Things.low(h[n]) ? [m * 57, 47 + beat(t + m, 2.8) * .7, 12] : [m * 54, 9 + beat(t + m, 2.8) * 1.5, 40], up); p['e' + n] = [m, .7, -.2]; } else if (a && m === (st.side ? -st.side : 1)) { p[n] = mix(p[n], [m * (50 + 7 * sin(t * 6)), -2 + 12 * sin(t * 4.3), 36], a); p['e' + n] = [m, .8, -.2]; } } p.nod += sin(t * 7) * 3 * a; p.tilt += sin(t * 3.1) * 4 * a;
+    const say = st.el.classList.contains('talking') ? 1 : 0; st.gab = max(0, min(1, (st.gab || 0) + (say ? .08 : -.05))); const a = ease(st.gab), h = st.hold || {}, up = st.doing?.k === 'walk' ? .8 : 1; for (const [n, m] of [['L', -1], ['R', 1]]) { if (h[n]) { p[n] = mix(p[n], Things.low(h[n]) ? [m * 57, 47 + beat(t + m, 2.8) * .7, 12] : add(st.spot?.[n] || [m * 54, 9, 40], [0, beat(t + m, 2.8) * 1.5, 0]), up); if (st.spot?.[n]) p.reach = max(p.reach, 1.1); p['e' + n] = [m, .7, -.2]; } else if (a && m === (st.side ? -st.side : 1)) { p[n] = mix(p[n], [m * (50 + 7 * sin(t * 6)), -2 + 12 * sin(t * 4.3), 36], a); p['e' + n] = [m, .8, -.2]; } } p.nod += sin(t * 7) * 3 * a; p.tilt += sin(t * 3.1) * 4 * a;
   }
   // Things to hold, as solids. Round things turn into round shapes, boxes get their depth.
-  const grip = (st, h) => { st.held = {}; for (const n of ['L', 'R']) if (h[n]) Things.get(h[n], n).then(a => { if (a && st.hold === h) st.held[n] = a; }); };
+  const grip = (st, h) => { st.held = {}; for (const n of ['L', 'R']) if (h[n]) Things.get(h[n], n).then(a => { if (a && st.hold === h) { st.held[n] = a; if (!Things.low(h[n])) (st.spot ||= {})[n] = spotFor(a, n === 'L' ? -1 : 1, st.turn); } }); };
+  // Where a hand holds a thing: as near as possible to the usual place, but so that the thing doesn't cut into the head (with hair and glasses) or the body.
+  const spotFor = (a, m, turn) => {
+    const key = m + ',' + Math.round(turn), had = (a.spots ||= {})[key]; if (had) return had; const w = sin(turn * DEG) * 24 * DEG - turn * DEG, C = cos(w), S = sin(w), pts = (a.pts || []).map(([x, y, z]) => { const Z = z + 8 * cos(turn * DEG); return [x * C + Z * S, y - 100, Z * C - x * S]; }); let best = null, low = 1e9;
+    for (let x = 42; x <= 74; x += 4) for (let y = 1; y <= 57; y += 4) for (let z = 16; z <= 64; z += 4) {
+      const reach = hypot(x - 28, y, z); if (reach > 64 || reach < 36) continue; const off = hypot(x - 54, (y - 9) * .8, (z - 40) * .7); if (off >= low) continue; let deep = 0;
+      for (const p of pts) { if (deep * 40 + off >= low) break; const X = p[0] + m * x, Y = p[1] + y, Z = p[2] + z, h = (abs(X / 63) ** 2.35 + abs((Y + 61) / 54) ** 2.35 + abs(Z / 60) ** 2.35) ** (1 / 2.35); if (h < 1) deep = max(deep, (1 - h) * 58); if (Y > -6 && Y < 90) { const b = hypot(X / 40, Z / 27); if (b < 1) deep = max(deep, (1 - b) * 27); } }
+      const cost = deep * 40 + off; if (cost < low) { low = cost; best = [m * x, y, z]; best.deep = deep; }
+    }
+    return a.spots[key] = best;
+  };
   // Starts one of the small animations of EXTRA. side: which way it goes.
   function act(el, k) { if (!animOn()) return; const st = state(el); begin(st, k); }
   // How a character takes a right or a wrong answer.
@@ -576,5 +586,5 @@ const Rig = (() => {
     const st = state(el); st.turn = was.turn; st.air = was.air; st.fire = was.fire; if (!st.cx || !was.cx || !was.shown) return;
     const c = st.cx.canvas, o = was.cx.canvas; c.width = o.width; c.height = o.height; st.cx.drawImage(o, 0, 0);
   }
-  return { draw, follow, clear, EM, EXTRA, POSTER, state, apply: pose, joints, hatBack, shirtBack, turn, put, pat, stumble, act, react, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
+  return { draw, follow, clear, EM, EXTRA, POSTER, state, spotFor, apply: pose, joints, hatBack, shirtBack, turn, put, pat, stumble, act, react, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
 })();

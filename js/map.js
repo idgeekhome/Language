@@ -68,7 +68,7 @@ const GOLD_PINS = {
 };
 
 // How hard the levels on the map are, and what they pay. Harder ones only pay when every bonus goal is met.
-const DIFF = { easy: { nm: 'dEasy', stars: [1, 2, 3, 4], xp: 1, coin: 3, hints: Infinity }, hard: { nm: 'dHard', stars: [3, 4, 5], xp: 1.5, coin: 8, all: 1, hints: 10 }, insane: { nm: 'dInsane', stars: [4, 5, 6], xp: 2.5, coin: 20, all: 1, hints: 3 } };
+const DIFF = { easy: { nm: 'dEasy', stars: [1, 2, 3, 4], xp: 1, coin: 3, hints: Infinity }, hard: { nm: 'dHard', stars: [3, 4, 5], xp: 1.5, coin: 8, all: 1, hints: 10, clock: .7 }, insane: { nm: 'dInsane', stars: [4, 5, 6], xp: 2.5, coin: 20, all: 1, hints: 3, clock: .5 } };
 const endlessOpen = l => !!(S && S.prog[l] && S.prog[l].s && S.prog[l].s.star.slice(3).some(n => n > 0));
 
 /* ---------- Clouds ---------- */

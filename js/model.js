@@ -22,7 +22,7 @@ const Model = (() => {
 
   /* ---------- The renderer ---------- */
   let gl, cv, L = {}, none, dyn, dynI;
-  const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 u;attribute vec4 c;uniform mat4 M;uniform vec4 V;uniform vec2 E;varying vec3 N;varying vec2 U;varying vec4 C;void main(){vec4 q=M*vec4(p,1.);N=(M*vec4(n,0.)).xyz;U=u;C=c;float w=1.-q.z/E.x;gl_Position=vec4((q.x-V.x)*V.z,-(q.y-V.y)*V.w,-q.z/E.y*w,w);}';
+  const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 u;attribute vec4 c;uniform mat4 M;uniform vec4 V;uniform vec2 E;varying vec3 N;varying vec2 U;varying vec4 C;void main(){vec4 q=M*vec4(p,1.);N=(M*vec4(n,0.)).xyz;U=u;C=c;float w=1.-q.z/E.x;float n=max(.2,1.-E.y/E.x),f=1.+E.y/E.x;gl_Position=vec4((q.x-V.x)*V.z,-(q.y-V.y)*V.w,((f+n)*w-2.*f*n)/(f-n),w);}';
   const FS = 'precision mediump float;varying vec3 N;varying vec2 U;varying vec4 C;uniform sampler2D T;uniform vec4 K;uniform vec4 G;void main(){vec3 n=normalize(N);if(n.z<0.)n=-n;vec4 t=texture2D(T,U)*K.x;vec3 b=C.rgb*G.rgb;float a=G.a;if(K.y>.5){a*=t.a;if(a<.02)discard;b=t.rgb/max(t.a,.01);}else b=b*(1.-t.a)+t.rgb;float d=dot(n,vec3(-.42,-.62,.663));float s=mix(.68,1.09,smoothstep(-.35,.8,d))*mix(.84,1.,smoothstep(0.,.6,n.z));float h=smoothstep(.9,1.,dot(n,vec3(-.24,-.36,.9)))*.07*K.w;gl_FragColor=vec4(mix(b*s+h,b,K.z)*a,a);}';
   function start() {
     if (gl !== undefined) return !!gl; cv = document.createElement('canvas'); cv.width = cv.height = 512; gl = null; try { gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }) || null; } catch { } if (!gl) return false;
