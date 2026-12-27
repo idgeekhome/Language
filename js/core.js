@@ -110,6 +110,9 @@ id_coffee id_popcorn id_yoyo id_book id_basketball id_umbrella id_spyglass id_bu
 const UI_23 = 'qMore c70 c71'.split(' ');
 // Added with the reminders to practice.
 const UI_24 = 'rmd rmdT rmdPc rmdApp rmdNo rmdAcc rmdWait rmdOn rmdMake rmdMakeT rmdCopy rmdOk c72 rmdAt rmdTest rmdTestT rmdFirst'.split(' ');
+// Added with the secret word and the way back in without a password. "pwSafe" replaces the older text, from when nobody could help.
+const UI_25 = `pwSafe forgot forgotT askGo askNote sword swordT swordNo swBad askSent askTime askOk askNo askStop askIn askLate askOff pw2 pw2Bad wasYou wasMe wasNot
+adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adAskQ adAskAdm adAskWait adAskNew c73`.split(/\s+/);
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -143,6 +146,7 @@ function LN(code, u) { u = u.split('|'); UI_22.forEach((x, i) => DATA[code].ui[x
 function LO(code, u) { u = u.split('|'); UI_23.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // The third part, the reminders themselves, is only read by reminders/send.js: first the ones for any day, then as many for players who were away for days.
 function LP(code, u) { u = u.split('|'); UI_24.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LQ(code, u) { u = u.split('|'); UI_25.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
@@ -246,7 +250,7 @@ function save() {
 
 /* ---------- Cloud accounts: Firebase over plain HTTPS, no SDK ----------
    Players sign in with an email and a password; Firebase allows one account per email. The password is never kept
-   on the device, and the email is only kept here and in Firebase's own list of accounts, never in a save.
+   on the device, and the email is only kept here, in Firebase's own list of accounts and next to the secret word (js/rescue.js), never in a save.
    Names are shared, so each name with its number is reserved in the "names" collection. */
 const Cloud = {
   cfg: window.JARGON_FIREBASE,
@@ -326,6 +330,7 @@ const Cloud = {
   async remove(pw) {
     clearTimeout(saveTimer); await this.signIn(this.email, pw); await this.mine();
     await Social.wipe(); await Remind.wipe(); await this.call('DELETE', null, false, this.nameDoc(S.name, S.tag)).catch(e => { if (e.message !== 'HTTP403') throw e; }); // 403: not this player's name
+    await this.call('DELETE', null, false, '/secrets/' + S.uid).catch(e => { if (e.message !== 'HTTP403') throw e; }); // 403: the newest rules are not published yet
     for (const at of ['/board/' + S.uid, '/players/' + S.uid]) await this.call('DELETE', null, false, at);
     await this.post(this.auth('delete'), { idToken: this.tok.id }); this.forget();
   },

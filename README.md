@@ -23,6 +23,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/mode.js`, `css/go.css` | the list of pages, and the "On the go" arrangement for phones |
 | `js/props.js` | the emblems, props and pets that only one pass has |
 | `js/remind.js`, `reminders/send.js` | reminders to practice: the switch in Settings and its set-up, and the job on GitHub that sends them |
+| `js/rescue.js`, `rescue/approve.js` | forgotten passwords and the secret word: the request, the admins' answer, and the job on GitHub that lets approved players in |
 | `js/gifts.js` | gifts for friends: wrapping paper, sending and unwrapping |
 | `js/timed.js` | the 52 time limited passes; five are on sale at a time (three weekly, two monthly), picked by date |
 | `js/map.js` | world map, clouds, pins, golden pin, difficulty, boats and planes, the UFO |
@@ -50,11 +51,27 @@ Without any setup, accounts live on the device they were made on and need no ema
 3. Create a Firestore database and paste `firestore.rules` into its Rules tab. Paste it again whenever that file changes.
 4. Add a web app and copy its `apiKey` and `projectId` into `js/config.js`.
 
-The same setup turns on the worldwide leaderboards, and friends and gifts on other devices. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see. The rest of a save can only be seen by its player and by admins, and the email is never part of it.
+The same setup turns on the worldwide leaderboards, and friends and gifts on other devices. Without it they only list the players on the device. A small public copy of each player (name and number, look, items, words, levels, coins, XP and achievements) is what other players can see. The rest of a save can only be seen by its player and by admins, and the email is never part of it. Admins do see the email of players who have a secret word or who ask for help with their password.
 
 Each name with its number is reserved in the `names` collection, so no two players have the same. A new name keeps the account and its uid.
 
-Passwords have 8 characters or more, are only sent to Firebase, and are never stored on the device. There is no password reset: the app tells players to keep theirs safe. Players stay signed in until they sign out, delete the account, or change the password on another device.
+Passwords have 8 characters or more, are only sent to Firebase, and are never stored on the device. Nobody can look one up, so a player who forgot theirs asks an admin, see below. Players stay signed in until they sign out, delete the account, or change the password on another device.
+
+### Forgotten passwords
+
+"Forgot password" at the bottom of the sign-in page sends a request to the admins. It shows up under "Forgotten passwords" in the Admin tab. After an admin approved it, the device that asked can choose a new password and is signed in. All other devices are signed out then.
+
+A web page can't let anyone into an account without the password, so `rescue/approve.js` does it: a GitHub Actions job that looks for approved requests about every five minutes, often a bit later. To set it up:
+
+1. In the Firebase console, open Project settings, Service accounts, and press "Generate new private key". A JSON file is downloaded.
+2. In the repository on GitHub, open Settings, Secrets and variables, Actions, and add a secret named `JARGON_SIGNIN` with the whole content of that file.
+3. Delete the file. It can do anything in the Firebase project, so never put it in the repository or send it to anyone. A key can be taken back in the Google Cloud console, under the keys of that service account.
+
+"Run workflow" on the "Forgotten passwords" page of the Actions tab does it right away. GitHub pauses the schedule after 60 days without changes to the repository.
+
+New players choose a secret word, and others can add or change theirs in Settings. The app stores a slow hash of it in `secrets`, which only admins can read, next to the email of the account. A request (`resets`) carries the same kind of hash, so the Admin tab shows whether the two are the same and never the word. The admin still decides, because a word can be guessed or overheard.
+
+Limits: an approval counts for 24 hours and an unanswered request for 7 days. Only the device that asked can use it, because what the job leaves there is encrypted for that device. For the account of an admin only the yes of a permanent admin counts. A player who is still signed in somewhere sees that someone asked, and can stop it. Whoever can approve can also let a wrong person in, so only make people admins you trust.
 
 Accounts made earlier on a device are asked for an email and password, at most once a day, and then move to the cloud with all their progress. Until then they keep working on that device.
 

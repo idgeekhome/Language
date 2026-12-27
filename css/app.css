@@ -383,3 +383,4 @@ html:has(#intro){background:linear-gradient(135deg,#ff8516 9%,#ff4c0e 48%,#ff000
 /* Making a character in Classic: a wide window, with the character on one side and the choices on the other when there is room for both. */
 [data-mode=classic] :is(.popup,.box):has(.ed){width:min(100%,900px)}
 @container (min-width:760px){[data-mode=classic] :is(.popup,.box) .ed{display:grid;grid-template-columns:minmax(240px,36%) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:20px;align-items:start}[data-mode=classic] :is(.popup,.box) .ed>*{grid-column:2}[data-mode=classic] :is(.popup,.box) .ed>.edview{grid-column:1;grid-row:1/-1;position:sticky;top:0;height:clamp(170px,56cqh,440px)}[data-mode=classic] :is(.popup,.box) .ed>.edtabs{margin-top:0}}
+.box p[dir=ltr],.popup p[dir=ltr]{overflow-wrap:anywhere}
