@@ -115,6 +115,7 @@ const UI_25 = `pwSafe forgot forgotT askGo askNote sword swordT swordNo swBad as
 adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adAskQ adAskAdm adAskWait adAskNew c73
 runT runNew runKey runOk runBad runFail runGo`.split(/\s+/);
 const UI_26 = 'botNote c74'.split(' ');
+const UI_27 = 'everyone fOnly myPlace noPlace c75'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -150,6 +151,7 @@ function LO(code, u) { u = u.split('|'); UI_23.forEach((x, i) => DATA[code].ui[x
 function LP(code, u) { u = u.split('|'); UI_24.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LQ(code, u) { u = u.split('|'); UI_25.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
@@ -345,9 +347,20 @@ const Cloud = {
     const me = publicSelf(p), n = {}; for (const [l, x] of Object.entries({ all: me.all, ...me.langs })) for (const k of BOARDS) n[`${l}_${k}`] = { integerValue: String(x[k] || 0) };
     return { me: { stringValue: JSON.stringify(me) }, ...n };
   },
-  async top(lang, by) {
-    const f = { fieldPath: `${lang}_${by}` }, r = await this.call('POST', { structuredQuery: { from: [{ collectionId: 'board' }], where: { fieldFilter: { field: f, op: 'GREATER_THAN', value: { integerValue: '0' } } }, orderBy: [{ field: f, direction: 'DESCENDING' }], limit: 50 } }, false, ':runQuery');
+  // Players from a leaderboard, the best first or the lowest first.
+  async listed(f, op, n, direction, limit) {
+    const r = await this.call('POST', { structuredQuery: { from: [{ collectionId: 'board' }], where: this.score(f, op, n), orderBy: [{ field: { fieldPath: f }, direction }], limit } }, false, ':runQuery');
     return r.filter(x => x.document).map(x => { try { return { ...JSON.parse(x.document.fields.me.stringValue), uid: x.document.name.split('/').pop() }; } catch { return null; } });
+  },
+  score: (f, op, n) => ({ fieldFilter: { field: { fieldPath: f }, op, value: { integerValue: String(n) } } }),
+  TOP: 50,
+  top(lang, by) { return this.listed(`${lang}_${by}`, 'GREATER_THAN', 0, 'DESCENDING', this.TOP); },
+  // For a player who is not among the best: how many have more than n, and a few players right above and below.
+  async near(lang, by, n) {
+    const f = `${lang}_${by}`, [c, up, down] = await Promise.all([
+      this.call('POST', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'board' }], where: this.score(f, 'GREATER_THAN', n) }, aggregations: [{ alias: 'n', count: {} }] } }, false, ':runAggregationQuery'),
+      this.listed(f, 'GREATER_THAN', n, 'ASCENDING', 3), this.listed(f, 'LESS_THAN_OR_EQUAL', n, 'DESCENDING', 4)]);
+    return { above: Number(c.find(x => x.result).result.aggregateFields.n.integerValue), l: [...up, ...down] };
   },
   async rename(name) {
     const who = S, old = this.nameDoc(S.name, S.tag); await this.mine();
