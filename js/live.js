@@ -7,7 +7,7 @@ const Live = {
   d: null, ver: '', at: 0, was: {}, me: null,
   // Everything is checked before it is used, so a broken entry can never stop the app.
   clean(x) {
-    const o = v => v && typeof v === 'object' ? Object.entries(v) : [], num = (v, hi) => Number.isInteger(v) && v > 0 && v <= hi, d = { text: {}, off: {}, price: {}, lim: {}, shop: {}, hide: {}, quiz: null }; x ||= {};
+    const o = v => v && typeof v === 'object' ? Object.entries(v) : [], num = (v, hi) => Number.isInteger(v) && v > 0 && v <= hi, d = { text: {}, off: {}, price: {}, lim: {}, shop: {}, hide: {}, quiz: null }; x ||= {}; d.seg = Levels.clean(x.seg);
     for (const [l, all] of o(x.text)) if (APP_LANGS.includes(l)) for (const [k, s] of o(all)) if (/^\w+\.\w+$/.test(k) && TEXTS.includes(k.split('.')[0]) && typeof s === 'string' && s.trim()) (d.text[l] ||= {})[k] = s.replace(/[<>]/g, '').slice(0, 800);
     const real = id => Object.hasOwn(PASS, id) && !!PASS[id].rewards && id !== 'learner';
     for (const [id] of o(x.off)) if (real(id) || id === 'learner') d.off[id] = 1; for (const [id, n] of o(x.price)) if (real(id) && num(n, 99999)) d.price[id] = n;
@@ -19,9 +19,10 @@ const Live = {
   },
   // The copy from last time counts until the newest one is here.
   start() { const c = store.get('jargon:live') || {}; this.me = store.get('jargon:me'); this.use(c.d, c.all && c.ver || ''); },
-  use(d, ver) { this.d = this.clean(d); this.ver = ver; for (const p of [...PASSES, ...LIMITED_PASSES]) { p.cost0 ??= p.cost; p.cost = this.d.price[p.id] || p.cost0; } for (const l in DATA) this.words(l); },
+  use(d, ver) { this.d = this.clean(d); this.ver = ver; Levels.use(this.d.seg); for (const p of [...PASSES, ...LIMITED_PASSES]) { p.cost0 ??= p.cost; p.cost = this.d.price[p.id] || p.cost0; } for (const l in DATA) this.words(l); },
   // Puts the changed texts into a language that was loaded, and the original ones back where a change is gone.
   words(l) {
+    Levels.load(l);
     const D = DATA[l], was = this.was[l] ||= {}, now = this.d?.text[l] || {}, at = k => k.split('.'); if (!D || !this.d) return;
     for (const k in was) { const [a, b] = at(k); D[a][b] = was[k]; delete was[k]; } for (const k in now) { const [a, b] = at(k); if (typeof D[a]?.[b] === 'string' && holes(D[a][b]) === holes(now[k])) { was[k] = D[a][b]; D[a][b] = now[k]; } }
   },
@@ -34,7 +35,8 @@ const Live = {
   async edit(f) {
     for (let i = 0; ; i++) {
       await this.pull(); const d = structuredClone(this.d), old = Date.now() - 1728e5; f(d); for (const k of ['lim', 'shop']) for (const j in d[k]) if (d[k][j].end < old) delete d[k][j];
-      const doc = fdoc({ data: JSON.stringify(this.clean(d)), by: Cloud.tok.uid, at: Date.now() }), name = `projects/${Cloud.cfg.projectId}/databases/(default)/documents/config/live`;
+      const data = JSON.stringify(this.clean(d)); if (data.length > 295000) throw new Error('full'); // the rules allow 300000
+      const doc = fdoc({ data, by: Cloud.tok.uid, at: Date.now() }), name = `projects/${Cloud.cfg.projectId}/databases/(default)/documents/config/live`;
       try { const r = await Cloud.call('POST', { writes: [{ update: { name, ...doc }, currentDocument: this.ver ? { updateTime: this.ver } : { exists: false } }] }, false, ':commit'); this.take({ ...doc, updateTime: r.writeResults[0].updateTime || r.commitTime }); return; }
       catch (e) { if (i > 3 || !/^HTTP4(00|09|12)$/.test(e.message)) throw e; }
     }
@@ -67,7 +69,7 @@ const Live = {
   // Shows the changes. Someone who is typing or in the middle of something sees them on the next screen.
   redraw() {
     if (!S) { World.texts(); return; } if (Lesson.on || !$('#sky').hidden) return; World.texts(); Mode.fit();
-    if (!isAdmin && ['admin', 'aduser'].includes(tabNow)) return open('map'); if (tabNow !== 'map' && !$('#modal.open') && !document.activeElement?.matches('input,textarea')) open(tabNow);
+    if (!isAdmin && ['admin', 'aduser', 'creator'].includes(tabNow)) return open('map'); if (tabNow !== 'map' && !$('#modal.open') && !document.activeElement?.matches('input,textarea')) open(tabNow);
   },
 };
 // The badge on the left of an admin's name. It goes by the id of the account, so nobody can get it with a name or a changed profile.
