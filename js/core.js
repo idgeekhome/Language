@@ -109,7 +109,7 @@ id_coffee id_popcorn id_yoyo id_book id_basketball id_umbrella id_spyglass id_bu
 // Added with the longer quizzes.
 const UI_23 = 'qMore c70 c71'.split(' ');
 // Added with the reminders to practice.
-const UI_24 = 'rmd rmdT rmdPc rmdApp rmdNo rmdAcc rmdWait rmdOn rmdMake rmdMakeT rmdCopy rmdOk c72'.split(' ');
+const UI_24 = 'rmd rmdT rmdPc rmdApp rmdNo rmdAcc rmdWait rmdOn rmdMake rmdMakeT rmdCopy rmdOk c72 rmdAt rmdTest rmdTestT rmdFirst'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {

@@ -80,15 +80,15 @@ Messages are hidden after 24 hours. Firebase only deletes old documents by itsel
 
 ## Reminders to practice
 
-Players can switch on reminders in Settings, on a phone with Jargon on the Home Screen. A reminder comes between 17:00 and 21:00 in the player's own time zone, only when they haven't practiced that day, and at most once a day. After a few days without practice they come less often, and after 60 days they stop.
+Players can switch on reminders in Settings, on a phone with Jargon on the Home Screen. A reminder comes at the time the player picks there (18:00 at first), in their own time zone, only when they haven't practiced that day, and at most once a day. After a few days without practice they come less often, and after 60 days they stop.
 
-The app has no server, so `.github/workflows/reminders.yml` runs `reminders/send.js` every hour. It reads the phones from the `push` collection and picks a line from `LP(...)` in the language files: the first six are for any day, the last six for players who were away for three days or more. Logs are public, so they only show numbers.
+The app has no server, so `.github/workflows/reminders.yml` runs `reminders/send.js` four times an hour. GitHub can start a run late, so a reminder can come a little after its time; one that would be over three hours late is left out. The job reads the phones that are due (`next`) from the `push` collection and picks a line from `LP(...)` in the language files: the first six are for any day, the last six for players who were away for three days or more. Logs are public, so they only show numbers.
 
 1. Publish `firestore.rules`.
 2. As a permanent admin, open Admin, go to Practice reminders and press "Set up reminders". It shows a secret code once.
 3. On GitHub, save the code as a repository secret named `JARGON_REMINDERS` (Settings, Secrets and variables, Actions). Never put it in a file.
 
-"Run workflow" on the Practice reminders page under Actions sends a test to the permanent admins' phones that have reminders on. GitHub pauses scheduled jobs of public repositories after 60 days without any change to the repository; the same page has a button to turn them on again.
+Every admin can press "Send me a test" in Admin; it comes with the next run, on all phones of that admin that have reminders on. "Run workflow" on the Practice reminders page under Actions sends a test to the permanent admins right away. GitHub pauses scheduled jobs of public repositories after 60 days without any change to the repository; the same page has a button to turn them on again.
 
 ## Credits
 

@@ -1,9 +1,9 @@
-// Sends the reminders to practice. .github/workflows/reminders.yml runs it every hour; it needs no packages.
+// Sends the reminders to practice. .github/workflows/reminders.yml runs it four times an hour; it needs no packages.
 // JARGON_REMINDERS is the code an admin makes in the app (Admin, Reminders). Logs of this repository are public, so only numbers are printed.
 'use strict';
 const crypto = require('crypto'), fs = require('fs'), path = require('path'), vm = require('vm');
-const FROM = 17, TO = 21; // the hours of the evening, in the player's own time zone. GitHub can start a run late or skip one, so there are four chances.
-const GAPS = [1, 2, 3, 5, 7, 10, 14, 21, 28, 42, 60]; // after how many days without practice a reminder is sent, and then no more
+const LATE = 3 * 36e5; // GitHub can start a run late or skip one. A reminder that is later than this is left out.
+const GAPS = [1, 2, 3, 5, 7, 10, 14, 21, 28, 42, 60]; // after how many days without practice a reminder is sent, and then no more. js/remind.js has the same list.
 const HOSTS = /^([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/; // nothing is ever sent to another address
 const root = path.join(__dirname, '..'), b64 = b => Buffer.from(b).toString('base64url');
 
@@ -15,12 +15,17 @@ function linesOf(lang) {
   const box = { ALT() { } }; for (let i = 65; i < 91; i++) box['L' + String.fromCharCode(i)] = () => { }; box.L = () => { }; box.LP = (code, ui, l) => { if (code === lang && l) lines[lang] = l.trim().split('|'); };
   vm.runInNewContext(fs.readFileSync(path.join(root, 'lang', lang + '.js'), 'utf8'), box); return lines[lang] ||= lang === 'en' ? ['Jargon'] : linesOf('en');
 }
-// The day (as in dayNo of the app) and the hour in a time zone.
+// The day (as in dayNo of the app), the hour and the minute in a time zone.
 function local(tz, now) {
-  let f; const o = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }; try { f = new Intl.DateTimeFormat('en-US', { ...o, timeZone: tz }); } catch { f = new Intl.DateTimeFormat('en-US', { ...o, timeZone: 'UTC' }); }
-  const p = Object.fromEntries(f.formatToParts(now).map(x => [x.type, +x.value])); return { day: Math.floor(Date.UTC(p.year, p.month - 1, p.day) / 864e5), hour: p.hour };
+  let f; const o = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }; try { f = new Intl.DateTimeFormat('en-US', { ...o, timeZone: tz }); } catch { f = new Intl.DateTimeFormat('en-US', { ...o, timeZone: 'UTC' }); }
+  const p = Object.fromEntries(f.formatToParts(now).map(x => [x.type, +x.value])); return { day: Math.floor(Date.UTC(p.year, p.month - 1, p.day) / 864e5), hour: p.hour, min: p.minute };
 }
-const due = (d, now) => { const { day, hour } = local(d.tz, now); return hour >= FROM && hour < TO && (d.sent || 0) < day && GAPS.includes(day - d.day); };
+// The moment a clock in a time zone shows `at` minutes after midnight on a day.
+function moment(tz, day, at) { const want = day * 864e5 + at * 6e4; let x = want; for (let i = 0; i < 2; i++) { const p = local(tz, x); x += want - (p.day * 864e5 + p.hour * 36e5 + p.min * 6e4); } return x; }
+// When the next reminder is due: on the next day of the list whose time is still to come.
+function next(d, now) { for (const g of GAPS) { const day = d.day + g, x = moment(d.tz, day, d.at); if (x > now && day > (d.sent || 0)) return x; } return 8e15; }
+// Whether a phone whose moment has come gets a message, or only a new moment.
+const due = (d, now) => !!d.test || now - d.next < LATE && (d.sent || 0) < local(d.tz, d.next).day;
 // The first half of the lines fits any day, the second half is for players who were away for three days or more. The same line never comes twice in a row.
 function pickLine(d, day) { const all = linesOf(d.lang), half = all.length >> 1, away = day - d.day >= 3, l = away ? all.slice(half) : all.slice(0, half), step = away ? GAPS.indexOf(day - d.day) : day, off = [...d.uid].reduce((n, c) => n + c.charCodeAt(0), 0); return l[(Math.max(0, step) + off) % l.length]; }
 
@@ -45,19 +50,22 @@ async function main() {
   const json = async (url, o) => { const r = await fetch(url, { ...o, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(`${new URL(url).hostname} answered ${r.status}`); return r.json(); };
   const auth = process.env.AUTH_HOST || 'https:/', base = `${process.env.DB_HOST || 'https://firestore.googleapis.com'}/v1/projects/${projectId}/databases/(default)/documents`;
   const { idToken } = await json(`${auth}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: me.email, password: me.password, returnSecureToken: true }) });
-  const headers = { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' }, docs = []; let next = '';
-  do { const r = await json(`${base}/push?pageSize=300${next && '&pageToken=' + encodeURIComponent(next)}`, { headers }); for (const d of r.documents || []) { const f = d.fields, v = k => f[k]?.stringValue ?? (f[k] ? +f[k].integerValue : undefined); docs.push({ id: d.name.split('/').pop(), uid: v('uid'), sub: v('sub'), lang: v('lang'), tz: v('tz'), day: v('day'), sent: v('sent') }); } next = r.nextPageToken || ''; } while (next);
+  const headers = { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' }, got = [];
+  // Only the phones whose moment has come are read; a run by hand reads the phones of the permanent admins.
+  const where = test ? { field: { fieldPath: 'uid' }, op: 'IN', value: { arrayValue: { values: cfg.JARGON_ADMINS.map(u => ({ stringValue: u })) } } } : { field: { fieldPath: 'next' }, op: 'LESS_THAN_OR_EQUAL', value: { integerValue: String(now) } };
+  for (const x of await json(`${base}:runQuery`, { method: 'POST', headers, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'push' }], where: { fieldFilter: where }, limit: 5000 } }) })) if (x.document) { const f = x.document.fields, d = { id: x.document.name.split('/').pop() }; for (const k in f) d[k] = f[k].stringValue ?? +f[k].integerValue; got.push(d); }
   // A run started by hand is a test: it goes only to the permanent admins, right away.
-  const todo = docs.filter(d => test ? cfg.JARGON_ADMINS.includes(d.uid) : due(d, now)), sum = { sent: 0, gone: 0, failed: 0 };
-  for (let i = 0; i < todo.length; i += 20) await Promise.all(todo.slice(i, i + 20).map(async d => {
+  const sum = { sent: 0, gone: 0, failed: 0, moved: 0 }, note = (d, o) => json(`${base}/push/${d.id}?${Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&')}&currentDocument.exists=true`, { method: 'PATCH', headers, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { integerValue: String(v) }])) }) });
+  for (let i = 0; i < got.length; i += 20) await Promise.all(got.slice(i, i + 20).map(async d => {
     try {
-      const { day } = local(d.tz, now), code = await push(d, pickLine(d, day), me.jwk, now);
+      const plan = o => note(d, { ...o, test: 0, next: next({ ...d, ...o }, now) }); if (!test && !due(d, now)) { await plan({}); sum.moved++; return; }
+      const day = local(d.tz, test || d.test ? now : d.next).day, code = await push(d, pickLine(d, day), me.jwk, now);
       if (code === 404 || code === 410) { await fetch(`${base}/push/${d.id}`, { method: 'DELETE', headers }); sum.gone++; } // the app was removed from that phone, or reminders were switched off there
-      else if (code >= 200 && code < 300) { sum.sent++; if (!test) await json(`${base}/push/${d.id}?updateMask.fieldPaths=sent&currentDocument.exists=true`, { method: 'PATCH', headers, body: JSON.stringify({ fields: { sent: { integerValue: String(day) } } }) }); }
-      else { sum.failed++; console.log('A push service answered', code); }
+      else if (code >= 200 && code < 300) { sum.sent++; if (!test) await plan(d.test ? {} : { sent: day }); } // a test doesn't replace the reminder of that day
+      else { sum.failed++; console.log('A push service answered', code); if (d.test && !test) await plan({}); } // a test is tried once, a reminder until it is too late
     } catch (e) { sum.failed++; console.log('One reminder failed:', e.name); }
   }));
-  console.log(`${test ? 'Test for admins. ' : ''}Phones: ${docs.length}. Due now: ${todo.length}. Sent: ${sum.sent}. No longer there: ${sum.gone}. Failed: ${sum.failed}.`); if (sum.failed && !sum.sent) process.exitCode = 1;
+  console.log(`${test ? 'Test for admins. ' : ''}Phones: ${got.length}. Sent: ${sum.sent}. No longer there: ${sum.gone}. Moved to later: ${sum.moved}. Failed: ${sum.failed}.`); if (sum.failed && !sum.sent) process.exitCode = 1;
 }
-module.exports = { seal, pass, due, pickLine, linesOf, local, GAPS, HOSTS };
+module.exports = { seal, pass, due, next, moment, pickLine, linesOf, local, GAPS, HOSTS };
 if (require.main === module) main().catch(e => { console.log('Stopped:', e.message); process.exitCode = 1; });

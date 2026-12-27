@@ -1,9 +1,9 @@
 # Sends the funny reminders to practice, see reminders/send.js.
-# Every hour, because it is evening somewhere. "Run workflow" sends a test to the admins' phones right away.
+# Four times an hour, because every player picks their own time. "Run workflow" sends a test to the admins' phones right away.
 name: Practice reminders
 on:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
