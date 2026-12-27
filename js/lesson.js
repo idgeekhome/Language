@@ -128,7 +128,8 @@ const Lesson = {
       if ((k === 'choose' || k === 'listen' || k === 'back') && st > 1 && Math.random() < .2 * st) return { k, p: P() };
       return { k, w: W() };
     });
-    for (const c of this.pickConvos(Levels.often(st, 'convo'))) segs.splice(Math.ceil(segs.length * (.35 + .6 * Math.random())), 0, c);
+    // The first conversation with slang comes early, near question 3 to 5, but never in the middle of a talk. More of them come later in the level.
+    this.pickConvos(Levels.often(st, 'convo')).forEach((c, i) => { let at = i ? Math.ceil(segs.length * (.4 + .55 * Math.random())) : 2 + rnd(3); while (segs[at]?.chat && segs[at].chat === segs[at - 1]?.chat) at++; segs.splice(at, 0, c); });
     // Teach new words just before they are first used.
     const taught = new Set(Object.keys(seen).map(Number)), res = [];
     for (let i = 0; i < segs.length; i++) {
