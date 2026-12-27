@@ -108,7 +108,7 @@ const World = {
   boxOf(q, p) { const a = (q.r - q.l) / 2, b = (q.b - q.t) / 2; return this.edgeOf((q.l + q.r) / 2, (q.t + q.b) / 2, w => (Math.abs(Math.cos(w) / a) ** p + Math.abs(Math.sin(w) / b) ** p) ** (-1 / p)); },
   // The three shapes around a continent: 0 square, 1 circle, 2 natural.
   around(kind) {
-    const W = View.w, H = View.h, tall = H > W, cx = W / 2, top = H * (tall ? .13 : .12), low = H * (tall ? .86 : .83), cy = (top + low) / 2;
+    const W = View.w, H = View.h, tall = H > W, cx = W / 2, go = Mode.go, top = go ? View.top + (H > 500 ? 66 : 54) : H * (tall ? .13 : .12), low = go ? H - Mode.low : H * (tall ? .86 : .83), cy = (top + low) / 2;
     if (kind === 1) { const r = Math.min(W * .465, (low - top) / 2); return this.edgeOf(cx, cy, () => r); }
     if (kind === 2) { const s = seeded('sky' + (this.turn || 0)), f = [2, 3, 5].map(() => s() * 6.283), a = W * (tall ? .45 : .4), b = (low - top) / 2 * .97; return this.edgeOf(cx, cy, w => (Math.abs(Math.cos(w) / a) ** 2.7 + Math.abs(Math.sin(w) / b) ** 2.7) ** (-1 / 2.7) * (1 + .085 * Math.sin(2 * w + f[0]) + .085 * Math.sin(3 * w + f[1]) + .05 * Math.sin(5 * w + f[2]))); }
     const px = tall ? .035 : .07; return this.boxOf({ l: W * px, r: W * (1 - px), t: top, b: low }, 9);
@@ -185,7 +185,7 @@ const World = {
     });
   },
   fit(x1, y1, x2, y2, max = 9) {
-    const W = View.w, H = View.h, tall = H > W, padX = tall ? 34 : 110, top = tall ? 150 : 90, bot = tall ? 170 : 110;
+    const W = View.w, H = View.h, tall = H > W, padX = tall ? 34 : 110, go = Mode.go, top = go ? (H > 500 ? 130 : 90) : tall ? 150 : 90, bot = go ? Mode.low + 26 : tall ? 170 : 110;
     const z = Math.min((W - padX * 2) / (x2 - x1), (H - top - bot) / (y2 - y1), max); return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + (bot - top) / 2 / z, z };
   },
   frame() {
@@ -203,7 +203,7 @@ const World = {
   },
   // The whole world.
   home() {
-    const W = View.w, H = View.h; if (H < W) return { x: 925, y: 690, z: Math.min(W / 1900, (H - 215) / 965) }; const z = W / 1800;
+    const W = View.w, H = View.h; if (Mode.go) { const top = View.top + 60, z = Math.min(W / 1800, (H - top - Mode.low) / (H < W ? 965 : 700)); return { x: 925, y: 690 + (Mode.low - top) / 2 / z, z }; } if (H < W) return { x: 925, y: 690, z: Math.min(W / 1900, (H - 215) / 965) }; const z = W / 1800;
     return { x: 925, y: 690 - (W <= 820 ? (View.top + 110) / 2 / z : 0), z }; // in the middle between the two rows of signs and the tabs
   },
   // The chosen language, if it is widely spoken on this continent.
@@ -232,10 +232,10 @@ const World = {
   },
   // Back in the place where the player was when the app was closed.
   resume(k) { const d = Device.get(); this.form = d.form || 0; this.turn = d.turn || 0; this.lay.cont = this.around(this.form); this.fits = null; this.mode = 'cont'; this.cont = k; document.body.dataset.view = 'cont'; this.langButton(); this.clouds('close'); this.jump(this.frame()); this.dropPins(); },
-  langButton() { const l = this.lang(); $('#langBtn .cl-text').textContent = l ? langName(l) : t('pickLang'); },
+  langButton() { const l = this.lang(); $('#langBtn .cl-text').textContent = l ? langName(l) : t('pickLang'); Mode.bar(); if (this.mode !== 'cont') Mode.levels(); },
   dropPins() {
     $('#pins').innerHTML = this.pins().map(([x, y, s], i) => `<div class="pinwrap" data-x="${x}" data-y="${y}" style="z-index:${y | 0}"><button class="pin ${s ? '' : 'golden'}" data-pin="${i}" style="--i:${i}" aria-label="${esc(langName(S.learn.lang))} ${s ? s + '★' : esc(t('endless'))}"><svg viewBox="0 0 48 64"><ellipse cx="24" cy="61" rx="10" ry="3" fill="#000" opacity=".25"/><path d="M24 2C11 2 2 12 2 24 2 38 24 60 24 60S46 38 46 24C46 12 37 2 24 2Z" fill="${s ? '#e8112d' : '#ffc21f'}" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<path d="M8 20C9 12 15 7 21 6" fill="none" stroke="#fff6c2" stroke-width="4" stroke-linecap="round"/>'}<circle cx="24" cy="23" r="${s ? 10 : 12}" fill="#fff" stroke="#1d2340" stroke-width="3"/>${s ? '' : '<text x="24" y="31" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#a86c00">?</text>'}</svg><span class="pstars">${s ? '★'.repeat(s) : '?'}</span></button></div>`).join('');
-    this.key = ''; Paint.dirty = true; this.asides(); this.pins().forEach((_, i) => setTimeout(() => Sound.play('pin'), animOn() ? 180 + i * 160 : 0));
+    Mode.levels(); this.key = ''; Paint.dirty = true; this.asides(); this.pins().forEach((_, i) => setTimeout(() => Sound.play('pin'), animOn() ? 180 + i * 160 : 0));
   },
   // Pins keep their size on screen while the map shrinks on small phones, so a drawing that would end up behind one steps aside.
   asides(none) {

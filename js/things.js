@@ -81,7 +81,19 @@ const Things = (() => {
     taken: k => { k.box(0, -30, -4, 50, 66, 12, '#c22a43', 6).box(0, -30, 12, 50, 14, 36, '#e6394a', 5); for (const s of [-1, 1]) k.box(s * 29, -36, 8, 8, 34, 36, '#8e1b2f', 3).box(s * 29, -4, 10, 10, 5, 36, '#6b3f22', 2); k.box(0, -16, 16, 36, 26, 16, '#ffb21f', 5).line([[-9, 9, 16], [-9, 17, 16], [-5, 20, 16], [5, 20, 16], [9, 17, 16], [9, 9, 16]], 2.200, '#c98a00').box(0, -5, 24.4, 10, 7, 2, '#ffffff', 1); },
   };
   const make = async (name, side) => { if (!MAKE[name]) return null; const k = new Maker(side); MAKE[name](k); return k.done(); };
+  // The jetpack on a player's back. Its tanks stand close together behind the body, so that no arm gets in their way.
+  const jet = (A, B, D, cone) => {
+    const k = new Maker(1), Z = -38; k.box(0, -90, -30, 40, 50, 9, D, 3).box(0, -72, Z, 16, 9, 8, '#59627a', 2).box(0, -98 + 44, Z, 16, 7, 8, '#59627a', 2);
+    for (const s of [-1, 1]) {
+      const X = s * 25; k.turned(X, -98, Z, cone ? [[0, 11], [3, 14], [61, 14], [62, 13]] : [[0, 11], [3, 14], [58, 14]], A, 26);
+      if (cone) k.turned(X, -37, Z, [[0, 14.6], [3, 14.2], [16, 8], [27, 2.6], [29, .4]], B, 26); else k.turned(X, -41, Z, [[0, 14.6], [3, 14.4], [8, 12.4], [12, 9], [15, 4.6], [16, .3]], B, 26);
+      k.turned(X, -66, Z, [[0, 14], [.4, 15], [7.6, 15], [8, 14]], cone ? '#ffffff' : B, 26).turned(X, -87, Z, [[0, 14], [.4, 14.8], [4.6, 14.8], [5, 14]], cone ? '#ffffff' : B, 26).turned(X, -108, Z, [[0, 11], [1, 11.4], [10, 7.6], [12, 7.6]], '#59627a', 22);
+      k.slab(Z, 4, [[X + s * 11, -66], [X + s * 24, -84], [X + s * 24, -101], [X + s * 11, -92]], B); // fins
+      k.line([[s * 15, -44, -31], [s * 17, -35, -23], [s * 18, -31, -10]], 3.4, D); // over the shoulder
+    }
+    return k.done();
+  };
   // Every thing is built once for each hand.
-  return { has: n => !!MAKE[n], low: n => /^(suitcase|dog|taken)$/.test(n), // carried with the arm down
+  return { jet, has: n => !!MAKE[n], low: n => /^(suitcase|dog|taken)$/.test(n), // carried with the arm down
      names: Object.keys(MAKE), get: (n, hand) => Model.keep('thing' + n + hand, () => make(n, hand === 'L' ? -1 : 1)) };
 })();

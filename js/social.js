@@ -89,7 +89,7 @@ const Social = {
   unread(uid) { const seen = (S.seen || {})[uid] || 0; return (this.inbox[uid] || []).filter(m => m.at > seen); },
   read(uid) { const last = this.inbox[uid]?.at(-1); if (last && this.unread(uid).length) { (S.seen ||= {})[uid] = last.at; save(); this.dots(); } },
   get news() { return S ? this.got.length + this.friends.filter(u => this.unread(u).length).length : 0; },
-  dots() { const n = this.news; $('#nav [data-tab=profile]')?.classList.toggle('dot', n > 0); const b = $('#pfriends .count'); if (b) { b.textContent = n; b.hidden = !n; } },
+  dots() { const n = this.news; $('#nav :is([data-tab=profile],[data-tab=more])')?.classList.toggle('dot', n > 0); const b = $('#pfriends .count'); if (b) { b.textContent = n; b.hidden = !n; } },
   // Looks for new requests and emojis now and then, and tells the player about them.
   async poll() {
     if (!this.can || document.hidden || Lesson.on || this.busy) return; const near = tabNow === 'friends' || tabNow === 'chat', gap = tabNow === 'chat' ? 6000 : near ? 15000 : 60000; if (Date.now() - this.at < gap - 500) return;
