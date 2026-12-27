@@ -245,7 +245,7 @@ const Lesson = {
       if (s.k === 'build' || s.k === 'blank') { note = this.gloss(s.p); say = this.speak; }
       if (s.k === 'spell') say = this.speak;
       if (s.k === 'talk') note = this.gloss(s.x[0]);
-      if (note) { const e = document.createElement('div'); e.className = 'hintbox'; e.innerHTML = ICON.gHint + `<div>${note}</div>`; $('.seg h2').after(e); }
+      if (note) { const e = document.createElement('div'); e.className = 'hintbox'; e.innerHTML = ICON.gHint + `<div>${note}</div>`; const B = $('#lbody'), y = B.scrollTop, h = B.scrollHeight; $('.seg h2').after(e); if (y > 0) B.scrollTop = y + B.scrollHeight - h; } // the hint stays in sight at the top, and the question where it is
     }
     if (say) this.say(say);
     if (s.k === 'match') {
@@ -264,7 +264,7 @@ const Lesson = {
       out.forEach(o => { o.disabled = true; if (o.classList.contains('on')) { o.classList.remove('on'); this.picked = null; if (s.k === 'blank') $('.gap u').textContent = ''; this.ready(); } });
       if (out.length === bad.length) { all.find(o => o.dataset.v === this.answer).classList.add('shine'); s.shown = 1; done = true; if (!say) this.say(this.speak); }
     }
-    const left = $('.hleft', btn); if (left) left.textContent = this.hints; btn.disabled = done || !(this.hints > 0); $('.seg .hintbox')?.scrollIntoView({ block: 'nearest', behavior: animOn() ? 'smooth' : 'auto' });
+    const left = $('.hleft', btn); if (left) left.textContent = this.hints; btn.disabled = done || !(this.hints > 0);
   },
   check() {
     const s = this.seg, v = this.value(); if (!v) return; if (this.quiz) return this.quizAnswer(v); let ok;
