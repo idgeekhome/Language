@@ -3,7 +3,7 @@
 const Admin = {
   picking: false, q: '', lang: '', who: '', hit: null, admins: null, bans: null,
   get on() { return isAdmin && !!Device.get().adm; },
-  bar() { this.picking &&= this.on; document.body.classList.toggle('admode', this.on); document.body.classList.toggle('adpick', this.picking); $('#adbar').innerHTML = `<button class="btn ${this.picking ? 'go' : ''}" aria-pressed="${this.picking}">${ICON.pencil}${esc(t('adText'))}</button>`; },
+  bar() { this.picking &&= this.on; document.body.classList.toggle('admode', this.on); document.body.classList.toggle('adpick', this.picking); $('#adbar').innerHTML = `<button class="btn ${this.picking ? 'go' : ''}" aria-pressed="${this.picking}" aria-label="${esc(t('adText'))}" title="${esc(t('adText'))}">${ICON.pencil}</button>`; },
   fail(e) { Sound.play('wrong'); toast(ICON.cross, t(e.message === 'HTTP403' ? 'adRules' : 'netErr'), 3500); },
   // Saves one change for all players and draws the screen again.
   async put(f) { try { await Live.edit(f); Sound.play('claim'); toast(ICON.tick, t('adLive')); } catch (e) { this.fail(e); } if (!S || Lesson.on) return; World.texts(); Mode.fit(); this.bar(); if (tabNow !== 'map') open(tabNow); },

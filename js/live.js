@@ -32,7 +32,8 @@ const Live = {
   async edit(f) {
     for (let i = 0; ; i++) {
       await this.pull(); const d = structuredClone(this.d), old = Date.now() - 1728e5; f(d); for (const k of ['lim', 'shop']) for (const j in d[k]) if (d[k][j].end < old) delete d[k][j];
-      try { this.take(await Cloud.call('PATCH', fdoc({ data: JSON.stringify(this.clean(d)), by: Cloud.tok.uid, at: Date.now() }), false, '/config/live?currentDocument.' + (this.ver ? 'updateTime=' + encodeURIComponent(this.ver) : 'exists=false'))); return; }
+      const doc = fdoc({ data: JSON.stringify(this.clean(d)), by: Cloud.tok.uid, at: Date.now() }), name = `projects/${Cloud.cfg.projectId}/databases/(default)/documents/config/live`;
+      try { const r = await Cloud.call('POST', { writes: [{ update: { name, ...doc }, currentDocument: this.ver ? { updateTime: this.ver } : { exists: false } }] }, false, ':commit'); this.take({ ...doc, updateTime: r.writeResults[0].updateTime || r.commitTime }); return; }
       catch (e) { if (i > 3 || !/^HTTP4(00|09|12)$/.test(e.message)) throw e; }
     }
   },

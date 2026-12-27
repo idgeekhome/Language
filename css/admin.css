@@ -1,12 +1,12 @@
 /* The Admin tab and admin mode. */
-#adbar{position:fixed;z-index:86;inset-inline-end:12px;bottom:calc(94px + var(--safe-b));display:none}.admode[data-view=world] #adbar{display:block}
-#adbar .btn{border-radius:99px;min-height:46px;padding:8px 16px;border-color:#7a4fe0;box-shadow:0 4px 0 #5a34b8}#adbar .go{background:#7a4fe0;color:#fff}
+#adbar{position:fixed;z-index:86;inset-inline-end:12px;bottom:calc(94px + var(--safe-b));display:none}.admode[data-view=world] #adbar{display:block}body:has(#modal.open .adbox) #adbar{display:none!important}
+#adbar .btn{border-radius:50%;width:50px;min-height:50px;padding:0;border-color:#7a4fe0;box-shadow:0 4px 0 #5a34b8}#adbar .go{background:#7a4fe0;color:#fff}
 .adpick,.adpick *{cursor:crosshair!important}
 .adrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.stock .adrow{justify-content:space-between}.adrow>.ic{width:26px;height:26px}.adrow b{color:var(--red)}
 .adpass{background:var(--card);border-radius:20px;padding:12px 16px}.adpass p{flex:1 1 100%;margin:0;color:var(--mute);font-size:14px}
 .stock.adoff :is(.goods,.bgrid),.pcard.adoff{opacity:.45;filter:grayscale(.8)}.adedit{outline:3px dashed #7a4fe0;outline-offset:2px}
 .adbox .try{height:210px}.adbox .goods{margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.adbox .good{padding:8px}.adbox .good .item{height:62px}.adbox .good.on{border-color:var(--selb);background:var(--sel)}.adbox [data-more]{margin-top:10px}.adbox textarea{resize:vertical;line-height:1.4}
-.adprice{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;font-weight:800}.adprice .field{width:130px}
+.adbox .adprice{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;font-weight:800}.adbox .adprice .field{width:130px;margin:0}
 .adcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;padding:4px}.adcards .pcard{opacity:1}
 .langs.one{grid-template-columns:1fr}.langs.one button{text-align:start;padding:8px 14px}.langs.one:empty{display:none}.adbox .langs button.on{border-color:var(--selb)}
 .adgo{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 12px}.adgo .ic{width:22px;height:22px}

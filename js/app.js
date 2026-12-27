@@ -34,7 +34,7 @@ const ICON = {
 };
 /* ---------- Small shared pieces ---------- */
 const coinTag = n => `<span class="coins">${ICON.coin}<b>${n}</b></span>`;
-function badge() { $$('.mycoins').forEach(e => e.innerHTML = coinTag(S.coins)); const n = S ? passClaims() : 0, b = $('#nav [data-tab=rewards]'); if (b) b.classList.toggle('dot', n > 0); }
+function badge() { if (!S) return; $$('.mycoins').forEach(e => e.innerHTML = coinTag(S.coins)); const n = S ? passClaims() : 0, b = $('#nav [data-tab=rewards]'); if (b) b.classList.toggle('dot', n > 0); }
 const passClaims = () => Object.keys(S.passes).reduce((n, id) => n + claimable(id).length, 0);
 const claimable = id => { const l = passLevel(id), o = []; for (let i = 0; i < l; i++) if (!S.passes[id].got[i]) o.push(i); return o; };
 // A password box with a button that shows what was typed.
@@ -301,7 +301,7 @@ addEventListener('online', syncNow);
 let tabNow = 'map';
 const TABNAME = PAGENAME; // the passes tab is still called rewards inside the code and in what devices remember
 function nav() {
-  $('#nav').innerHTML = Mode.tabs().map(k => `<button data-tab="${k}" class="${Mode.on(k) ? 'on' : ''}" aria-label="${esc(t(TABNAME[k] || k))}" ${Mode.on(k) ? 'aria-current="page"' : ''}>${ICON[k]}<span>${esc(t(TABNAME[k] || k))}</span></button>`).join(''); applyDir();
+  $('#nav').innerHTML = Mode.tabs().map(k => `<button data-tab="${k}" class="${Mode.on(k) ? 'on' : ''}" aria-label="${esc(t(TABNAME[k] || k))}" ${Mode.on(k) ? 'aria-current="page"' : ''}>${ICON[k]}<span>${esc(t(TABNAME[k] || k))}</span></button>`).join(''); applyDir(); Admin.bar();
 }
 $('#nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; if (k === 'more') return void Mode.more(); if (k === tabNow) { if (k === 'map' && World.mode === 'cont') World.toWorld(); return; } Sound.play(k === 'map' ? 'down' : 'whoosh'); open(k); };
 const PANELS = { quiz: panelQuiz, profile: panelProfile, rewards: panelRewards, shop: panelShop, settings: panelSettings, board: panelBoard, user: panelUser, friends: panelFriends, chat: panelChat, admin: b => panelAdmin(b) };
