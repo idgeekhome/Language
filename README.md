@@ -61,11 +61,13 @@ Passwords have 8 characters or more, are only sent to Firebase, and are never st
 
 "Forgot password" at the bottom of the sign-in page sends a request to the admins. It shows up under "Forgotten passwords" in the Admin tab. After an admin approved it, the device that asked can choose a new password and is signed in. All other devices are signed out then.
 
-A web page can't let anyone into an account without the password, so `rescue/approve.js` does it: a GitHub Actions job that looks for approved requests about every five minutes, often a bit later. To set it up:
+A web page can't let anyone into an account without the password, so `rescue/approve.js` does it: a GitHub Actions job that looks for approved requests. The app starts it as soon as an admin approves one, which takes about a minute. GitHub's own timer is set to every five minutes too, but it can be hours late. To set it up:
 
 1. In the Firebase console, open Project settings, Service accounts, and press "Generate new private key". A JSON file is downloaded.
 2. In the repository on GitHub, open Settings, Secrets and variables, Actions, and add a secret named `JARGON_SIGNIN` with the whole content of that file.
 3. Delete the file. It can do anything in the Firebase project, so never put it in the repository or send it to anyone. A key can be taken back in the Google Cloud console, under the keys of that service account.
+
+4. In the app, open the Admin tab. Under "Forgotten passwords", follow the link to make a GitHub key and paste the key there. Choose "Only select repositories" with this repository, and only "Actions: Read and write". It is kept in `config/signin`, which only admins can read. Whoever has it can start, stop and switch off the jobs of this repository, but can't change code or read secrets. When it expires, admins see that the job could not be started, and a permanent admin makes a new key.
 
 "Run workflow" on the "Forgotten passwords" page of the Actions tab does it right away. GitHub pauses the schedule after 60 days without changes to the repository.
 
