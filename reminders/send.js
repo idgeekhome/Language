@@ -1,7 +1,8 @@
-// Sends the reminders to practice. .github/workflows/reminders.yml runs it four times an hour; it needs no packages.
+// Sends the reminders to practice. .github/workflows/reminders.yml runs it; it needs no packages.
 // JARGON_REMINDERS is the code an admin makes in the app (Admin, Reminders). Logs of this repository are public, so only numbers are printed.
 'use strict';
 const crypto = require('crypto'), fs = require('fs'), path = require('path'), vm = require('vm');
+const AHEAD = +process.env.JARGON_AHEAD || 65 * 6e4; // GitHub starts the job only about once an hour, whatever the schedule says. So a run also waits for the reminders of the next hour, if there are any.
 const LATE = 3 * 36e5; // GitHub can start a run late or skip one. A reminder that is later than this is left out.
 const GAPS = [1, 2, 3, 5, 7, 10, 14, 21, 28, 42, 60]; // after how many days without practice a reminder is sent, and then no more. js/remind.js has the same list.
 const HOSTS = /^([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/; // nothing is ever sent to another address
@@ -46,17 +47,20 @@ async function push(d, text, jwk, now) {
 
 async function main() {
   if (!process.env.JARGON_REMINDERS) return console.log('Reminders are not set up yet: the secret JARGON_REMINDERS is missing.');
-  const me = JSON.parse(Buffer.from(process.env.JARGON_REMINDERS.trim(), 'base64').toString()), cfg = peek('js/config.js', []).window, { apiKey, projectId } = cfg.JARGON_FIREBASE, test = process.env.JARGON_TEST === '1', now = Date.now();
+  const me = JSON.parse(Buffer.from(process.env.JARGON_REMINDERS.trim(), 'base64').toString()), cfg = peek('js/config.js', []).window, { apiKey, projectId } = cfg.JARGON_FIREBASE, test = process.env.JARGON_TEST === '1', start = Date.now(), sleep = ms => new Promise(ok => setTimeout(ok, ms));
   const json = async (url, o) => { const r = await fetch(url, { ...o, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(`${new URL(url).hostname} answered ${r.status}`); return r.json(); };
   const auth = process.env.AUTH_HOST || 'https:/', base = `${process.env.DB_HOST || 'https://firestore.googleapis.com'}/v1/projects/${projectId}/databases/(default)/documents`;
-  const { idToken } = await json(`${auth}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: me.email, password: me.password, returnSecureToken: true }) });
-  const headers = { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' }, got = [];
-  // Only the phones whose moment has come are read; a run by hand reads the phones of the permanent admins.
-  const where = test ? { field: { fieldPath: 'uid' }, op: 'IN', value: { arrayValue: { values: cfg.JARGON_ADMINS.map(u => ({ stringValue: u })) } } } : { field: { fieldPath: 'next' }, op: 'LESS_THAN_OR_EQUAL', value: { integerValue: String(now) } };
-  for (const x of await json(`${base}:runQuery`, { method: 'POST', headers, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'push' }], where: { fieldFilter: where }, limit: 5000 } }) })) if (x.document) { const f = x.document.fields, d = { id: x.document.name.split('/').pop() }; for (const k in f) d[k] = f[k].stringValue ?? +f[k].integerValue; got.push(d); }
+  let headers, since = 0; // the sign-in lasts an hour, so a long run signs in again
+  const signIn = async () => { if (Date.now() - since < 27e5) return; const { idToken } = await json(`${auth}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: me.email, password: me.password, returnSecureToken: true }) }); headers = { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' }; since = Date.now(); };
+  // The phones whose moment comes before a time; a run by hand reads the phones of the permanent admins.
+  const read = async (by, limit) => {
+    await signIn(); const got = [], where = test ? { field: { fieldPath: 'uid' }, op: 'IN', value: { arrayValue: { values: cfg.JARGON_ADMINS.map(u => ({ stringValue: u })) } } } : { field: { fieldPath: 'next' }, op: 'LESS_THAN_OR_EQUAL', value: { integerValue: String(by) } };
+    for (const x of await json(`${base}:runQuery`, { method: 'POST', headers, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'push' }], where: { fieldFilter: where }, ...(test ? {} : { orderBy: [{ field: { fieldPath: 'next' }, direction: 'ASCENDING' }] }), limit } }) })) if (x.document) { const f = x.document.fields, d = { id: x.document.name.split('/').pop() }; for (const k in f) d[k] = f[k].stringValue ?? +f[k].integerValue; got.push(d); }
+    return got;
+  };
   // A run started by hand is a test: it goes only to the permanent admins, right away.
   const sum = { sent: 0, gone: 0, failed: 0, moved: 0 }, note = (d, o) => json(`${base}/push/${d.id}?${Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&')}&currentDocument.exists=true`, { method: 'PATCH', headers, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { integerValue: String(v) }])) }) });
-  for (let i = 0; i < got.length; i += 20) await Promise.all(got.slice(i, i + 20).map(async d => {
+  const round = async () => { const now = Date.now(), got = await read(now, 5000); for (let i = 0; i < got.length; i += 20) await Promise.all(got.slice(i, i + 20).map(async d => {
     try {
       const plan = o => note(d, { ...o, test: 0, next: next({ ...d, ...o }, now) }); if (!test && !due(d, now)) { await plan({}); sum.moved++; return; }
       const day = local(d.tz, test || d.test ? now : d.next).day, code = await push(d, pickLine(d, day), me.jwk, now);
@@ -64,8 +68,10 @@ async function main() {
       else if (code >= 200 && code < 300) { sum.sent++; if (!test) await plan(d.test ? {} : { sent: day }); } // a test doesn't replace the reminder of that day
       else { sum.failed++; console.log('A push service answered', code); if (d.test && !test) await plan({}); } // a test is tried once, a reminder until it is too late
     } catch (e) { sum.failed++; console.log('One reminder failed:', e.name); }
-  }));
-  console.log(`${test ? 'Test for admins. ' : ''}Phones: ${got.length}. Sent: ${sum.sent}. No longer there: ${sum.gone}. Moved to later: ${sum.moved}. Failed: ${sum.failed}.`); if (sum.failed && !sum.sent) process.exitCode = 1;
+  })); return got.length; };
+  // While someone is due soon, the job looks again every minute, and right on time. Whoever practices in the meantime is no longer due by then.
+  let seen = 0; for (;;) { seen += await round(); if (test) break; const [soon] = await read(start + AHEAD, 1); if (!soon || Date.now() > start + AHEAD) break; const left = soon.next - Date.now(); await sleep(left > 0 ? Math.min(left + 500, 6e4) : 6e4); }
+  console.log(`${test ? 'Test for admins. ' : ''}Phones: ${seen}. Sent: ${sum.sent}. No longer there: ${sum.gone}. Moved to later: ${sum.moved}. Failed: ${sum.failed}.`); if (sum.failed && !sum.sent) process.exitCode = 1;
 }
 module.exports = { seal, pass, due, next, moment, pickLine, linesOf, local, GAPS, HOSTS };
 if (require.main === module) main().catch(e => { console.log('Stopped:', e.message); process.exitCode = 1; });

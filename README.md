@@ -102,7 +102,7 @@ Messages are hidden after 24 hours. Firebase only deletes old documents by itsel
 
 Players can switch on reminders in Settings, on a phone with Jargon on the Home Screen. A reminder comes at the time the player picks there (18:00 at first), in their own time zone, only when they haven't practiced that day, and at most once a day. After a few days without practice they come less often, and after 60 days they stop.
 
-The app has no server, so `.github/workflows/reminders.yml` runs `reminders/send.js` four times an hour. GitHub can start a run late, so a reminder can come a little after its time; one that would be over three hours late is left out. The job reads the phones that are due (`next`) from the `push` collection and picks a line from `LP(...)` in the language files: the first six are for any day, the last six for players who were away for three days or more. Logs are public, so they only show numbers.
+The app has no server, so `.github/workflows/reminders.yml` runs `reminders/send.js`. GitHub starts it only about once an hour, so a run also waits for the reminders of the next hour and sends them on time. When GitHub leaves a longer gap, a reminder comes late; one that would be over three hours late is left out. The job reads the phones that are due (`next`) from the `push` collection and picks a line from `LP(...)` in the language files: the first six are for any day, the last six for players who were away for three days or more. Logs are public, so they only show numbers.
 
 1. Publish `firestore.rules`.
 2. As a permanent admin, open Admin, go to Practice reminders and press "Set up reminders". It shows a secret code once.
