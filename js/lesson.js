@@ -212,7 +212,7 @@ const Lesson = {
   },
   // "On the go": the answers lie on a sheet at the bottom, and the picture behind the question ends where the sheet begins.
   layout() {
-    const el = $('#lesson'), b = $('#lbody'); if (!Mode.go || !b) return; const sheet = $('.seg>:is(.opts,.tiles,.match)', b), f = $('#lfoot'), top = View.rect(el).top, y = sheet && !sheet.matches('.match') ? View.rect(sheet).top - top + b.scrollTop + 30 : View.rect(f).top - top; el.style.setProperty('--st', Math.round(y) + 'px'); if (!f.matches('.ok,.bad')) el.style.setProperty('--foot', f.offsetHeight + 'px');
+    const el = $('#lesson'), b = $('#lbody'); if (!Mode.go || !b) return; const sheet = $('.seg>:is(.opts,.tiles,.match)', b), f = $('#lfoot'), top = View.rect(el).top, y = sheet?.offsetHeight && !sheet.matches('.match') ? View.rect(sheet).top - top + b.scrollTop + 30 : View.rect(f).top - top; el.style.setProperty('--st', Math.round(y) + 'px'); if (!f.matches('.ok,.bad')) el.style.setProperty('--foot', f.offsetHeight + 'px');
     if (this.watched !== b) { this.watched = b; this.room?.disconnect(); this.room = new ResizeObserver(() => this.waiting || this.layout()); this.room.observe(b); }
   },
   tray(tiles, code, cls, n = 0) { const d = LANGS[code].rtl ? 'rtl' : 'ltr'; return `<div class="slots ${cls}" dir="${d}" lang="${code}">${'<u class="blank"></u>'.repeat(n)}</div><div class="tiles ${cls}" dir="${d}" lang="${code}">${shuffle(tiles).map((x, i) => `<button class="tile" data-i="${i}" data-x="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; },
