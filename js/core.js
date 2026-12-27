@@ -114,6 +114,7 @@ const UI_24 = 'rmd rmdT rmdPc rmdApp rmdNo rmdAcc rmdWait rmdOn rmdMake rmdMakeT
 const UI_25 = `pwSafe forgot forgotT askGo askNote sword swordT swordNo swBad askSent askTime askOk askNo askStop askIn askLate askOff pw2 pw2Bad wasYou wasMe wasNot
 adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adAskQ adAskAdm adAskWait adAskNew c73
 runT runNew runKey runOk runBad runFail runGo`.split(/\s+/);
+const UI_26 = 'botNote c74'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -148,6 +149,7 @@ function LO(code, u) { u = u.split('|'); UI_23.forEach((x, i) => DATA[code].ui[x
 // The third part, the reminders themselves, is only read by reminders/send.js: first the ones for any day, then as many for players who were away for days.
 function LP(code, u) { u = u.split('|'); UI_24.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LQ(code, u) { u = u.split('|'); UI_25.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }
