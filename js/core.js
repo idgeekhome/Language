@@ -116,9 +116,9 @@ adAsk adAskNone adYes adNoB adWordOk adWordBad adWordNot adWordNone adAskWho adA
 runT runNew runKey runOk runBad runFail runGo swNone c76`.split(/\s+/);
 const UI_26 = 'botNote c74'.split(' ');
 const UI_27 = 'everyone fOnly myPlace noPlace c75'.split(' ');
-const UI_28 = ['c77']; // the badge of admins
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
+const UI_28 = ['c77']; // the badge of admins
 function L(code, o) {
   const cut = s => s ? s.split(/[\n|]/) : null;
   const u = cut(o.u), ui = {}; if (u) UI_KEYS.forEach((k, i) => ui[k] = u[i]);
