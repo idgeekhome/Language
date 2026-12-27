@@ -1,20 +1,55 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // A player's whole save: only its owner can see or change it.
-    match /players/{uid} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == uid;
+    // Admins. The first one is fixed here by the id of the account, so a changed name can't pass it on and nobody can remove it. The others are in the "admins" collection.
+    function first() { return '6Y6PGI5veqTR6wYNHOLPGCUnV7R2'; }
+    function isAdmin() { return request.auth != null && (request.auth.uid == first() || exists(/databases/$(db)/documents/admins/$(request.auth.uid))); }
+    // A ban ends at a time in milliseconds, or never when that is 0.
+    function ban() { return /databases/$(db)/documents/bans/$(request.auth.uid); }
+    function banned() { return exists(ban()) && (get(ban()).data.until == 0 || get(ban()).data.until > request.time.toMillis()); }
+    match /admins/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin()
+                    && request.resource.data.keys().hasOnly(['name', 'by', 'at'])
+                    && request.resource.data.name is string && request.resource.data.name.size() < 40
+                    && request.resource.data.by == request.auth.uid
+                    && !exists(/databases/$(db)/documents/bans/$(uid));
     }
-    // The public part of a player, for the leaderboards: any player can read it, only its owner can change it.
+    // Players who can't play, for some time or for good. Admins can't be banned; they have to be removed as an admin first.
+    match /bans/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+                            && request.resource.data.keys().hasOnly(['name', 'by', 'at', 'until'])
+                            && request.resource.data.name is string && request.resource.data.name.size() < 40
+                            && request.resource.data.by == request.auth.uid
+                            && request.resource.data.until is int && request.resource.data.until >= 0
+                            && uid != first() && !exists(/databases/$(db)/documents/admins/$(uid));
+    }
+    // What admins changed in the app: shop, passes, quiz and text. Everyone reads it, also before signing in.
+    match /config/live {
+      allow get: if true;
+      allow create, update: if isAdmin()
+                            && request.resource.data.keys().hasOnly(['data', 'by', 'at'])
+                            && request.resource.data.data is string && request.resource.data.data.size() < 300000
+                            && request.resource.data.by == request.auth.uid;
+    }
+    // A player's whole save: only its owner can see or change it, and not while banned.
+    match /players/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && !banned();
+    }
+    // The public part of a player, for the leaderboards: any player can read it, only its owner can change it. An admin who bans someone also takes them off the leaderboards.
     match /board/{uid} {
       allow read: if request.auth != null;
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow create, update: if request.auth != null
                             && request.auth.uid == uid
                             && request.resource.data.me is string
                             && request.resource.data.me.size() < 60000
-                            && request.resource.data.size() < 100;
+                            && request.resource.data.size() < 100
+                            && !banned();
     }
     // Who has which name and number, like "dawson.5826". The first player to take one keeps it.
     match /names/{name} {
@@ -22,7 +57,8 @@ service cloud.firestore {
       allow create: if request.auth != null
                     && name.matches('^[a-z0-9_]{3,16}[.][0-9]{4}$')
                     && request.resource.data.keys().hasOnly(['uid'])
-                    && request.resource.data.uid == request.auth.uid;
+                    && request.resource.data.uid == request.auth.uid
+                    && !banned();
       allow delete: if request.auth != null
                     && resource.data.uid == request.auth.uid;
     }
@@ -39,12 +75,14 @@ service cloud.firestore {
                     && request.auth.uid in request.resource.data.who
                     && request.resource.data.from == request.auth.uid
                     && request.resource.data.state == 'ask'
-                    && !blocked(request.resource.data.who[0], request.resource.data.who[1]);
+                    && !blocked(request.resource.data.who[0], request.resource.data.who[1])
+                    && !banned();
       // Only the player who was asked can say yes.
       allow update: if request.auth != null && request.auth.uid in resource.data.who
                     && resource.data.from != request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
-                    && request.resource.data.state == 'yes';
+                    && request.resource.data.state == 'yes'
+                    && !banned();
     }
     // Players someone has blocked. Only the one who blocked can see it.
     match /blocks/{id} {
@@ -62,7 +100,7 @@ service cloud.firestore {
                             && request.resource.data.from == request.auth.uid
                             && request.resource.data.to is string
                             && id == request.auth.uid + '_' + request.resource.data.to
-                            && request.resource.data.m is list && request.resource.data.m.size() <= 12
+                            && request.resource.data.m is list && request.resource.data.m.size() <= 12 && !banned()
                             && get(/databases/$(db)/documents/links/$(pair(request.auth.uid, request.resource.data.to))).data.state == 'yes';
     }
     // Gifts from the shop: what is in it, each with its price, and which paper is around it. Only a friend can send one, and only the one it is for can open it.
@@ -75,7 +113,7 @@ service cloud.firestore {
                     && id.matches(request.auth.uid + '_[a-z0-9]+')
                     && request.resource.data.wrap is int
                     && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 6
-                    && request.resource.data.items.join(',').size() < 600
+                    && request.resource.data.items.join(',').size() < 600 && !banned()
                     && get(/databases/$(db)/documents/links/$(pair(request.auth.uid, request.resource.data.to))).data.state == 'yes';
     }
   }

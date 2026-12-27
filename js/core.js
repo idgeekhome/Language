@@ -94,6 +94,8 @@ emotes em_cheer em_wave em_clap em_twist em_disco em_moonwalk em_stomp em_robot 
 pToys pOcean pBugs pWest pRobots pKnights pGods pNeon pCrystal bu_winter bu_beach bu_sports bu_royal bu_garden bu_music bu_kitchen bu_night bu_viking bu_fire bu_party bu_pets
 c33 c34 c35 c36 c37 c38 earnIt turnMe c39 c40 c41 c42 c43 em_bow em_salute em_jacks em_drums em_guitar em_hula em_chicken em_running em_swim em_flex em_kicks em_cartwheel em_handstand em_float em_ballet c44 c45 c46 hintsN hintsAll bu_build bu_doctor bu_detective c47 c48 c49 c50 c51 quiz quizT quizNone quizN quizYou tapPan em_surf em_rain em_fly em_lasso em_magic em_row em_roar em_thunder em_skip em_karate em_lift em_shuffle em_zombie c52 c53 c54 c55`.split(/\s+/);
 const TITLES_17 = ['toymaker', 'deepdiver', 'bugwhisperer', 'sheriff', 'inventor', 'roundtable', 'olympian', 'neonrider', 'gemheart'], NAMES_17 = ['beard', 'stache', 'nightcap', 'sunhat', 'hardhat', 'sleepmask', 'apron', 'stetho'];
+// The Admin tab, and the page of a banned player.
+const UI_19 = `admin adMode adModeT adText adTextT adNone adHold adAdmins adAdd adAddQ adDrop adOwner adBan adUnban adBans adNoBan adLong adEver adUntil adSwap adMore adPrice adReset adOn adOff adOffNow adKeep adQuiz adQuizT adLive adRules banT banE banU banAgain`.split(' ');
 // Added with the UI mode.
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
@@ -114,6 +116,7 @@ function LY(code, o) {
 }
 // Text for friends and the screen size setting.
 function LF(code, u) { u = u.trim().split(/[\n|]/); UI_16.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LI(code, u) { u = u.trim().split(/[\n|]/); UI_19.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LG(code, u) {
   u = u.trim().split(/[\n|]/); const D = DATA[code], put = (keys, o) => keys.forEach(k => o[k] = u.shift()); put(UI_17, D.ui); put(TITLES_17, D.titles); put(NAMES_17, D.names);
 }
@@ -125,7 +128,7 @@ function loadLang(code) {
   if (DATA[code]) return Promise.resolve(DATA[code]);
   return loading[code] ||= new Promise((ok, no) => {
     const s = document.createElement('script'); s.src = `lang/${code}.js`;
-    s.onload = () => ok(DATA[code]); s.onerror = () => { delete loading[code]; s.remove(); no(new Error('language')); };
+    s.onload = () => { Live.words(code); ok(DATA[code]); }; s.onerror = () => { delete loading[code]; s.remove(); no(new Error('language')); };
     document.head.append(s);
   });
 }

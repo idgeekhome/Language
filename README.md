@@ -7,6 +7,8 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | --- | --- |
 | `js/start.js` | runs first: screen size chosen on this device, opening animation |
 | `js/core.js` | accounts, saves, app text, sound, voice, optional cloud |
+| `js/live.js` | what admins changed for everyone (shop, passes, quiz, text), who is an admin, and bans |
+| `js/admin.js`, `css/admin.css` | the Admin tab and admin mode |
 | `js/avatar.js`, `js/items.js` | characters, cosmetics, rarities, titles, passes, shop, achievements |
 | `js/rig.js` | how the character moves: joints, victory animations, idle animations, floating, turning around |
 | `js/model.js` | the 3D model of the character and its clothes, painted with WebGL and built from the drawings in `js/avatar.js` |
@@ -53,6 +55,12 @@ Passwords have 8 characters or more, are only sent to Firebase, and are never st
 Accounts made earlier on a device are asked for an email and password, at most once a day, and then move to the cloud with all their progress. Until then they keep working on that device.
 
 Guest mode plays without an account. A guest is kept in memory only, so it is gone once the app closes or the guest leaves.
+
+## Admins
+
+The first admin is named by account id in both `js/config.js` and `firestore.rules`; the two must match. Other admins are added and removed in the Admin tab. `firestore.rules` is what enforces admin rights and bans, so paste it again whenever it changes.
+
+Changes made in admin mode are one document, `config/live`, that every device reads. Swaps in the shop and of time limited passes end when that part of the shop changes anyway. An open app looks for changes and bans every 5 minutes.
 
 ## Credits
 

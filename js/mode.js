@@ -2,7 +2,7 @@
 // long pages split into sections, and sheets that rise from below. How it looks is in css/go.css. The choice is kept per device, in Settings.
 'use strict';
 // The pages of the app in the order of the bar. `show` can keep a page away from players it is not for.
-const TABS = [{ k: 'quiz' }, { k: 'map' }, { k: 'profile' }, { k: 'rewards' }, { k: 'shop' }, { k: 'settings' }];
+const TABS = [{ k: 'quiz' }, { k: 'map' }, { k: 'profile' }, { k: 'rewards' }, { k: 'shop' }, { k: 'settings' }, { k: 'admin', show: () => isAdmin }];
 const Mode = {
   MAIN: ['quiz', 'rewards', 'map', 'shop'], // these stay in the bar, all other pages are behind "More"
   part: {}, // the open section of every page
@@ -42,7 +42,7 @@ const Mode = {
   split(k, b) {
     if (!this.go) return; let l = [];
     if (k === 'shop') l = $$('.stock', b).map(e => [$('h2', e).textContent, [e]]);
-    else if (k === 'settings') l = $$('.sset', b).map(e => [$('.sh', e).textContent, [e]]);
+    else if (k === 'settings' || k === 'admin') l = $$('.sset', b).map(e => [$('.sh', e).textContent, [e]]);
     else if (k === 'profile') { const all = [...b.children].filter(e => !e.matches('.phead,.sbar')), a = all.findIndex(e => e.matches('.ptitle')), z = all.findIndex(e => e.matches('.achwrap')); l = [[t('me'), all.slice(0, a)], [t('learned'), all.slice(a, z)], [t('achievements'), all.slice(z)]]; }
     if (l.length < 2) return; const now = Math.min(this.part[k] || 0, l.length - 1), row = document.createElement('div'), was = this.left?.[0] === k ? this.left[1] : null;
     row.className = 'gochips'; row.setAttribute('role', 'tablist'); row.innerHTML = l.map(([x], i) => `<button role="tab" data-part="${i}" aria-selected="${i === now}">${esc(x)}</button>`).join(''); b.prepend(row);

@@ -85,8 +85,8 @@ PASS.alien = { nm: 'nUfo', bg: ['8f7ae8', '8ee07a'] }; // only a name and colors
 const passName = p => p.nm ? t(p.nm) : t('passOf', { x: themeName(p.id) });
 // The five that can be bought today, with the moment each one goes away.
 function limitedNow() {
-  const at = periods(), from = (l, now, start, n) => Array.from({ length: n }, (_, i) => PASS[l[((now - start) * n + i) % l.length]]), pick = (l, now, start, n, end) => from(l, now + l.length * 1000, start, n).map(p => ({ p, end: +end }));
-  return [...pick(LIMITED.weeks, at.wk, LIMITED.week, 3, at.week), ...pick(LIMITED.months, at.mo, LIMITED.month, 2, at.month)];
+  const at = periods(), from = (l, now, start, n) => Array.from({ length: n }, (_, i) => PASS[l[((now - start) * n + i) % l.length]]), pick = (l, now, start, n, end, k) => from(l, now + l.length * 1000, start, n).map((p, i) => { const key = k + now + ':' + i, x = Live.slot(key, p); return { p: x, end: +end, key, was: x !== p && p }; });
+  return [...pick(LIMITED.weeks, at.wk, LIMITED.week, 3, at.week, 'w'), ...pick(LIMITED.months, at.mo, LIMITED.month, 2, at.month, 'm')].filter((x, i, l) => l.findIndex(y => y.p === x.p) === i && (Admin.on || !Live.off(x.p.id)));
 }
 const PATS = ['plain', 'stripes', 'bars', 'slant', 'dots', 'checks', 'plaid', 'zig', 'camo', 'fade', 'spark'];
 const ALL = { shirt: ['tee', 'hoodie', 'polo', 'jacket', 'vest', 'suit', 'robe', 'armor'], pants: ['long', 'shorts', 'skirt', 'baggy', 'flare', 'cargo', 'overall'], shoes: ['sneaker', 'boot', 'sandal', 'high', 'slipper', 'claw', 'rocket'] };
@@ -188,18 +188,18 @@ function shopStock() {
   const { day, wk, mid, week, month: mon } = periods(), d = new Date(), themes = [...PASSES, ...Array(5).fill(SHOP_ONLY)];
   const hour = Math.floor(Date.now() / 36e5), turn = { daily: day, weekly: wk, monthly: d.getFullYear() * 12 + d.getMonth() };
   const make = (k, end, seed, slots, lo, hi) => {
-    const extra = S.fresh[k] && S.fresh[k][0] === seed ? S.fresh[k][1] : 0, r = seeded('shop-' + seed + (extra ? '+' + extra : '')), keep = new Set(used), theme = () => themes[Math.floor(r() * themes.length)];
+    const extra = !Admin.on && S.fresh[k] && S.fresh[k][0] === seed ? S.fresh[k][1] : 0, r = seeded('shop-' + seed + (extra ? '+' + extra : '')), keep = new Set(used), theme = () => themes[Math.floor(r() * themes.length)];
     const items = slots.map(s => ({ id: s === 'title' ? titleId(SHOP_TITLES[(Math.floor(r() * SHOP_TITLES.length) + extra) % SHOP_TITLES.length]) : s === 'look' ? lookId(SHOP_LOOKS[(Math.floor(r() * SHOP_LOOKS.length) + extra) % SHOP_LOOKS.length]) : makeItem(theme(), r, s), cost: Math.round(lo + r() * (hi - lo)) }));
-    const dances = Object.entries(SHOP_ROTA[k]), at = (turn[k] + extra) * 2; for (let i = 0; i < 2; i++) { const [n, cost] = dances[(at + i) % dances.length]; items.splice(3 + i * 4, 0, { id: emoteId(n), cost }); } used.clear(); keep.forEach(x => used.add(x)); return { k, end: +end, seed, items };
+    const dances = Object.entries(SHOP_ROTA[k]), at = (turn[k] + extra) * 2; for (let i = 0; i < 2; i++) { const [n, cost] = dances[(at + i) % dances.length]; items.splice(3 + i * 4, 0, { id: emoteId(n), cost }); } used.clear(); keep.forEach(x => used.add(x)); return { k, end: +end, seed, key: seed, items: extra ? items : items.map((it, i) => Live.good(seed, i, it)) };
   };
   // Three outfits a week, each sold as a whole for less than its parts.
   const kinds = Object.keys(BUNDLES), bundles = [['hat', 'shirt', 'pants', 'shoes'], ['hat', 'glasses', 'shirt', 'pants', 'extra'], ['hat', 'glasses', 'shirt', 'pants', 'shoes', 'extra', 'scene']].map((slots, i) => {
-    const nm = kinds[(wk * 4 + i * 5) % kinds.length], look = BUNDLES[nm], r = seeded(`bundle-${wk}-${i}`), turn = Math.floor((wk * 4 + i * 5) / kinds.length);
+    const nm = Live.bundle(wk, i, kinds[(wk * 4 + i * 5) % kinds.length]), look = BUNDLES[nm], r = seeded(`bundle-${wk}-${i}`), turn = Math.floor((wk * 4 + i * 5) / kinds.length);
     const items = slots.map(k => ({ id: `${k}:${[look[k]].flat()[turn % [look[k]].flat().length]}`, cost: Math.round(7 + r() * 14) }));
     const left = items.filter(x => !owns(x.id)), full = left.reduce((n, x) => n + x.cost, 0); return { id: i, nm: 'bu_' + nm, items, left, full, cost: Math.round(full * .85) };
   });
   return [
-    { k: 'goldItems', end: +week, items: goldStock(wk) }, { k: 'bundles', end: +week, items: [], bundles },
+    { k: 'goldItems', end: +week, key: 'g' + wk, items: goldStock(wk).map((it, i) => Live.good('g' + wk, i, it)) }, { k: 'bundles', end: +week, key: 'b' + wk, items: [], bundles },
     make('daily', mid, 'd' + day, ['shirt', 'pants', 'shoes', 'glasses', 'hat', 'scene', 'hat', 'extra', 'title', 'look'], 4, 12),
     make('weekly', week, 'w' + wk, ['shirt', 'hat', 'extra', 'glasses', 'title', 'pants', 'shoes', 'look'], 12, 24),
     make('monthly', mon, 'm' + d.getFullYear() + '-' + d.getMonth(), ['extra', 'hat', 'extra', 'title', 'glasses', 'scene', 'look'], 26, 45),
