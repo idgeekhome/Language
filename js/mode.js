@@ -57,7 +57,7 @@ const Mode = {
   // The bar on top: who plays or the way back, where we are, and the coins.
   bar() {
     if (!this.go || !S || !$('#gobar')) return; const l = World.lang(), map = tabNow === 'map', deep = tabNow === 'rewards' && this.shelf, title = deep ? this.pass ? passName(PASS[this.pass]) : this.tierName(deep) : !map ? t(PAGENAME[tabNow] || tabNow) : l ? langName(l) : S.name;
-    document.body.toggleAttribute('data-deep', !!deep); const me = $('.gome'), look = JSON.stringify(S.av); if (me.dataset.look !== look) { me.dataset.look = look; me.innerHTML = avatar({ ...S.av }, { view: 'head' }); } me.setAttribute('aria-label', t('profile')); $('.gotitle').textContent = title; $('#gobar .mycoins').setAttribute('aria-label', `${t('coins')}: ${S.coins}. ${t('shop')}`);
+    document.body.toggleAttribute('data-deep', !!deep); const me = $('.gome'), look = JSON.stringify(S.av); if (me.dataset.look !== look) { me.dataset.look = look; me.innerHTML = avatar({ ...S.av }, { view: 'head' }); } me.setAttribute('aria-label', t('profile')); $('.gotitle').innerHTML = (map && !l ? staffMark(S.uid) : '') + esc(title); $('#gobar .mycoins').setAttribute('aria-label', `${t('coins')}: ${S.coins}. ${t('shop')}`);
   },
   levels() {
     const d = $('#dock'); if (!d) return; this.hung = null; Paint.dirty = true; const l = this.go && S && World.mode === 'cont' ? World.pins() : [];

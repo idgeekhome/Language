@@ -152,7 +152,7 @@ setInterval(() => Social.poll(), 3000);
 
 /* ---------- The friends screen, opened from the profile ---------- */
 let friendTab = 'fNow', chatWith = null, foundText = '', userFrom = 'board';
-const faceName = u => { const hid = S.hide[u.id]; return `<span class="bface">${hid ? blank : avatar(u.av, { view: 'head' })}</span><span class="bname">${hid ? `<b>${esc(t('hidden'))}</b>` : `<b dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></b>${itemArt(u.av.title)}`}</span>`; };
+const faceName = u => { const hid = S.hide[u.id]; return `<span class="bface">${hid ? blank : avatar(u.av, { view: 'head' })}</span><span class="bname">${hid ? `<b>${esc(t('hidden'))}</b>` : `<b dir="ltr">${staffMark(u.uid)}${esc(u.name)} <small>#${esc(u.tag)}</small></b>${itemArt(u.av.title)}`}</span>`; };
 const viewUser = (u, from) => { userView = u; userFrom = from; Sound.play('whoosh'); open('user'); };
 // The button that fits how two players stand.
 function linkBtn(u, cls = '') {
@@ -224,7 +224,7 @@ const Chat = {
     catch (e) { if (this.uid === uid) { this.sent = was; this.list = this.list.filter(x => x !== m); draw(); } Sound.play('wrong'); toast(ICON.cross, t(e.message === 'HTTP403' ? 'fCant' : 'netErr')); return false; }
   },
   bubble(m, mine, cls = '', name = '', raw = false) {
-    const e = EMOTES[m.e], s = String(m.text || '').slice(0, 200); return `<div class="msg ${mine ? 'mine' : 'them'} ${cls} ${e ? '' : 'wordy'}">${name ? `<em dir="ltr">${esc(name)}</em>` : ''}${e ? `<span class="em">${e}</span><b>${esc(t('e' + m.e))}</b>` : `<p dir="auto">${esc(raw || mine ? s : cleanText(s))}</p>`}<small>${new Date(m.at).toLocaleTimeString(uiLang(), { hour: 'numeric', minute: '2-digit' })}</small></div>`;
+    const e = EMOTES[m.e], s = String(m.text || '').slice(0, 200); return `<div class="msg ${mine ? 'mine' : 'them'} ${cls} ${e ? '' : 'wordy'}">${name ? `<em dir="ltr">${staffMark(m.from)}${esc(name)}</em>` : ''}${e ? `<span class="em">${e}</span><b>${esc(t('e' + m.e))}</b>` : `<p dir="auto">${esc(raw || mine ? s : cleanText(s))}</p>`}<small>${new Date(m.at).toLocaleTimeString(uiLang(), { hour: 'numeric', minute: '2-digit' })}</small></div>`;
   },
 
   /* What admins see: all chats of the last day, and everything in one of them. */
@@ -234,7 +234,7 @@ const Chat = {
     try { this.all = await OnlineSocial.chats(); people = await Social.people([...new Set(this.all.flatMap(c => c.who))]); } catch (e) { if (live()) box.innerHTML = none(e.message === 'HTTP403' ? 'adRules' : 'netErr'); return; } if (!live()) return;
     const of = id => { const u = people.find(x => x.uid === id) || Players.all?.find(x => x.uid === id); return u ? `${u.name}#${u.tag}` : '?'; };
     const draw = () => {
-      box.innerHTML = this.all.slice(0, this.many).map((c, i) => `<button class="brow bopen adchat" data-c="${i}">${ICON.chat}<b dir="ltr">${c.who.map(id => esc(of(id))).join(' · ')}</b><small>${esc(whenText(c.at))}</small></button>`).join('') + (this.all.length > this.many ? `<button class="btn wide" data-all>${esc(t('more'))} (${this.all.length - this.many})</button>` : '') || none('adNoMsg');
+      box.innerHTML = this.all.slice(0, this.many).map((c, i) => `<button class="brow bopen adchat" data-c="${i}">${ICON.chat}<b dir="ltr">${c.who.map(id => staffMark(id) + esc(of(id))).join(' · ')}</b><small>${esc(whenText(c.at))}</small></button>`).join('') + (this.all.length > this.many ? `<button class="btn wide" data-all>${esc(t('more'))} (${this.all.length - this.many})</button>` : '') || none('adNoMsg');
       if ($('[data-all]', box)) $('[data-all]', box).onclick = () => { this.many += 24; Sound.play('tap'); draw(); };
       $$('[data-c]', box).forEach(x => x.onclick = async () => {
         const c = this.all[x.dataset.c]; if (x.disabled) return; x.disabled = true; Sound.play('tap'); let l; try { l = await OnlineSocial.log(c.pair, Date.now() - DAY); } catch { return toast(ICON.cross, t('netErr')); } finally { x.disabled = false; } if (!live()) return;
