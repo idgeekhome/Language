@@ -16,6 +16,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/versions.js` | the three versions of every language: what each one says differently |
 | `js/social.js` | friends, requests, emojis, blocking |
 | `js/tutorial.js` | the tutorial for new players, replayed from Settings |
+| `js/mode.js`, `css/go.css` | the list of pages, and the "On the go" arrangement for phones |
 | `js/props.js` | the emblems, props and pets that only one pass has |
 | `js/gifts.js` | gifts for friends: wrapping paper, sending and unwrapping |
 | `js/timed.js` | the 52 time limited passes; five are on sale at a time (three weekly, two monthly), picked by date |

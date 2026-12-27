@@ -8,7 +8,7 @@ const Tour = {
     { say: 'quizT', tab: 'quiz', look: '#nav [data-tab=quiz]' }, { say: 'tut5', tab: 'rewards', look: '#nav [data-tab=rewards]' }, { say: 'tut6', tab: 'shop', look: '#nav [data-tab=shop]' }, { say: 'tut7', tab: 'profile', look: '#nav [data-tab=profile]' },
     { say: 'tut8', look: '#diffBtn' }, { say: 'tut9', tab: 'settings', look: '#nav [data-tab=settings]' },
   ],
-  behind: ['#map', '#backBtn', '#langBtn', '#boardBtn', '#diffBtn', '#panel', '#nav'],
+  behind: ['#map', '#backBtn', '#langBtn', '#boardBtn', '#diffBtn', '#panel', '#nav', '#gobar', '#dock'],
   async start() {
     if (this.on || !S || Lesson.on) return; this.on = true; this.at = 0; const el = $('#tour');
     if (tabNow !== 'map') open('map'); while (World.busy) await wait(100); if (World.mode === 'cont') await World.toWorld(true); if (!this.on) return;
@@ -35,8 +35,8 @@ const Tour = {
   },
   // Puts the spotlight around its target and the bubble on the free side of the screen.
   place() {
-    const el = $('#tour'), g = $('.guide', el), spot = $('.spot', el), s = this.steps[this.at], x = s.look && $(s.look); if (!g) return;
-    g.classList.toggle('low', !!x && !x.closest('#nav')); g.classList.toggle('high', !!x && !!x.closest('#nav')); spot.classList.toggle('none', !x); if (!x) return;
+    const el = $('#tour'), g = $('.guide', el), spot = $('.spot', el), s = this.steps[this.at], x = s.look && ($(s.look) || $('#nav [data-tab=more]')); if (!g) return;
+    const dock = !!x && Mode.go && !x.closest('#nav'); g.classList.toggle('dock', dock); g.classList.toggle('low', !!x && !dock && !x.closest('#nav')); g.classList.toggle('high', !!x && !!x.closest('#nav')); spot.classList.toggle('none', !x); if (!x) return;
     // Signs swing and tabs grow, so the box is taken from their layout, not from how they look at this moment.
     const p = x.closest('#nav') ? View.rect($('#nav')) : null, r = p ? { left: p.left + x.offsetLeft, top: p.top + x.offsetTop, width: x.offsetWidth, height: x.offsetHeight } : View.rect(x), m = p ? 5 : 9;
     Object.assign(spot.style, { left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + m * 2 + 'px', height: r.height + m * 2 + 'px' });
