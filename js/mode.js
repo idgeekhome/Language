@@ -75,4 +75,4 @@ const Mode = {
   wire(b) { $$('[data-mode-to]', b).forEach(x => x.onclick = () => { if ((x.dataset.modeTo === 'go') === this.go) return; Device.set({ ui: x.dataset.modeTo }); this.left = null; this.part.settings = 2; // the tab with this choice
      Device.fit(); Sound.play('whoosh'); const card = () => $('.modes', b).getBoundingClientRect().top; open('settings'); if (this.go) Place.at(0); else Place.at(b.scrollTop + (card() - 90) / View.k); }); },
 };
-const PAGENAME = { rewards: 'passes', user: 'profile' };
+const PAGENAME = { rewards: 'passes', user: 'profile', aduser: 'admin' };

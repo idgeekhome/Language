@@ -68,7 +68,7 @@ const LocalSocial = {
 const Social = {
   friends: [], got: [], asked: [], blocked: [], inbox: {}, gifts: [], who: new Map(), ready: false, at: 0, turn: 0,
   get store() { return Cloud.on ? OnlineSocial : LocalSocial; },
-  get can() { return !!S && !S.guest && (!Cloud.on || !!S.uid); },
+  get can() { return !!S && !S.guest && !Players.main && (!Cloud.on || !!S.uid); },
   reset() { Object.assign(this, { friends: [], got: [], asked: [], blocked: [], inbox: {}, gifts: [], ready: false, at: 0 }); this.who.clear(); this.turn++; this.dots(); },
   isMe(u) { return u.id === S.pid || this.can && u.uid === this.store.me; },
   // How this player and another one stand: friend, got (they asked), asked (this player asked), blocked, or nothing yet.

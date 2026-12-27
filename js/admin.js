@@ -1,13 +1,13 @@
 // The Admin tab, and admin mode: changing the shop, passes, quiz and text right where they are, for all players.
 'use strict';
 const Admin = {
-  picking: false, q: '', lang: '', who: '', hit: null, admins: null, bans: null,
+  picking: false, q: '', lang: '', who: '', many: 12, admins: null, bans: null,
   get on() { return isAdmin && !!Device.get().adm; },
   bar() { this.picking &&= this.on; document.body.classList.toggle('admode', this.on); document.body.classList.toggle('adpick', this.picking); $('#adbar').innerHTML = `<button class="btn ${this.picking ? 'go' : ''}" aria-pressed="${this.picking}" aria-label="${esc(t('adText'))}" title="${esc(t('adText'))}">${ICON.pencil}</button>`; },
   fail(e) { Sound.play('wrong'); toast(ICON.cross, t(e.message === 'HTTP403' ? 'adRules' : 'netErr'), 3500); },
   // Saves one change for all players and draws the screen again.
   async put(f) { try { await Live.edit(f); Sound.play('claim'); toast(ICON.tick, t('adLive')); } catch (e) { this.fail(e); } if (!S || Lesson.on) return; World.texts(); Mode.fit(); this.bar(); if (tabNow !== 'map') open(tabNow); },
-  reset() { Object.assign(this, { picking: false, q: '', lang: '', who: '', hit: null, admins: null, bans: null }); this.bar(); },
+  reset() { Object.assign(this, { picking: false, q: '', lang: '', who: '', many: 12, admins: null, bans: null }); Players.reset(); this.bar(); },
   btn: (k, id, cls = '', icon = '') => `<button class="btn small ${cls}" data-adm="${id}">${icon}${esc(t(k))}</button>`,
 
   /* ---------- Shop ---------- */
@@ -91,17 +91,17 @@ const Admin = {
   always: uid => (window.JARGON_ADMINS || []).includes(uid),
   isOne(uid) { return this.always(uid) || !!this.admins?.some(a => a.uid === uid); },
   ban(uid) { return this.bans?.find(b => b.uid === uid && (b.until === 0 || b.until > Date.now())); },
-  acts(uid) { const one = this.isOne(uid), ban = this.ban(uid); return this.always(uid) ? `<small class="note">${esc(t('adOwner'))}</small>` : one ? this.btn('adDrop', 'drop', 'ghost') : ban ? this.btn('adBan', 'ban', 'ghost', ICON.gTime) + this.btn('adUnban', 'free', 'go') : this.btn('adAdd', 'add') + this.btn('adBan', 'ban', 'red'); },
+  acts(uid) { const one = this.isOne(uid), ban = this.ban(uid); return (Players.may(uid) ? this.btn('edGo', 'edit', 'go', ICON.pencil) : '') + (uid === MAIN.uid ? '' : this.always(uid) ? `<small class="note">${esc(t('adOwner'))}</small>` : one ? this.btn('adDrop', 'drop', 'ghost') : ban ? this.btn('adBan', 'ban', 'ghost', ICON.gTime) + this.btn('adUnban', 'free', 'go') : this.btn('adAdd', 'add') + this.btn('adBan', 'ban', 'red')); },
   row(u, note = '') { return `<div class="brow adplayer" data-uid="${esc(u.uid)}" data-name="${esc(u.name + '#' + u.tag)}"><span class="bopen">${u.av ? faceName(u) : `<span class="bface">${blank}</span><span class="bname"><b dir="ltr">${esc(u.name)} <small>#${esc(u.tag)}</small></b></span>`}</span><span class="fbtns">${note ? `<small class="note">${esc(note)}</small>` : ''}${this.acts(u.uid)}</span></div>`; },
   async act(k, uid, name, again) {
-    Sound.play('tap'); let until = 0;
+    if (k === 'edit') return Players.show(uid); Sound.play('tap'); let until = 0;
     if (k === 'add' && !await ask(`<h2>${esc(t('adAdd'))}</h2><p dir="ltr"><b>${esc(name)}</b></p><p>${esc(t('adAddQ'))}</p>`, [[t('cancel'), 'ghost', 0], [t('adAdd'), 'go', 1]])) return;
     if (k === 'drop' && !await ask(`<h2>${esc(t('adDrop'))}</h2><p dir="ltr"><b>${esc(name)}</b></p>`, [[t('cancel'), 'ghost', 0], [t('adDrop'), 'red', 1]])) return;
     if (k === 'ban' && (until = await this.howLong(name)) == null) return;
     try {
       const s = OnlineSocial, by = Cloud.tok?.uid || S.uid, at = Date.now(); if (k === 'add') await s.put('/admins/' + uid, { name, by, at }); if (k === 'drop') await s.del('/admins/' + uid); if (k === 'free') await s.del('/bans/' + uid);
       if (k === 'ban') { await s.put('/bans/' + uid, { name, by, at, until }); await s.del('/board/' + uid).catch(() => { }); Social.who.delete(uid); }
-      Sound.play('claim'); if (k === 'drop' && uid === S.uid) { await Live.sync(); return; } await this.load();
+      Sound.play('claim'); if (k === 'drop' && uid === by) { await Live.sync(); return; } await this.load();
     } catch (e) { this.fail(e); } again();
   },
   // How long a ban lasts. Gives the moment it ends, 0 for never, or null when the admin changed their mind.
@@ -123,7 +123,7 @@ const Admin = {
 function panelAdmin(b) {
   Admin.lang ||= S.lang; const L = Admin.lang, part = (k, body) => `<section class="sset"><h2 class="sh">${esc(t(k))}</h2>${body}</section>`, tabs = [['shop', 'shop'], ['rewards', 'passes'], ['quiz', 'quiz']];
   b.innerHTML = `<header class="phead"><h1>${esc(t('admin'))}</h1></header>${part('adMode', `<div class="card-s"><label class="srow"><span>${esc(t('adMode'))}</span><input type="checkbox" role="switch" id="adon" ${Admin.on ? 'checked' : ''}><i></i></label><p class="note">${esc(t('adModeT'))}</p><div class="adgo">${tabs.map(([k, n]) => `<button class="btn small" data-go="${k}" ${Admin.on ? '' : 'disabled'}>${ICON[k]}${esc(t(n))}</button>`).join('')}</div></div>`)}
-${part('fFind', `<form class="ffind adfind"><label for="adwho">${esc(t('fHint', { x: 'Name#1234' }))}</label><div><input id="adwho" class="field" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(Admin.who)}"><button class="btn go">${esc(t('fFind'))}</button></div>${errLine}</form><div class="adhit"></div>`)}${part('adAdmins', '<div class="adlist a"></div>')}${part('adBans', '<div class="adlist b"></div>')}
+${part('edPlayers', `<form class="ffind adfind"><div><input id="adwho" class="field" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="${esc(t('fFind'))}" placeholder="Name#1234" value="${esc(Admin.who)}"><button class="btn go">${esc(t('fFind'))}</button></div></form><div class="adhit" aria-live="polite"></div>`)}${part('adAdmins', '<div class="adlist a"></div>')}${part('adBans', '<div class="adlist b"></div>')}
 ${part('adText', `<div class="card-s adform"><p class="note">${esc(t('adTextT'))}</p><select class="field" id="adlang" aria-label="${esc(t('appLang'))}">${langOptions(L)}</select><input class="field" id="adq2" type="search" dir="auto" autocomplete="off" aria-label="${esc(t('fFind'))}" placeholder="${esc(t('fFind'))}" value="${esc(Admin.q)}"><div class="langs one adtexts"></div></div>`)}${part('quiz', Admin.quizCard())}`;
   Admin.quizWire(b); const live = () => tabNow === 'admin' && b.contains(lists[0]), lists = $$('.adlist', b), again = () => { if (live()) draw(); };
   $('.srow', b).onclick = e => { const i = $('#adon'); if (e.target === i) return; e.preventDefault(); i.focus({ preventScroll: true }); i.click(); };
@@ -134,14 +134,18 @@ ${part('adText', `<div class="card-s adform"><p class="note">${esc(t('adTextT'))
     if (!Admin.admins) { try { await Admin.load(); } catch (e) { if (live()) lists[0].innerHTML = `<p class="note card-s">${esc(t(e.message === 'HTTP403' ? 'adRules' : 'netErr'))}</p>`; return; } if (!live()) return; }
     const bans = Admin.bans.filter(x => Admin.ban(x.uid)).sort((x, y) => y.at - x.at), all = [...(window.JARGON_ADMINS || []).map(uid => ({ uid })), ...Admin.admins.filter(x => !Admin.always(x.uid))], people = await Social.people([...all, ...bans].map(x => x.uid)).catch(() => []), of = x => people.find(u => u.uid === x.uid) || split(x.uid, x.name || (x.uid === S.uid ? fullName(S) : '')); if (!live()) return;
     lists[0].innerHTML = all.map(x => Admin.row(of(x))).join(''); lists[1].innerHTML = bans.map(x => Admin.row(of(x), x.until ? t('adUntil', { t: whenText(x.until) }) : t('adEver'))).join('') || `<p class="note card-s">${esc(t('adNoBan'))}</p>`;
-    $('.adhit', b).innerHTML = Admin.hit ? Admin.row(Admin.hit) : ''; $$('.adlist,.adhit', b).forEach(wire); applyDir();
+    lists.forEach(wire); applyDir(); find();
+  }
+  // All players, or the ones whose name has what was typed. The names come first and the faces a moment later.
+  let turn = 0; const hits = $('.adhit', b);
+  async function find() {
+    const me = ++turn, on = () => live() && me === turn; if (!Players.all) { hits.innerHTML = `<p class="note card-s">${esc(t('checking'))}</p>`; try { await Players.load(); } catch (e) { if (on()) hits.innerHTML = `<p class="note card-s">${esc(t(e.message === 'HTTP403' ? 'adRules' : 'netErr'))}</p>`; return; } if (!on()) return; }
+    const q = Admin.who.replace(/\s/g, '').toLowerCase(), l = Players.all.filter(u => (u.name + '#' + u.tag).toLowerCase().includes(q)), some = l.slice(0, Admin.many), show = faces => { hits.innerHTML = (some.map(u => Admin.row({ ...faces.find(x => x.uid === u.uid), ...u })).join('') || `<p class="note card-s">${esc(t('adNone'))}</p>`) + (l.length > some.length ? `<button class="btn wide" data-all>${esc(t('more'))} (${l.length - some.length})</button>` : ''); wire(hits); if ($('[data-all]', hits)) $('[data-all]', hits).onclick = () => { Admin.many += 24; Sound.play('tap'); find(); }; applyDir(); };
+    show(some.map(u => Social.who.get(u.uid)?.u).filter(Boolean)); const faces = await Social.people(some.map(u => u.uid)).catch(() => []); if (on() && faces.length) show(faces);
   }
   draw();
-  $('.adfind', b).onsubmit = async e => {
-    e.preventDefault(); const err = $('.adfind .err', b), full = $('#adwho').value.replace(/\s/g, '').toLowerCase(); Admin.who = $('#adwho').value.trim(); Admin.hit = null; err.textContent = ''; $('.adhit', b).innerHTML = ''; if (!full) return;
-    if (!/^\w{3,16}#\d{4}$/.test(full)) { err.textContent = t('fHint', { x: 'Name#1234' }); return Sound.play('wrong'); }
-    try { const [name, tag] = full.split('#'), d = await Cloud.call('GET', null, false, Cloud.nameDoc(name, tag)); if (!live()) return; if (!d) { err.textContent = t('fMiss'); return Sound.play('off'); } const uid = d.fields.uid.stringValue; Admin.hit = (await OnlineSocial.people([uid]))[0] || split(uid, $('#adwho').value.replace(/\s/g, '')); Sound.play('pop'); again(); } catch { err.textContent = t('netErr'); }
-  };
+  let wait = 0; const look = () => { Admin.who = $('#adwho').value.trim(); Admin.many = 12; if (Admin.admins) find(); };
+  $('.adfind', b).onsubmit = e => { e.preventDefault(); clearTimeout(wait); $('#adwho').blur(); look(); }; $('#adwho').oninput = () => { clearTimeout(wait); wait = setTimeout(() => { if (live()) look(); }, 250); };
   const texts = () => { const q = Admin.q.trim().toLowerCase(), mine = Live.d.text[Admin.lang] || {}, l = Admin.texts(Admin.lang).filter(([k, s]) => q ? s.toLowerCase().includes(q) : mine[k]).slice(0, 40), box = $('.adtexts', b); if (!box) return; box.innerHTML = l.map(([k, s]) => `<button data-v="${k}" class="${mine[k] ? 'on' : ''}"><b dir="auto">${esc(s)}</b></button>`).join('') || (q ? `<p class="note">${esc(t('adNone'))}</p>` : ''); $$('[data-v]', box).forEach(x => x.onclick = () => Admin.editText(Admin.lang, x.dataset.v)); };
   $('#adq2').oninput = e => { Admin.q = e.target.value; texts(); }; $('#adlang').onchange = async e => { try { await loadLang(e.target.value); Admin.lang = e.target.value; texts(); } catch { e.target.value = Admin.lang; toast(ICON.cross, t('netErr')); } }; texts();
 }

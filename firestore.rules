@@ -4,6 +4,12 @@ service cloud.firestore {
     // Admins. The permanent ones are fixed here by the ids of their accounts, so a changed name can't pass it on and nobody can remove them. The others are in the "admins" collection.
     function permanent() { return ['6Y6PGI5veqTR6wYNHOLPGCUnV7R2', 'fy1Xcmr82gaOcVwksotufOPmtPk1']; }
     function isAdmin() { return request.auth != null && (request.auth.uid in permanent() || exists(/databases/$(db)/documents/admins/$(request.auth.uid))); }
+    // The account all admins share (Main #1783). Nobody signs in to it, so it has no password: being an admin is what gives access.
+    function shared() { return 'main1783user'; }
+    // Admins can change every player, but not another admin. A player can change their own things, unless they are banned.
+    function free(uid) { return !(uid in permanent()) && !exists(/databases/$(db)/documents/admins/$(uid)); }
+    function edits(uid) { return isAdmin() && free(uid); }
+    function owns(uid) { return request.auth != null && request.auth.uid == uid && !banned(); }
     // A ban ends at a time in milliseconds, or never when that is 0.
     function ban() { return /databases/$(db)/documents/bans/$(request.auth.uid); }
     function banned() { return exists(ban()) && (get(ban()).data.until == 0 || get(ban()).data.until > request.time.toMillis()); }
@@ -14,7 +20,7 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(['name', 'by', 'at'])
                     && request.resource.data.name is string && request.resource.data.name.size() < 40
                     && request.resource.data.by == request.auth.uid
-                    && !exists(/databases/$(db)/documents/bans/$(uid));
+                    && uid != shared() && !exists(/databases/$(db)/documents/bans/$(uid));
     }
     // Players who can't play, for some time or for good. Admins can't be banned; they have to be removed as an admin first.
     match /bans/{uid} {
@@ -25,7 +31,7 @@ service cloud.firestore {
                             && request.resource.data.name is string && request.resource.data.name.size() < 40
                             && request.resource.data.by == request.auth.uid
                             && request.resource.data.until is int && request.resource.data.until >= 0
-                            && !(uid in permanent()) && !exists(/databases/$(db)/documents/admins/$(uid));
+                            && uid != shared() && free(uid);
     }
     // What admins changed in the app: shop, passes, quiz and text. Everyone reads it, also before signing in.
     match /config/live {
@@ -35,21 +41,27 @@ service cloud.firestore {
                             && request.resource.data.data is string && request.resource.data.data.size() < 300000
                             && request.resource.data.by == request.auth.uid;
     }
-    // A player's whole save: only its owner can see or change it, and not while banned.
+    // A player's whole save: only its owner and admins can see or change it. "rev" counts what admins changed, "ops" lists the last of it and "lock" says what is locked.
+    // A device that has not seen the newest change yet can't save over it: it gets that change first.
+    function same(k, d) { return request.resource.data.get(k, d) == resource.data.get(k, d); }
     match /players/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid && !banned();
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if owns(uid) || edits(uid);
+      allow update: if edits(uid)
+                    || owns(uid) && (isAdmin()
+                                     || same('rev', 0) && same('ops', '') && same('lock', '')
+                                        && (!resource.data.get('lock', '').matches('.*name.*') || same('name', '')));
     }
-    // The public part of a player, for the leaderboards: any player can read it, only its owner can change it. An admin who bans someone also takes them off the leaderboards.
+    // The public part of a player, for the leaderboards: any player can read it, only its owner and admins can change it. An admin who bans someone also takes them off the leaderboards.
     match /board/{uid} {
       allow read: if request.auth != null;
       allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
-      allow create, update: if request.auth != null
-                            && request.auth.uid == uid
+      allow create, update: if (owns(uid) || edits(uid))
                             && request.resource.data.me is string
                             && request.resource.data.me.size() < 60000
-                            && request.resource.data.size() < 100
-                            && !banned();
+                            && request.resource.data.size() < 100;
     }
     // Who has which name and number, like "dawson.5826". The first player to take one keeps it.
     match /names/{name} {
@@ -57,10 +69,9 @@ service cloud.firestore {
       allow create: if request.auth != null
                     && name.matches('^[a-z0-9_]{3,16}[.][0-9]{4}$')
                     && request.resource.data.keys().hasOnly(['uid'])
-                    && request.resource.data.uid == request.auth.uid
-                    && !banned();
+                    && (owns(request.resource.data.uid) || edits(request.resource.data.uid));
       allow delete: if request.auth != null
-                    && resource.data.uid == request.auth.uid;
+                    && (resource.data.uid == request.auth.uid || edits(resource.data.uid));
     }
     // Friends. One document for two players, named with both ids in order: who asked, and whether the other said yes.
     function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }

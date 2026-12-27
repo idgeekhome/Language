@@ -304,7 +304,7 @@ function nav() {
   $('#nav').innerHTML = Mode.tabs().map(k => `<button data-tab="${k}" class="${Mode.on(k) ? 'on' : ''}" aria-label="${esc(t(TABNAME[k] || k))}" ${Mode.on(k) ? 'aria-current="page"' : ''}>${ICON[k]}<span>${esc(t(TABNAME[k] || k))}</span></button>`).join(''); applyDir(); Admin.bar();
 }
 $('#nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; if (k === 'more') return void Mode.more(); if (k === tabNow) { if (k === 'map' && World.mode === 'cont') World.toWorld(); if (k === 'rewards' && Mode.go && Mode.shelf) Mode.up(true); return; } Sound.play(k === 'map' ? 'down' : 'whoosh'); open(k); };
-const PANELS = { quiz: panelQuiz, profile: panelProfile, rewards: panelRewards, shop: panelShop, settings: panelSettings, board: panelBoard, user: panelUser, friends: panelFriends, chat: panelChat, admin: b => panelAdmin(b) };
+const PANELS = { quiz: panelQuiz, profile: panelProfile, rewards: panelRewards, shop: panelShop, settings: panelSettings, board: panelBoard, user: panelUser, friends: panelFriends, chat: panelChat, admin: b => panelAdmin(b), aduser: b => panelPlayer(b) };
 // Where a panel is scrolled to. Only the player's own scrolling changes it: when a tap makes the page shorter, room stays below so that nothing jumps.
 const Place = {
   y: 0,
@@ -322,7 +322,7 @@ const Place = {
 Place.start();
 // Panels are sheets that rise from below. The map stays where it is behind them.
 function open(k) {
-  const same = k === tabNow; if (!same) k === 'map' ? World.mode === 'world' && World.arrive() : World.leave(); tabNow = k; Device.set({ tab: { user: 'board', chat: 'friends' }[k] || k }); document.body.dataset.tab = k; $$('#nav [data-tab]').forEach(b => { const on = Mode.on(b.dataset.tab); b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  const same = k === tabNow; if (!same) k === 'map' ? World.mode === 'world' && World.arrive() : World.leave(); tabNow = k; Device.set({ tab: { user: 'board', chat: 'friends', aduser: 'admin' }[k] || k }); document.body.dataset.tab = k; $$('#nav [data-tab]').forEach(b => { const on = Mode.on(b.dataset.tab); b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   const p = $('#panel'), b = $('#pbody'); document.body.classList.toggle('panel-open', k !== 'map'); if (k === 'map') { p.classList.remove('open'); Mode.bar(); return World.challenge(); }
   if (!same && k === 'rewards') { passTab = 'owned'; passView = S.pass; Mode.shelf = Mode.pass = null; }
   const rows = same ? ['.mlangs', '.tiers', '.passes'].map(q => [q, $(q, b)?.scrollLeft]) : [], shown = same ? $$('details', b).map(d => d.open) : [], y = same ? Place.y : 0; if (!same) Place.at(0);
@@ -352,7 +352,7 @@ function panelProfile(b) {
   if (!$('.wordbox', b)) wordsOpen = false;
   const live = S.streak.day >= dayNo() - 1 ? S.streak.n : 0, mine = Object.keys(S.prog).filter(l => S.prog[l].n).sort((x, y) => S.prog[y].n - S.prog[x].n);
   if (!mine.includes(langView)) langView = S.learn && mine.includes(S.learn.lang) ? S.learn.lang : mine[0] || null;
-  b.innerHTML = `${headRow('profile').replace('<span class="mycoins ">', `<button class="btn" id="pfriends">${ICON.friends}${esc(t('friends'))}<i class="count" hidden></i></button><span class="mycoins ">`)}<div class="hero">${sceneBg(S.av)}${model(S.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(S.name)} <small>#${esc(S.tag)}</small>${S.guest ? '' : `<button class="mini" id="pname" aria-label="${esc(t('rename'))}" title="${esc(t('rename'))}">${ICON.pencil}</button>`}</h2>${itemArt(S.av.title || STARTER.title[0])}</div><button class="btn go" id="pedit">${esc(t('edit'))}</button></div>${S.guest ? `<p class="note guestnote">${ICON.warn}<span>${esc(t('guestOn'))}</span></p>` : ''}
+  b.innerHTML = `${headRow('profile').replace('<span class="mycoins ">', `<button class="btn" id="pfriends">${ICON.friends}${esc(t('friends'))}<i class="count" hidden></i></button><span class="mycoins ">`)}<div class="hero">${sceneBg(S.av)}${model(S.av)}</div><div class="who-am"><div><h2 dir="ltr">${esc(S.name)} <small>#${esc(S.tag)}</small>${S.guest || Players.main ? '' : `<button class="mini" id="pname" aria-label="${esc(t('rename'))}" title="${esc(t('rename'))}">${ICON.pencil}</button>`}</h2>${itemArt(S.av.title || STARTER.title[0])}</div><button class="btn go" id="pedit">${esc(t('edit'))}</button></div>${S.guest ? `<p class="note guestnote">${ICON.warn}<span>${esc(t('guestOn'))}</span></p>` : ''}
 ${statRow(S.xp, S.st.levels, val.words(), live)}
 <div class="ptitle"><h2>${esc(t('learned'))}</h2></div>${mine.length ? `<p class="sub">${esc(t('learning'))}</p>${langTabs(mine, langView)}<div class="card-s wordbox"></div>` : `<div class="card-s"><p class="empty">${ICON.map}${esc(t('noWords'))}</p></div>`}<div class="achwrap"></div>`;
   const words = async () => {
@@ -362,10 +362,11 @@ ${statRow(S.xp, S.st.levels, val.words(), live)}
     box.innerHTML = `<button class="lbar" aria-expanded="${wordsOpen}"><b>${esc(t('words'))}</b><div class="bar"><i style="width:${100 * know.length / T.w.length}%"></i></div><b dir="ltr">${know.length}/${T.w.length}</b><i class="arr"></i></button><div class="wlist" ${wordsOpen ? '' : 'hidden'}>${bad.length ? part('struggled', bad.length, `<div class="wchips">${bad.map(w => chip(w, 'bad')).join('')}</div>`) : ''}${full.length ? part('mastered', full.length, `<div class="wchips">${full.map(w => chip(w, 'full')).join('')}</div>`) : ''}${part('learnedN', know.length - full.length, `<div class="wchips">${know.filter(w => !full.includes(w)).map(w => chip(w)).join('')}</div>`)}</div>`;
     $('.lbar', box).onclick = e => { wordsOpen = !wordsOpen; Sound.play(wordsOpen ? 'pop' : 'off'); e.currentTarget.setAttribute('aria-expanded', wordsOpen); $('.wlist', box).hidden = !wordsOpen; };
   }, ach = () => achBlock(b, langView, a => !!achDone(a, langView), a => a.get(a.g === 'other' ? null : langView ? progOf(langView) : NO_LANG));
-  words(); ach(); $$('[data-ml]', b).forEach(x => x.onclick = () => { langView = x.dataset.ml; wordsOpen = false; Sound.play('tap'); $$('[data-ml]', b).forEach(y => y.setAttribute('aria-selected', y === x)); words(); ach(); }); $('#pedit').onclick = () => edit(); if (!S.guest) $('#pname').onclick = rename; $('#pfriends').onclick = () => { Sound.play('whoosh'); open('friends'); }; Social.dots();
+  words(); ach(); $$('[data-ml]', b).forEach(x => x.onclick = () => { langView = x.dataset.ml; wordsOpen = false; Sound.play('tap'); $$('[data-ml]', b).forEach(y => y.setAttribute('aria-selected', y === x)); words(); ach(); }); $('#pedit').onclick = () => edit(); if ($('#pname')) $('#pname').onclick = rename; $('#pfriends').onclick = () => { Sound.play('whoosh'); open('friends'); }; Social.dots();
 }
 // A new name keeps the number when that is still free, and moves the save to the new name.
 async function rename() {
+  if (Players.shut('name')) return;
   let want = ''; const online = S.uid && Cloud.on, old = acctKey(fullName(S)), y = await ask(`<h2>${esc(t('rename'))}</h2><label for="rname">${esc(t('username'))}</label><input id="rname" class="field" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="${esc(S.name)}"><p class="err" id="rerr" role="alert"></p>`, [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], m => {
     const i = $('#rname'), ok = $('[data-b="1"]', m), see = () => { want = i.value.trim(); const bad = nameProblem(want); $('#rerr').textContent = bad && want.length > 2 ? t(bad) : ''; ok.disabled = !!bad || want === S.name; }; i.oninput = see; see(); i.focus(); i.select();
   }, online && (async () => { await Cloud.rename(want); }));
@@ -416,6 +417,7 @@ function panelUser(b) {
 }
 
 async function edit(slot) {
+  if (Players.shut('char')) return;
   const av = { ...S.av }, y = await ask('<div id="mded"></div>', [[t('cancel'), 'ghost', 0], [t('save'), 'go', 1]], m => { $('.box', m).classList.add('big'); editor($('#mded'), av, slot); });
   if (y) { S.av = av; S.st.char++; Sound.play('claim'); save(); checkAch(); if (tabNow !== 'map') open(tabNow); }
 }
@@ -427,6 +429,7 @@ function inTier(k) { return k === 'owned' ? Object.keys(S.passes).map(id => PASS
 const passFace = p => (p.rewards.find(r => /^hat:[pt]-/.test(r.item)) || p.rewards.find(r => /^hat/.test(r.item))).item; // the picture on its card
 const outfit = p => ({ ...S.av, neck: '', ...Object.fromEntries(p.rewards.filter(r => r.item && !r.item.startsWith('glasses:b-')).map(r => [slotOf(r.item), r.item])) });
 function panelRewards(b) {
+  if (Players.closed(b, 'rewards', 'passes')) return;
   if (Mode.passes(b)) return;
   const was = ['.tiers', '.passes'].map(q => $(q, b)?.scrollLeft), kept = passRow === passTab; passRow = passTab; // the rows stay where they are after a tap
   if (passTab !== 'owned' && !inTier(passTab).length) { passTab = 'owned'; passView = S.pass; } passView ||= S.pass; const P = PASS[passView], own = !!S.passes[P.id], lv = passLevel(P.id), xp = own ? S.passes[P.id].xp : 0, step = stepXp(P.id), ends = Object.fromEntries(limitedNow().map(x => [x.p.id, x.end])), cl = own ? claimable(P.id) : [];
@@ -445,7 +448,7 @@ ${P.tier === 'limited' ? `<p class="sub limnote">${esc(t('limNote'))}</p>` : ''}
   if ($('#pall')) $('#pall').onclick = async () => { const g = take(cl); Sound.play('claim'); confetti(); again(); checkAch(); await ask(`<h2>${esc(t('newReward'))}</h2><div class="haul">${g.c ? `<span>${ICON.coin}<b>${g.c}</b></span>` : ''}${g.items.slice(0, 24).map(i => `<span class="${rClass(i)}">${itemArt(i)}</span>`).join('')}</div>`, [[t('cont'), 'go', 1]]); };
   $$('[data-r]', b).forEach(x => x.onclick = async () => {
     const i = +x.dataset.r, r = P.rewards[i], can = x.classList.contains('can'); if (can) { take([i]); Sound.play(r.coins ? 'coin' : 'claim'); confetti(); again(); checkAch(); } else Sound.play('tap'); if (r.coins) return;
-    const mine = owns(r.item), k = slotOf(r.item), y = await ask(`${can ? `<h2>${esc(t('newReward'))}</h2>` : ''}<div class="try">${tryOn(r.item)}</div>${itemLine(r.item)}`, mine ? [[t('cont'), 'ghost', 0], [t('wear'), 'go', 1]] : [[t('cont'), 'go', 0]]); if (y) { S.av[k] = r.item; S.st.char++; save(); checkAch(); Sound.play('pop'); }
+    const mine = owns(r.item), k = slotOf(r.item), y = await ask(`${can ? `<h2>${esc(t('newReward'))}</h2>` : ''}<div class="try">${tryOn(r.item)}</div>${itemLine(r.item)}`, mine ? [[t('cont'), 'ghost', 0], [t('wear'), 'go', 1]] : [[t('cont'), 'go', 0]]); if (y && !Players.shut('char')) { S.av[k] = r.item; S.st.char++; save(); checkAch(); Sound.play('pop'); }
   });
 }
 const tryOn = id => { const av = { ...S.av, [slotOf(id)]: id }; return (av.scene ? `<svg class="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">${drawScene(av.scene)}</svg>` : '') + model(av, cut(id).k === 'emote' ? emoteCls(av) : 'idle') + (cut(id).k === 'title' ? itemArt(id) : ''); };
@@ -456,14 +459,15 @@ function meetAlien() {
   setTimeout(async () => {
     if (S !== me) return; checkAch(); Sound.play('win'); confetti(); const av = dress(ALIEN.filter(id => !id.startsWith('glasses')).map(id => ({ id })));
     const y = await ask(`<h2>${esc(t('nUfo'))}</h2><div class="try">${sceneBg(av)}${model(av)}</div><div class="haul">${ALIEN.map(id => `<span class="${rClass(id)}">${itemArt(id)}</span>`).join('')}</div>`, [[t('cont'), 'ghost', 0], [t('wear'), 'go', 1]]);
-    if (y && S === me) { S.av = av; S.st.char++; save(); Sound.play('pop'); checkAch(); }
+    if (y && S === me && !Players.shut('char')) { S.av = av; S.st.char++; save(); Sound.play('pop'); checkAch(); }
   }, animOn() ? 900 : 0);
 }
 const itemLine = id => `<p class="iline"><b dir="auto">${esc(itemName(id))}</b>${rTag(id)}</p>`;
 
 const left = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); const u = (n, unit) => new Intl.NumberFormat(uiLang(), { style: 'unit', unit, unitDisplay: 'narrow' }).format(n); return d ? u(d, 'day') + ' ' + u(h, 'hour') : h ? u(h, 'hour') + ' ' + u(m % 60, 'minute') : u(m, 'minute'); };
-const giftBtn = () => S.guest ? [] : [[t('gift'), 'gold', 'gift']];
+const giftBtn = () => S.guest || Players.main ? [] : [[t('gift'), 'gold', 'gift']];
 function panelShop(b) {
+  if (Players.closed(b, 'shop', 'shop')) return;
   const by = Object.fromEntries(shopStock().map(s => [s.k, s])), stock = ['goldItems', 'bundles', 'daily', 'weekly', 'monthly', 'colors'].map(k => by[k]).filter(s => Admin.on || !Live.hid(s.k)), tag = c => `<span class="rtag r-${c}">${esc(t(RNAME[c]))}</span>`;
   const good = (it, i) => { const r = owns(it.id) ? rarity(it.id) : costRarity(it.cost), gold = cut(it.id).p === 'gold'; return `<button class="good r-${r} ${gold ? 'gold' : ''} ${owns(it.id) ? 'got' : ''}" data-id="${it.id}" data-cost="${it.cost}" style="--i:${i}">${itemArt(it.id)}<b class="gn" dir="auto">${cut(it.id).k === 'title' ? esc(t('title')) : esc(itemName(it.id))}</b>${tag(r)}<span>${owns(it.id) ? ICON.tick + esc(t('owned')) : ICON.coin + it.cost.toLocaleString()}</span></button>`; };
   const bundle = (x, i) => `<button class="bundle ${x.left.length ? '' : 'got'}" data-bundle="${i}" style="--i:${i}"><b class="bname" data-ui>${esc(t(x.nm))}</b><span class="bmodel">${avatar(dress(x.items), { rig: 1 })}</span><span class="bitems">${x.items.map(it => `<i class="r-${costRarity(it.cost)}">${itemArt(it.id)}</i>`).join('')}</span><span class="bprice">${x.left.length ? `<s>${ICON.coin}${x.full}</s><b>${ICON.coin}${x.cost}</b>` : ICON.tick + esc(t('owned'))}</span></button>`;
@@ -472,13 +476,13 @@ function panelShop(b) {
     const id = x.dataset.id, c = +x.dataset.cost, k = slotOf(id), mine = owns(id), r = mine ? rarity(id) : costRarity(c); Sound.play('tap');
     const y = await ask(`<div class="try">${tryOn(id)}</div><p class="iline"><b dir="auto">${esc(itemName(id))}</b>${tag(r)}</p>${mine ? '' : `<p class="price">${coinTag(c.toLocaleString())}</p>`}`, [[t('cancel'), 'ghost', 0], ...giftBtn(), [t(mine ? 'wear' : 'buy'), 'go', 1]]); if (!y) return; if (y === 'gift') return Gifts.send([{ id, cost: c }], 1);
     if (!mine) { if (S.coins < c) { Sound.play('wrong'); return toast(ICON.coin, t('notEnough')); } if (owns(id)) return; S.coins -= c; S.owned[id] = Date.now(); if (!FREE.has(itemKey(id))) S.rare[itemKey(id)] ||= r; S.st.buy++; Sound.play('coin'); confetti(); } else Sound.play('pop');
-    S.av[k] = id; S.st.char++; save(); badge(); checkAch(); open('shop');
+    if (!Players.shut('char')) { S.av[k] = id; S.st.char++; } save(); badge(); checkAch(); open('shop');
   });
   $$('[data-bundle]', b).forEach(x => x.onclick = async () => {
     const o = by.bundles.bundles[x.dataset.bundle], av = dress(o.items), mine = !o.left.length; Sound.play('tap');
     const y = await ask(`<h2>${esc(t(o.nm))}</h2><div class="try">${sceneBg(av)}${model(av)}</div><div class="haul">${o.items.map(it => `<span class="r-${costRarity(it.cost)}" title="${esc(itemName(it.id))}">${itemArt(it.id)}${owns(it.id) ? `<i class="ok">${ICON.tick}</i>` : `<small>${it.cost}</small>`}</span>`).join('')}</div>${mine ? '' : `<p class="price"><s>${o.full}</s> ${coinTag(o.cost)}</p>`}`, [[t('cancel'), 'ghost', 0], ...giftBtn(), [t(mine ? 'wear' : 'buy'), 'go', 1]]); if (!y) return; if (y === 'gift') return Gifts.send(o.items, .85);
     if (!mine) { if (S.coins < o.cost) { Sound.play('wrong'); return toast(ICON.coin, t('notEnough')); } S.coins -= o.cost; for (const it of o.left) { S.owned[it.id] = Date.now(); S.rare[itemKey(it.id)] ||= costRarity(it.cost); S.st.buy++; } Sound.play('coin'); confetti(); } else Sound.play('pop');
-    S.av = av; S.st.char++; save(); badge(); checkAch(); open('shop');
+    if (!Players.shut('char')) { S.av = av; S.st.char++; } save(); badge(); checkAch(); open('shop');
   });
   // Everything in a section is owned: new items right away, for a few coins.
   $$('[data-fresh]', b).forEach(x => x.onclick = () => { const s = by[x.dataset.fresh], f = S.fresh[s.k]; if (S.coins < REFRESH) { Sound.play('wrong'); return toast(ICON.coin, t('notEnough')); } S.coins -= REFRESH; S.fresh[s.k] = [s.seed, (f && f[0] === s.seed ? f[1] : 0) + 1]; Sound.play('claim'); save(); badge(); open('shop'); });
@@ -499,8 +503,8 @@ function panelSettings(b) {
     + part('sMove', `<div class="card-s">${sw('sound', 'sound')}${sw('anim', 'anim')}${sw('pan', 'tapPan')}${sw('intro', 'intro').replace('<label class="srow"', `<label class="srow ${S.set.anim ? '' : 'off'}"`).replace('<input ', S.set.anim ? '<input ' : '<input disabled ')}</div>`) + part('uiMode', Mode.card()) + part('size', sizeCard())
     + part('help', `<details class="card-s help"><summary>${esc(t('help'))}<small></small></summary>${HELP.map(([i, h, k]) => `<div class="hp">${ICON[i]}<div><b>${esc(t(h))}</b><p>${esc(t(k))}</p></div></div>`).join('')}</details><button class="btn go wide tutbtn" id="stut">${ICON.talk || ICON.map}${esc(t('tutAgain'))}</button>
 <details class="card-s"><summary>${esc(t('changelog'))}<small>${VERSION}</small></summary>${CHANGES.map(c => `<div class="ver"><b>Jargon ${c.v}</b> <small>${new Date(c.d + 'T12:00').toLocaleDateString(uiLang(), { dateStyle: 'medium' })}</small><ul>${c.items.map(i => `<li>${esc(t(i))}</li>`).join('')}</ul></div>`).join('')}</details>`)
-    + part('sAcct', S.guest ? `<div class="card-s acct"><p><b>${esc(t('guest'))}</b></p><p class="note">${esc(t('guestOn'))}</p><button class="btn go wide" id="gout">${esc(t(home ? 'guestOff' : 'emNew'))}</button>${home ? `<p class="note">${esc(t('guestBack', { x: home }))}</p>` : ''}</div>`
-      : `<div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p>${S.uid ? `<p dir="ltr">${esc(Cloud.email)}</p>` : ''}<p class="note">${esc(t(S.uid ? 'pwNote' : 'localNote'))}</p>${Cloud.on ? `<button class="btn ghost wide" id="spw">${esc(t(S.uid ? 'pwChange' : 'pwMake'))}</button>` : ''}<button class="btn ghost wide" id="gin">${esc(t('guest'))}</button><button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`);
+    + part('sAcct', Players.main ? Players.card() : S.guest ? `<div class="card-s acct"><p><b>${esc(t('guest'))}</b></p><p class="note">${esc(t('guestOn'))}</p><button class="btn go wide" id="gout">${esc(t(home ? 'guestOff' : 'emNew'))}</button>${home ? `<p class="note">${esc(t('guestBack', { x: home }))}</p>` : ''}</div>`
+      : `<div class="card-s acct"><p><b dir="ltr">${esc(fullName(S))}</b></p>${S.uid ? `<p dir="ltr">${esc(Cloud.email)}</p>` : ''}<p class="note">${esc(t(S.uid ? 'pwNote' : 'localNote'))}</p>${Cloud.on ? `<button class="btn ghost wide" id="spw">${esc(t(S.uid ? 'pwChange' : 'pwMake'))}</button>` : ''}<button class="btn ghost wide" id="gin">${esc(t('guest'))}</button>${Players.button()}<button class="btn ghost wide" id="sout">${esc(t('signOut'))}</button><button class="btn red wide" id="sdel">${esc(t('del'))}</button></div>`);
   $$('.srow', b).forEach(x => x.onclick = e => { const i = $('input', x); if (!i || e.target === i) return; e.preventDefault(); if (!i.disabled) { i.focus({ preventScroll: true }); i.click(); } }); // a label would scroll its switch into view
   $$('[data-set]', b).forEach(x => x.onchange = () => { S.set[x.dataset.set] = x.checked; save(); applySettings(); Sound.play(x.checked ? 'pop' : 'off'); if (!x.checked && x.dataset.set === 'sound') Voice.stop(); if (x.dataset.set === 'dark') setTimeout(() => open('settings'), 260); if (x.dataset.set === 'anim') open('settings'); });
   $('#slang').onchange = async e => { try { await loadLang(e.target.value); } catch { e.target.value = S.lang; return toast(ICON.cross, t('netErr')); } S.lang = e.target.value; guestLang = S.lang; save(); World.texts(); World.langButton(); nav(); open('settings'); };
@@ -510,7 +514,9 @@ function panelSettings(b) {
   $$('[data-z]', b).forEach(x => x.onclick = () => resize({ zoom: Math.min(1.6, Math.max(.6, Math.round(Start.scale(Device.get()) * 100 + +x.dataset.z) / 100)) }));
   if ($('#spw')) $('#spw').onclick = () => S.uid ? changePassword() : makePassword();
   $('#stut').onclick = () => { Sound.play('whoosh'); Tour.start(); };
+  if (Players.main) { $('#gout').onclick = () => Players.home(); return; }
   if (S.guest) { $('#gout').onclick = leaveGuest; return; }
+  if ($('#gmain')) $('#gmain').onclick = () => Players.play();
   $('#gin').onclick = askGuest;
   $('#sout').onclick = async () => {
     if (!await ask(`<h2>${esc(t('signOut'))}</h2>${S.uid ? `<p>${esc(t('pwNote'))}</p><p dir="ltr"><b>${esc(Cloud.email)}</b></p>` : ''}`, [[t('cancel'), 'ghost', 0], [t('signOut'), 'go', 1]])) return;
@@ -540,7 +546,7 @@ function bye() { store.del('jargon:cur'); dropPlayer(); signup(); }
 /* ---------- Signs on the map ---------- */
 $('#backBtn').innerHTML = woodSign(76, 58) + ICON.back; $('#langBtn').innerHTML = woodSign(230, 58) + '<span class="cl-text"></span>';
 $('#boardBtn').innerHTML = woodSign(210, 58) + ICON.trophy + '<span class="cl-text"></span>'; $('#boardBtn').onclick = () => { if (World.busy) return; Sound.play('whoosh'); open('board'); };
-$('#backBtn').onclick = () => { const up = { user: userFrom, board: 'map', friends: 'profile', chat: 'friends' }[tabNow]; if (tabNow === 'rewards') return Mode.up(); if (up) { Sound.play('whoosh'); return open(up); } World.toWorld(); };
+$('#backBtn').onclick = () => { const up = { user: userFrom, board: 'map', friends: 'profile', chat: 'friends', aduser: 'admin' }[tabNow]; if (tabNow === 'rewards') return Mode.up(); if (up) { Sound.play('whoosh'); return open(up); } World.toWorld(); };
 $('#diffBtn').innerHTML = woodSign(170, 58) + '<span class="lvic"></span><span class="cl-text"></span>'; $('#diffBtn').onclick = () => pickLevel();
 // A living room that shows how hard things are: calm, tipped over, or on fire (there, even the couch is gone). The player's own character is in it.
 function levelArt(k) {
