@@ -106,6 +106,8 @@ nStar5 nStar6 nChal nChalall nHang nHangok nQuiz nQuizok nEndless nNight nEarly 
 // Added with the idle animations.
 const UI_22 = `idles idPick idFull idAlways idAlwaysT id_yawn id_itchHead id_itchArm id_phone id_taco id_pet id_soda id_apple id_burrito id_selfie id_chair
 id_coffee id_popcorn id_yoyo id_book id_basketball id_umbrella id_spyglass id_bubbles id_juggle id_dumbbell c67 c68 c69 kEmote kIdle`.split(/\s+/);
+// Added with the longer quizzes.
+const UI_23 = 'qMore c70 c71'.split(' ');
 const UI_18 = 'uiMode uiClassic uiClassicT uiGo uiGoT more me tapStart c56 c57'.split(' ');
 const DATA = {};
 function L(code, o) {
@@ -136,6 +138,7 @@ function LM(code, o) {
   if (o.u) { const u = o.u.split('|'); UI_21.forEach((x, i) => D.ui[x] = u[i]); } more(D, o); for (const v in o.alt) more(D.alt[v], o.alt[v]);
 }
 function LN(code, u) { u = u.split('|'); UI_22.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LO(code, u) { u = u.split('|'); UI_23.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LH(code, u) { u = u.split('|'); UI_18.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Every word and phrase as another version of the language has it, see js/versions.js.
 function ALT(code, id, o) { (DATA[code].alt ||= {})[id] = Object.fromEntries(Object.entries(o).map(([k, s]) => [k, s.split('|')])); }

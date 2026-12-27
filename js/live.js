@@ -13,7 +13,7 @@ const Live = {
     for (const [id] of o(x.off)) if (real(id) || id === 'learner') d.off[id] = 1; for (const [id, n] of o(x.price)) if (real(id) && num(n, 99999)) d.price[id] = n;
     for (const [k, v] of o(x.lim)) if (v && real(v.id) && PASS[v.id].tier === 'limited') d.lim[k] = { id: v.id, end: +v.end || 0 };
     for (const [k, v] of o(x.shop)) if (v && (v.nm ? Object.hasOwn(BUNDLES, v.nm) : itemOk(v.id) && num(v.cost, 99999))) d.shop[k] = v.nm ? { nm: v.nm, end: +v.end || 0 } : { id: v.id, cost: v.cost, end: +v.end || 0 };
-    for (const [k] of o(x.hide)) d.hide[k] = 1; const q = Array.isArray(x.quiz) ? [...new Set(x.quiz.filter(n => num(n, 50)))].sort((a, b) => a - b).slice(0, 4) : []; if (q.length) d.quiz = q; return d;
+    for (const [k] of o(x.hide)) d.hide[k] = 1; const q = Array.isArray(x.quiz) ? [...new Set(x.quiz.filter(n => num(n, QUIZ_TOP)))].sort((a, b) => a - b).slice(0, QUIZ_MAX) : []; if (q.length) d.quiz = q; return d;
   },
   // The copy from last time counts until the newest one is here.
   start() { const c = store.get('jargon:live') || {}; this.me = store.get('jargon:me'); this.use(c.d, c.ver || ''); },
