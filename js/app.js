@@ -432,7 +432,7 @@ function panelRewards(b) {
   if (Players.closed(b, 'rewards', 'passes')) return;
   if (Mode.passes(b)) return;
   const was = ['.tiers', '.passes'].map(q => $(q, b)?.scrollLeft), kept = passRow === passTab; passRow = passTab; // the rows stay where they are after a tap
-  if (passTab !== 'owned' && !inTier(passTab).length) { passTab = 'owned'; passView = null; } if (passView && Live.off(passView) && !Admin.on) passView = null; passView ||= passTab === 'owned' ? passNow() : inTier(passTab)[0].id;
+  if (passTab !== 'owned' && !inTier(passTab).length) { passTab = 'owned'; passView = null; } if (passView && Live.off(passView) && !Admin.on) passView = null; passView ||= passNow() || inTier(passTab)[0]?.id;
   if (!passView) passView = Admin.on ? S.pass : ['basic', 'cool', 'awesome', 'legendary', 'limited'].flatMap(k => { const l = inTier(k); if (l.length && passTab === 'owned') passTab = k; return l; })[0]?.id; // every pass the player has is disabled
   if (!passView) { b.innerHTML = `${headRow('rewards')}<div class="card-s"><p class="empty">${ICON.rewards}${esc(t('adOffNow'))}</p></div>`; return; }
   const P = PASS[passView], own = !!S.passes[P.id], lv = passLevel(P.id), xp = own ? S.passes[P.id].xp : 0, step = stepXp(P.id), ends = Object.fromEntries(limitedNow().map(x => [x.p.id, x.end])), cl = own ? claimable(P.id) : [];
