@@ -15,7 +15,6 @@ const itemKey = id => TINT.has(cut(id).k) ? id.split(':').slice(0, 3).join(':') 
 const tileKey = id => /^(title|look|emote)/.test(id) ? id : id.split(':').slice(0, 3).join(':');
 // Hue 0-360, saturation and brightness 0-1, to a hex color.
 function hsv(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return f(5) + f(3) + f(1); }
-function toHsv(hex) { const n = parseInt(hex, 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, m = Math.max(r, g, b), c = m - Math.min(r, g, b); return [c ? 60 * ((m === r ? (g - b) / c : m === g ? 2 + (b - r) / c : 4 + (r - g) / c) + 6) % 360 : 0, m ? c / m : 0, m]; }
 const lum = h => { const n = parseInt(h, 16); return ((n >> 16) * 3 + (n >> 8 & 255) * 6 + (n & 255)) / 10; };
 function tint(id, hex) { const { k, s, p, b } = cut(id); return [k, s, p, hex, Math.abs(lum(hex) - lum(b)) < 36 ? (lum(hex) > 130 ? '2b3147' : 'ffffff') : b].join(':'); }
 /* ---------- Titles and rarity ---------- */

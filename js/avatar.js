@@ -2,7 +2,7 @@
 // slot:shape:pattern:colour1:colour2, and drawn from that id, so any mix of parts works.
 'use strict';
 const SKINS = ['ffdfc4', 'f7c9a0', 'eab38a', 'd99a6c', 'c07f4f', 'a5673f', '84502f', '643a22', '472818', 'f6b8b0'];
-const HAIRS = ['2b1d16', '53301c', '8a4f25', 'c98a3c', 'f0c75e', 'd9552b', '9a9aa5', 'f2f2f2', '3a7bd5', 'e0529c', '39b56a', '7b4fd0'];
+const HAIRS = ['2b1d16', '53301c', '8a4f25', 'c98a3c', 'f0c75e', 'd9552b', '9a9aa5', 'f2f2f2', '3a7bd5', 'e0529c', '39b56a', '7b4fd0', '0e0d12', '6e2f1a', '7a1f2b', 'ff8a2b', 'ffa6cf', 'b79cf2', '2b3f8f', '35c2c4'];
 const HAIR_STYLES = 11, FACES = 9;
 const hairHex = c => HAIRS[c] || (/^[0-9a-f]{6}$/i.test(c) ? c : HAIRS[0]);
 let uid = 0;
