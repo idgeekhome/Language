@@ -123,6 +123,8 @@ const UI_LC = `creator lcPic lcChoose lcBack lcConvo lcMany lcExtra lcLetters lc
 lcPlace lcThey lcYou lcWrong lcAuto lcMine lcTheirs lcMore lcDel lcDelT lcHold lcLines2 lcWrong2 lcFull lcGood lcOk lcBad lcThen lcAlso`.split(/\s+/);
 // Added with the auto translate button.
 const UI_TR = 'lcTr trQ trEmpty trAll trBusy trOk trPart trSrc trKey trNew trPaste trBad trMax trEdit trEditT'.split(' ');
+// The characters of levels, see js/npcs.js.
+const UI_NPC = 'npcTab npcMale npcFem npcSpec npcSpecT npcName npcVoice npcLook npcNote npcFull npcLast'.split(' ');
 // Added with the slang conversations.
 const UI_CV = 'convo convoSay convoSend convo2 convo1 convo0 quizMix c80 c81'.split(' ');
 // Added with the second round of animations and cosmetics. The names in the middle are items.
@@ -169,6 +171,7 @@ function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x
 function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LFX(code, u) { u = u.split('|'); UI_FX.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LC(code, u) { u = u.split('|'); UI_LC.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LNPC(code, u) { u = u.split('|'); UI_NPC.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LZ(code, u) { u = u.split('|'); UI_TR.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Slang conversations (js/convo.js), in the order of CONVOS. Every line is a turn: the question, then a good, a so-so and a bad reply, then what the other one
 // answers to each. The last line is for sentences that make no sense. In languages without spaces, the replies still have them between the words.
@@ -541,9 +544,18 @@ const Voice = {
     return this.list.find(v => accents.includes(tag(v))) || (want ? this.list.find(v => want.includes(tag(v))) : this.list.find(v => tag(v).toLowerCase().split('-')[0] === LANGS[code].tts && tag(v) !== 'zh-HK') || code === 'he' && this.list.find(v => tag(v).startsWith('iw')) || undefined);
   },
   can(code) { return (!S || S.set.sound) && !!this.find(code); },
-  say(text, code, slow, accents = []) {
-    if (S && !S.set.sound) return false; const v = this.find(code, accents); if (!v) return false;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = slow ? .6 : .9; speechSynthesis.speak(u); return true; } catch { return false; }
+  // Browsers don't tell whether a voice sounds like a man or a woman, only what it is called.
+  WOMEN: new Set('female woman samantha victoria karen moira tessa fiona kate serena susan allison ava zoe nicky joelle noelle catherine martha monica paulina marisol isabela angelica soledad jimena amelie audrey aurelie marie chantal anna petra helena alice federica emma paola joana luciana fernanda catarina milena katya alyona kyoko yuna sora suhyun tingting meijia sinji lili shanshan kanya narisa linh damayanti yelda zosia ewa alva klara ellen claire melina carmit laila mariam lekha kiyara piya ananya lesya vani geeta soumya zira hazel heera aria jenny michelle ana sonia libby natasha clara elvira dalia laura sabina hortense julie denise katja hedda elsa isabella irina svetlana huihui yaoyao xiaoxiao xiaoyi hanhan yating hsiaochen hiugaai tracy haruka ayumi nanami heami sunhi maria francisca raquel helia kalpana swara hoda salma zariyah zofia agnieszka emel filiz hoaimy achara premwadee athina hila hedvig sofie hillevi colette fenna hanna gadis uzma zuri rehema tanishaa nabanita aarohi shruti polina blessica'.split(' ')),
+  MEN: new Set('male man david mark george james ravi guy ryan christopher eric roger steffan andrew brian prabhat william liam connor alvaro jorge pablo raul henri paul claude conrad killian stefan karsten michael diego cosimo giuseppe dmitry pavel kangkang yunxi yunyang yunjian yunxia zhiwei yunjhe danny wanlung ichiro keita injoon hyunsu antonio daniel duarte helder hemant madhur naayf shakir hamed marek adam tolga ahmet namminh niwat pattara stefanos nestoras avri asaf mattias bengt frank maarten ardi andika asad salman rafiki daudi bashkar pradeep manohar mohan ostap angelo alex tom aaron arthur gordon lee oliver rishi evan nathan juan carlos thomas nicolas jacques martin markus yannick viktor luca felipe joaquim yuri otoya hattori minsu xander krzysztof cem nikos maged majed tarik neel oskar'.split(' ')),
+  sex(v) { const l = v.name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/(ting|mei|sin)-(ting|jia|ji)/, '$1$2').split(/[^a-z]+/); return l.some(x => this.WOMEN.has(x)) ? 'f' : l.some(x => this.MEN.has(x)) ? 'm' : ''; },
+  // The voice for a man or a woman, and how high it speaks. It never changes the accent: without a fitting voice, the usual one speaks lower or higher.
+  cast(code, accents, sex) {
+    const v = this.find(code, accents), is = v && sex && this.sex(v); if (!v || !sex || is === sex) return [v, 1];
+    const other = this.list.find(x => x.lang === v.lang && this.sex(x) === sex); return other ? [other, 1] : [v, sex === 'm' ? .65 : is === 'm' ? 1.5 : 1.15];
+  },
+  say(text, code, slow, accents = [], sex = '') {
+    if (S && !S.set.sound) return false; const [v, pitch] = this.cast(code, accents, sex); if (!v) return false;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = slow ? .6 : .9; u.pitch = pitch; speechSynthesis.speak(u); return true; } catch { return false; }
   },
   stop() { try { speechSynthesis.cancel(); } catch { } },
 };

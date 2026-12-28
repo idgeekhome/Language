@@ -2,12 +2,12 @@
 // What is saved here is part of config/live and goes live for all players, see js/levels.js.
 'use strict';
 const Creator = {
-  lang: '', ver: '', at: '3', kind: 'choose', q: '', many: 20, note: '', draft: null, back: [], level: null,
+  lang: '', ver: '', at: '3', kind: 'choose', q: '', many: 20, note: '', draft: null, back: [], level: null, people: false,
   KINDS: ['new', 'pic', 'choose', 'back', 'listen', 'match', 'spell', 'hang', 'build', 'blank', 'talk', 'convo'],
   NAME: { new: 'newWords', pic: 'lcPic', choose: 'lcChoose', back: 'lcBack', listen: 'listen', match: 'match', spell: 'spell', hang: 'hang', build: 'build', blank: 'blank', talk: 'reply', convo: 'lcConvo' },
   // The numbers of a kind that differ by stars: [what, its name, lowest, highest, added to what is shown].
   NUMS: { pic: [['many', 'lcMany', 1, 7, 1]], choose: [['many', 'lcMany', 1, 7, 1]], back: [['many', 'lcMany', 1, 7, 1]], listen: [['many', 'lcMany', 1, 7, 1]], build: [['extra', 'lcExtra', 0, 12, 0]], spell: [['letters', 'lcLetters', 0, 10, 0]], talk: [['replies', 'lcMany', 2, 8, 0], ['lines', 'lcLines', 1, 4, 0]] },
-  reset() { Object.assign(this, { lang: '', ver: '', at: '3', kind: 'choose', q: '', many: 20, draft: null, back: [], level: null }); },
+  reset() { Object.assign(this, { lang: '', ver: '', at: '3', kind: 'choose', q: '', many: 20, draft: null, back: [], level: null, people: false }); },
   kinds() { return this.KINDS.filter(k => k !== 'convo' || Levels.convos().length); },
   // The language whose words are shown. Cantonese is a version of Chinese, but it has a file of its own.
   code() { return verList(this.lang).find(v => v.id === this.ver)?.code || this.lang; },
@@ -64,14 +64,14 @@ const Creator = {
   },
   browse(b) {
     const vs = verList(this.lang), l = this.found(), T = MIX;
-    b.innerHTML = `<header class="phead"><h1>${esc(t('creator'))}</h1></header><div class="card-s lcpick"><label>${esc(t('lcLang'))}<select class="field" id="lclang">${this.langs(this.lang)}</select></label>${vs.length > 1 ? `<div class="lcchips" role="radiogroup" aria-label="${esc(t('pickVer'))}">${vs.map(v => `<button role="radio" data-ver="${v.id}" aria-checked="${v.id === this.ver}">${esc(verName(this.lang, v))}</button>`).join('')}</div>` : ''}
+    b.innerHTML = `<header class="phead"><h1>${esc(t('creator'))}</h1></header><button class="btn wide lcnpcs" id="lcnpcs">${ICON.face}<span>${esc(t('npcTab'))}</span></button><div class="card-s lcpick"><label>${esc(t('lcLang'))}<select class="field" id="lclang">${this.langs(this.lang)}</select></label>${vs.length > 1 ? `<div class="lcchips" role="radiogroup" aria-label="${esc(t('pickVer'))}">${vs.map(v => `<button role="radio" data-ver="${v.id}" aria-checked="${v.id === this.ver}">${esc(verName(this.lang, v))}</button>`).join('')}</div>` : ''}
 <div class="lcchips lv" role="radiogroup" aria-label="${esc(t('diff'))}">${[1, 2, 3, 4, 5, 6].map(n => `<button role="radio" data-at="${n}" aria-checked="${this.at === String(n)}">${n}★</button>`).join('')}${Levels.CHAL.map(c => `<button role="radio" data-at="${c}" aria-checked="${this.at === c}">${esc(this.chalName(c))}</button>`).join('')}</div>
 <div class="lcchips" role="radiogroup" aria-label="${esc(t('lcSeg'))}">${this.kinds().map(k => `<button role="radio" data-kind="${k}" aria-checked="${k === this.kind}" class="${k !== 'new' && !this.bonus && !Levels.often(+this.at, k) ? 'never' : ''}">${esc(t(this.NAME[k]))}</button>`).join('')}</div></div>
 <div class="lcset">${this.levelCard()}</div><div class="ptitle"><h2>${esc(t(this.NAME[this.kind]))} <small>${l.length}</small></h2><button class="btn go small" id="lcadd">+ ${esc(t('lcAdd'))}</button></div><p class="sub">${esc(t('lcLive'))}</p>
 <input class="field" id="lcq" type="search" dir="auto" autocomplete="off" aria-label="${esc(t('fFind'))}" placeholder="${esc(t('fFind'))}" value="${esc(this.q)}"><div class="lclist"></div>`;
     const again = o => { Object.assign(this, o, { many: 20 }); Sound.play('tap'); open('creator'); }, pickOne = (q, f) => $$(`[data-${q}]`, b).forEach(x => x.onclick = () => again(f(x.dataset[q])));
     $('#lclang').onchange = e => again({ lang: e.target.value, ver: verList(e.target.value)[0]?.id || '' }); pickOne('ver', v => ({ ver: v })); pickOne('at', v => ({ at: v })); pickOne('kind', v => ({ kind: v }));
-    this.levelWire(b); $('#lcadd').onclick = () => this.add(); $('#lcq').oninput = e => { this.q = e.target.value; this.many = 20; this.list(b); }; this.list(b);
+    $('#lcnpcs').onclick = () => { this.people = true; Sound.play('whoosh'); open('creator'); Place.at(0); }; this.levelWire(b); $('#lcadd').onclick = () => this.add(); $('#lcq').oninput = e => { this.q = e.target.value; this.many = 20; this.list(b); }; this.list(b);
     for (const r of $$('.lcchips', b)) { const on = $('[aria-checked=true]', r); if (on) r.scrollLeft += View.rect(on).left - View.rect(r).left - (r.clientWidth - on.offsetWidth) / 2; }
   },
   langs: sel => Object.keys(LANGS).filter(l => LANGS[l].of !== 'zh').map(l => [l, langName(l)]).sort((x, y) => x[1].localeCompare(y[1], uiLang())).map(([l, n]) => `<option value="${l}" ${l === sel ? 'selected' : ''}>${esc(n)}</option>`).join(''),
@@ -240,9 +240,41 @@ ${Array.from({ length: D.turns }, (_, n) => `<div class="card-s lcline"><div cla
       else if (D.type === 'c') delete s.talks[D.id]; else if (D.type === 'v') { delete s.convos[D.id]; wipe(q => q.startsWith(`cv.${D.id}.`)); } else { delete s.items[key]; wipe(q => q === key); }
     }); if (ok && this.draft === D) this.close();
   },
+
+  /* ---------- The people in levels, see js/npcs.js ---------- */
+  npcPage(b) {
+    const all = Npcs.all, card = n => `<button type="button" class="npc" data-npc="${n.id}">${avatar(n.av)}<b dir="auto">${esc(n.name)}</b><small>${ICON.sound}${esc(t(n.v === 'm' ? 'npcMale' : 'npcFem'))}</small></button>`;
+    const part = (g, k) => { const l = all.filter(n => n.g === g); return `<div class="ptitle"><h2>${esc(t(k))} <small dir="ltr">${g === 's' ? l.length : `${l.length}/${Npcs.MAX}`}</small></h2>${g === 's' ? '' : `<button class="btn go small" data-new="${g}" ${l.length < Npcs.MAX ? '' : 'disabled'}>+ ${esc(t('lcAdd'))}</button>`}</div>${g === 's' ? `<p class="sub">${esc(t('npcSpecT'))}</p>` : ''}<div class="npcs">${l.map(card).join('')}</div>`; };
+    b.innerHTML = `<header class="phead lchead"><button class="btn small ghost" id="lcback">${ICON.back}<span>${esc(t('back'))}</span></button><h1>${esc(t('npcTab'))}</h1></header><p class="note card-s">${esc(t('npcNote'))} ${esc(t('lcLive'))}</p>${part('m', 'npcMale')}${part('f', 'npcFem')}${part('s', 'npcSpec')}`;
+    $('#lcback').onclick = () => { this.people = false; Sound.play('whoosh'); open('creator'); Place.at(0); };
+    $$('[data-npc]', b).forEach(x => x.onclick = () => this.npcEdit(all.find(n => n.id === x.dataset.npc))); $$('[data-new]', b).forEach(x => x.onclick = () => this.npcEdit({ id: null, g: x.dataset.new, name: '', v: x.dataset.new, av: Npcs.look(stranger()) }));
+  },
+  npcEdit(n) { Sound.play('tap'); this.draft = { type: 'n', y: Place.y, ...structuredClone(n) }; open('creator'); Place.at(0); },
+  npcForm(b) {
+    const D = this.draft, special = D.g === 's', chips = [['m', 'npcMale'], ['f', 'npcFem']];
+    b.innerHTML = `<header class="phead lchead"><button class="btn small ghost" id="lcback">${ICON.back}<span>${esc(t('back'))}</span></button><h1>${esc(special ? D.name : D.id ? t('edGo') : t('lcAdd'))}</h1></header><form class="lcform npcform" novalidate><div class="card-s npcshow"><div class="edview">${model(D.av)}</div>${special ? `<b class="npcname">${esc(D.name)}</b>` : ''}<button type="button" class="btn wide" id="npclook">${ICON.shirt}<span>${esc(t('npcLook'))}</span></button></div>
+<div class="card-s lcfields">${special ? '' : `<label>${esc(t('npcName'))}<input class="field" id="npcname" maxlength="24" autocomplete="off" dir="auto" value="${esc(D.name)}"></label>`}<div class="npcvoice"><span>${esc(t('npcVoice'))}</span><div class="lcchips wrap" role="radiogroup" aria-label="${esc(t('npcVoice'))}">${chips.map(([v, k]) => `<button type="button" role="radio" data-voice="${v}" aria-checked="${D.v === v}">${esc(t(k))}</button>`).join('')}<button type="button" class="btn small" id="npchear" aria-label="${esc(t('listen'))}">${ICON.sound}</button></div></div></div>${errLine}
+<div class="lcacts end">${D.id && !special ? `<button type="button" class="btn red" data-n="del">${esc(t('lcDel'))}</button>` : ''}${D.changed ? `<button type="button" class="btn ghost" data-n="reset">${esc(t('adReset'))}</button>` : ''}<button type="button" class="btn" data-n="try">${ICON.play}<span>${esc(t('lcTry'))}</span></button><button class="btn go">${esc(t('save'))}</button></div></form>`;
+    const hear = () => { const c = this.code(), T = this.text(this.key()), x = Levels.talks()[0][1].say[0][0]; if (!Voice.say(this.plain(T.p[x], c), c, 0, T.voice, D.v)) { Sound.play('wrong'); toast(ICON.sound, t('lcVoice')); } };
+    $('#lcback').onclick = () => { Sound.play('whoosh'); this.close(); }; $('#npchear').onclick = hear; if ($('#npcname')) $('#npcname').oninput = e => { D.name = e.target.value; };
+    $$('[data-voice]', b).forEach(x => x.onclick = () => { D.v = x.dataset.voice; $$('[data-voice]', b).forEach(q => q.setAttribute('aria-checked', q === x)); hear(); });
+    $('#npclook').onclick = async () => { const av = structuredClone(D.av); Sound.play('tap'); if (await ask('<div id="mded"></div>', [[t('cancel'), 'ghost', 0], [t('done'), 'go', 1]], m => { $('.box', m).classList.add('big'); editor($('#mded'), av, 'clothes', Npcs.items); }) && this.draft === D) { D.av = Npcs.look(av); this.again(); } };
+    $$('[data-n]', b).forEach(x => x.onclick = () => this.npcAct(x.dataset.n)); $('.npcform', b).onsubmit = e => { e.preventDefault(); this.npcAct('save'); };
+  },
+  // Trying someone out: a short conversation with them, just as they are in the form right now.
+  async npcAct(k) {
+    const D = this.draft; if (D.saving) return;
+    if (k === 'try') { const L = this.view(), c = Levels.talks().find(([, x]) => !x.off && x.say.some(l => [l[0], l[1]].every(i => L.T.p[i] && L.N.p[i])))?.[1]; if (!c || Lesson.on || World.busy) return; const chat = {}, segs = c.say.filter(l => [l[0], l[1]].every(i => L.T.p[i] && L.N.p[i])).map(l => ({ k: 'talk', x: l, at: l[4] || c.at, chat })); Sound.play('whoosh'); return toWhite(() => Lesson.start({ lang: L.lang, ver: L.lang === this.lang ? this.ver : '', stars: 3, cont: '', test: segs, npc: { id: D.id, v: D.v, av: Npcs.look(D.av) } })); }
+    if (k === 'del') { if (Npcs.all.filter(n => n.g !== 's').length < 2) { Sound.play('wrong'); return toast(ICON.warn, t('npcLast')); } if (!await ask(`<h2>${esc(t('lcDel'))}</h2><p>${esc(t('lcDelT'))}</p>`, [[t('cancel'), 'ghost', 0], [t('lcDel'), 'red', 1]])) return; }
+    const id = D.id || 'n' + Date.now().toString(36), base = Npcs.BASE[id], name = Npcs.name(D.name) || base?.name || `NPC ${Npcs.all.filter(n => n.g === D.g).length + 1}`, av = Npcs.look(D.av); D.saving = true; let full = false;
+    const ok = await Admin.put(d => {
+      const l = d.npc ||= {}; full = false; if (k === 'reset') delete l[id]; else if (k === 'del') { if (base) l[id] = { off: 1 }; else delete l[id]; }
+      else { l[id] = base ? { name, v: D.v, av } : { g: D.g, name, v: D.v, av }; if (!Npcs.clean(l)[id]) { full = true; delete l[id]; } } // another admin was faster
+    }); delete D.saving; if (full) { Sound.play('wrong'); return toast(ICON.warn, t('npcFull', { n: Npcs.MAX }), 4000); } if (ok && this.draft === D) this.close();
+  },
 };
 function panelCreator(b) {
-  const C = Creator; if (!isAdmin) return open('map'); if (!C.lang) { C.lang = S.learn && LANGS[S.learn.lang].of !== 'zh' ? S.learn.lang : S.lang === 'en' ? 'es' : 'en'; C.ver = verList(C.lang)[0]?.id || ''; } if (C.draft) return C.form(b);
-  const need = [C.code(), C.lang, S.lang].filter(l => !DATA[l]); if (!need.length) return C.browse(b);
+  const C = Creator; if (!isAdmin) return open('map'); if (!C.lang) { C.lang = S.learn && LANGS[S.learn.lang].of !== 'zh' ? S.learn.lang : S.lang === 'en' ? 'es' : 'en'; C.ver = verList(C.lang)[0]?.id || ''; } if (C.draft && C.draft.type !== 'n') return C.form(b);
+  const need = [C.code(), C.lang, S.lang].filter(l => !DATA[l]); if (!need.length) return C.draft ? C.npcForm(b) : C.people ? C.npcPage(b) : C.browse(b);
   b.innerHTML = `<header class="phead"><h1>${esc(t('creator'))}</h1></header><p class="note card-s">${esc(t('checking'))}</p>`; const now = C.key(); Promise.all(need.map(loadLang)).then(() => { if (tabNow === 'creator' && C.key() === now) open('creator'); }, () => { if (tabNow === 'creator') $('.note', b).textContent = t('netErr'); });
 }

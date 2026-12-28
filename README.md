@@ -10,7 +10,8 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/live.js` | what admins changed for everyone (shop, passes, quiz, text), who is an admin, and bans |
 | `js/admin.js`, `css/admin.css` | the Admin tab and admin mode |
 | `js/levels.js` | what admins changed or added in levels, laid on top of the words, sentences and conversations of the app |
-| `js/creator.js` | the Level creator tab |
+| `js/npcs.js` | the people players talk to in levels: ten to start with and Justin, Cali and Dawson, with their looks, voices and animations, and what admins changed about them |
+| `js/creator.js` | the Level creator tab, with the NPC editor |
 | `js/translate.js` | translating level text into every language with Google Gemini, with the admin's own free key, which stays on the device |
 | `js/players.js` | changing one player as an admin, locks, and the account all admins share |
 | `js/avatar.js`, `js/items.js` | characters, cosmetics, rarities, titles, passes, shop, achievements |
@@ -42,7 +43,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/hang.js` | hangman, a question in levels with three stars or more |
 | `js/bots.js` | the 15 robot players on the leaderboards: names, looks and what they are good at. They exist only in the app, not in Firebase |
 | `js/app.js` | sign-up, character editor, profile, passes, shop, guest mode, leaderboards, settings |
-| `lang/` | 144 words, 94 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` `LV(...)` adds the conversations with slang and their versions (`id.turn.part`, see `CONVOS` in `js/convo.js`); `LZ(...)` adds the text of the translate button. |
+| `lang/` | 144 words, 94 phrases and all app text for each of the 31 languages. `yue.js` (Cantonese) is a version of Chinese and has no app text. `L(...)` is the main part; `LX(...)` adds the challenge words and phrases, item names, titles and newer app text, in the order of the key lists in `js/core.js`; `LY(...)` adds the text from 1.3 on, phrases and time limited pass names; `LF(...)` adds the text from 1.6; `ALT(...)` holds a version with too many differences for `js/versions.js` `LV(...)` adds the conversations with slang and their versions (`id.turn.part`, see `CONVOS` in `js/convo.js`); `LZ(...)` adds the text of the translate button and `LNPC(...)` that of the NPC editor. |
 
 When you change any file, raise `VERSION` in `sw.js`. Release notes shown in Settings are in `CHANGES` at the top of `js/app.js`.
 
