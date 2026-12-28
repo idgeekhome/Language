@@ -225,14 +225,16 @@ const Lesson = {
   // How far along the level is. A question that was missed comes back at the end, so the total can grow. "On the go" has it as numbers beside the bar.
   count(extra = 0) { if (this.endless) return ''; const q = this.segs.filter(x => x.k !== 'new').length, n = this.segs.slice(0, this.i).filter(x => x.k !== 'new').length + extra, e = $('.qnum'); if (e) { e.textContent = Math.min(n, q) + '/' + q; e.setAttribute('aria-label', t('qDone', { n: Math.min(n, q), m: q })); } return `<p class="qcount" data-ui>${esc(t('qDone', { n: Math.min(n, q), m: q }))}</p>`; },
   hud() { $('.ehs').textContent = '★'.repeat(this.stars); $('.ehn').textContent = this.score; $('.ehc b').textContent = Math.floor(this.pay); },
-  timeUp() { this.left = 0; if (this.waiting) return; $$('.opt').forEach(o => { if (o.dataset.v === this.answer) o.classList.add('yes'); }); const s = this.seg; this.result(false, s.k === 'match' ? null : s.k === 'convo' ? this.unspaced(this.cvText('good'), this.lang) : s.k === 'talk' ? showP(this.lang, s.x[1]) : s.k === 'choose' ? this.N.w[s.w] : this.speak, t('timeUp')); },
+  timeUp() { this.left = 0; if (this.waiting) return; $$('.opt').forEach(o => { if (o.dataset.v === this.answer) o.classList.add('yes'); }); const s = this.seg; if (s.chat) s.chat.bad = true; this.result(false, s.k === 'match' ? null : s.k === 'convo' ? this.unspaced(this.cvText('good'), this.lang) : s.k === 'talk' ? showP(this.lang, s.x[1]) : s.k === 'choose' ? this.N.w[s.w] : this.speak, t('timeUp')); },
   // Moves the speaker's mouth while the voice (or the little talking sounds) plays.
   talk(sel, text) {
     const page = $('#lbody'); if (!page) return; const av = $(`${sel} .av`, page), n = clamp(Math.round(text.length / 2.5), 3, 16); if (av) { av.classList.add('talking'); setTimeout(() => av.classList.remove('talking'), n * 110); }
     if (!(sel === '.them' ? this.say(text, this.who?.voice) : this.say(text))) for (let i = 0; i < n; i++) setTimeout(() => Sound.play('talk', i % 4), i * 105);
   },
+  // Whether this was the last line of a conversation in which every reply was right. A line on its own (endless mode, a second try) is no conversation.
+  wellDone(s, ok) { const c = s.chat; if (s.review) return false; c.said = (c.said || 0) + 1; c.bad ||= !ok; return c.said > 1 && !c.bad && this.segs[this.i + 1]?.chat !== c; },
   // big: the end of a conversation, when the other one does their own victory animation.
-  react(a, ok, big) { if (a) a.classList.contains('rig') ? ok && big && Rig.show(a) || Rig.react(a, ok) : a.classList.add(ok ? 'cheer' : 'shake'); },
+  react(a, ok, big) { if (a) a.classList.contains('rig') ? ok && big && Rig.show(a) || Rig.react(a, ok, big) : a.classList.add(ok ? 'cheer' : 'shake'); },
   value() { const s = this.seg; if (s.k === 'spell') return $$('.slots .tile').map(e => e.dataset.x).join(''); if (s.k === 'build' || s.k === 'convo') return $$('.slots .tile').map(e => e.dataset.x).join('\u0001'); return this.picked; },
   ready() { if (this.cv?.busy && this.seg.k === 'convo') return; if (this.endless && this.seg.k !== 'convo') return this.soon(); const v = this.value(); $('#lcheck').disabled = !v || !v.trim(); },
   // The endless mode has no check button: an answer counts as soon as it is picked, or when its last tile is in place.
@@ -302,7 +304,7 @@ const Lesson = {
     const s = this.seg, v = this.value(); if (!v) return; if (s.k === 'convo') return this.convoSend(); if (this.quiz) return this.quizAnswer(v); let ok;
     ok = v === this.answer;
     $$('.opt').forEach(o => { if (o.dataset.v === this.answer) o.classList.add('yes'); else if (o.classList.contains('on')) o.classList.add('no'); });
-    if (s.k === 'talk') { const m = $('.mine'); m.hidden = false; m.innerHTML = `<div>${tx(showP(this.lang, +v), this.lang)}${this.own ? '' : `<small class="means">${tx(showP(S.lang, +v), S.lang)}</small>`}</div>`; $('.scene.two').classList.add('said'); this.talk('.you', showP(this.lang, +v)); setTimeout(() => this.react($('.them .av'), ok, true), 500); }
+    if (s.k === 'talk') { const m = $('.mine'); m.hidden = false; m.innerHTML = `<div>${tx(showP(this.lang, +v), this.lang)}${this.own ? '' : `<small class="means">${tx(showP(S.lang, +v), S.lang)}</small>`}</div>`; $('.scene.two').classList.add('said'); this.talk('.you', showP(this.lang, +v)); const end = this.wellDone(s, ok); setTimeout(() => this.react($('.them .av'), ok, end), 500); }
     else this.say(this.speak);
     this.result(ok, s.k === 'talk' ? showP(this.lang, s.x[1]) : s.k === 'choose' ? (s.p != null ? showP(S.lang, s.p) : this.N.w[s.w]) : this.speak);
   },
