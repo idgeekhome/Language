@@ -274,12 +274,7 @@ function checkAch() {
   for (const x of got) toast(ICON.trophy, x); if (coins) { addCoins(coins); toast(ICON.coin, '+' + coins); } if (got.length || coins) { save(); badge(); }
 }
 function addCoins(n) { S.coins += n; S.st.coins += n; }
-// The three characters you can bump into while talking to someone in a level.
-const GUESTS = {
-  Justin: { skin: 1, face: 1, hair: 1, hairC: 1, shirt: 'shirt:hoodie:bolt:1c9cea:ffd21f', pants: 'pants:long:plain:2b3147:ffffff', shoes: 'shoes:sneaker:plain:ffffff:e02d3c', hat: 'hat:cap:talk:e02d3c:ffffff', glasses: '', extra: '' },
-  Cali: { skin: 3, face: 3, hair: 4, hairC: 3, shirt: 'shirt:tee:heart:ffd23f:f06bb0', pants: 'pants:shorts:plain:2f9fd8:ffffff', shoes: 'shoes:sandal:plain:f06bb0:ffffff', hat: 'hat:flower:plain:ff7a3d:ffd23f', glasses: 'glasses:heart:plain:f06bb0:ffd6ea', extra: '' },
-  Dawson: { skin: 5, face: 2, hair: 3, hairC: 0, shirt: 'shirt:jacket:plain:2fb457:ffffff', pants: 'pants:baggy:camo:8a7a4a:5a5230', shoes: 'shoes:boot:plain:8a5a34:2b3147', hat: '', glasses: 'glasses:round:plain:2b3147:bfe6ff', extra: 'extra:chain:star:f7c21f:f7c21f' },
-};
+// A random look, for a new character in the Level creator.
 function stranger() {
   const hue = () => hsv(rnd(360), .35 + Math.random() * .6, .45 + Math.random() * .55), p = pick(PASSES), item = k => { const won = p.rewards.filter(r => r.item && r.item.startsWith(k + ':')); return tint(Math.random() < .5 && won.length ? pick(won).item : pick(STARTER[k]), hue()); };
   const worn = Math.random() < .35 ? pick(STARTER.face) : '';

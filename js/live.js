@@ -32,6 +32,7 @@ const Live = {
     for (const [k, v] of o(x.shop)) if (v && (v.nm ? Object.hasOwn(BUNDLES, v.nm) : itemOk(v.id) && num(v.cost, 99999))) d.shop[k] = v.nm ? { nm: v.nm, end: +v.end || 0 } : { id: v.id, cost: v.cost, end: +v.end || 0 };
     for (const [k] of o(x.hide)) d.hide[k] = 1; const q = Array.isArray(x.quiz) ? [...new Set(x.quiz.filter(n => num(n, QUIZ_TOP)))].sort((a, b) => a - b).slice(0, QUIZ_MAX) : []; if (q.length) d.quiz = q;
     d.staff = [...new Set((Array.isArray(x.staff) ? x.staff : []).filter(u => typeof u === 'string' && /^\w{4,128}$/.test(u)))].sort().slice(0, 300);
+    d.npc = Npcs.clean(x.npc);
     return { ...x, ...d }; // what a newer version of the app added stays in, so that this one can't drop it
   },
   // Small changes to levels are kept as they are. The texts of big ones are packed, every language on its own.

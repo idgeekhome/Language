@@ -21,7 +21,7 @@ Object.assign(Lesson, {
   // Replies are written with spaces between the words, also in languages that don't use them.
   unspaced(s, code) { return LANGS[code].join === '' ? s.replace(/ /g, '') : s; },
   convoHtml(s) {
-    const c = CONVOS.find(x => x.id === s.c); if (!c || !convosFor(this).includes(c)) return ''; this.who = this.chal ? CREW[this.chal]() : stranger();
+    const c = CONVOS.find(x => x.id === s.c); if (!c || !convosFor(this).includes(c)) return ''; this.who = this.chal ? CREW[this.chal]() : Npcs.pick();
     this.cv = { c, turn: 0, pts: 0, miss: 0, marks: [], busy: false, before: '', beforeN: '' }; const solid = Model.start(), them = solid ? { rig: 1, hold: { L: c.them } } : { left: PROPS[c.them] }, mine = solid ? { rig: 1, hold: {} } : {};
     return `<div class="scene two ${solid ? 'deep' : ''}">${solid ? '' : `<svg class="place" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PLACES[c.at]}</svg>`}<div class="cdots" aria-hidden="true">${'<i></i>'.repeat(c.turns)}</div><div class="side you">${avatar(S.av, { cls: 'idle', ...mine })}<div class="bub mine" hidden></div></div><div class="side them">${avatar(this.who, { cls: 'idle', ...them })}<div class="bub" aria-live="polite">${this.convoSays()}</div></div></div>${this.convoTray()}`;
   },
@@ -62,7 +62,7 @@ Object.assign(Lesson, {
   },
   // Half of the points are enough to get through. Every point is worth a bit of XP.
   convoEnd() {
-    const s = this.seg, c = this.cv, pc = Math.round(100 * c.pts / (2 * c.c.turns)), ok = pc >= 50; s.pts = c.pts; s.max = 2 * c.c.turns; s.pc = pc;
+    const s = this.seg, c = this.cv, pc = Math.round(100 * c.pts / (2 * c.c.turns)), ok = pc >= 50; s.pts = c.pts; s.max = 2 * c.c.turns; s.pc = pc; if (ok) this.react($('.them .av'), true, true);
     if (!this.test) { const v = (this.prog.v ||= {})[s.c] ||= [0, 0]; v[0] = Math.max(v[0], pc); v[1]++; if (!s.review) this.charm = (this.charm || 0) + c.pts; }
     this.result(ok, null, t('convo0'));
   },

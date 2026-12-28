@@ -55,20 +55,21 @@ const ENV = (() => {
 })();
 // Who runs a challenge: the captain of the boat, the pilot, someone at the check-in desk, or the porter of the hotel.
 const CREW = {
-  sea: () => ({ ...stranger(), hat: 'hat:police:plain:ffffff:f0b400', glasses: '', shirt: 'shirt:jacket:plain:22407a:ffffff', pants: 'pants:long:plain:ffffff:22407a', shoes: 'shoes:boot:plain:2b3147:ffffff' }),
-  air: () => ({ ...stranger(), hat: 'hat:police:plain:22304a:f7c21f', glasses: 'glasses:shades:plain:15171f:7d8596', shirt: 'shirt:suit:plain:22304a:e02d3c', pants: 'pants:long:plain:22304a:ffffff', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
-  port: () => ({ ...stranger(), hat: 'hat:cap:plain:1c6fc0:ffd23f', glasses: '', shirt: 'shirt:suit:plain:1c6fc0:ffd23f', pants: 'pants:long:plain:22304a:ffffff', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
-  hotel: () => ({ ...stranger(), hat: 'hat:police:plain:c22f3a:f7c21f', glasses: '', shirt: 'shirt:jacket:plain:c22f3a:f7c21f', pants: 'pants:long:plain:2b3147:f7c21f', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
+  sea: () => ({ ...Npcs.pick(), hat: 'hat:police:plain:ffffff:f0b400', glasses: '', shirt: 'shirt:jacket:plain:22407a:ffffff', pants: 'pants:long:plain:ffffff:22407a', shoes: 'shoes:boot:plain:2b3147:ffffff' }),
+  air: () => ({ ...Npcs.pick(), hat: 'hat:police:plain:22304a:f7c21f', glasses: 'glasses:shades:plain:15171f:7d8596', shirt: 'shirt:suit:plain:22304a:e02d3c', pants: 'pants:long:plain:22304a:ffffff', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
+  port: () => ({ ...Npcs.pick(), hat: 'hat:cap:plain:1c6fc0:ffd23f', glasses: '', shirt: 'shirt:suit:plain:1c6fc0:ffd23f', pants: 'pants:long:plain:22304a:ffffff', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
+  hotel: () => ({ ...Npcs.pick(), hat: 'hat:police:plain:c22f3a:f7c21f', glasses: '', shirt: 'shirt:jacket:plain:c22f3a:f7c21f', pants: 'pants:long:plain:2b3147:f7c21f', shoes: 'shoes:sneaker:plain:15171f:ffffff' }),
 };
 const Lesson = {
   on: false,
-  async start({ lang, stars, cont, chal = '', endless = false, quiz = 0, test = null, ver = '' }) {
+  async start({ lang, stars, cont, chal = '', endless = false, quiz = 0, test = null, ver = '', npc = null }) {
+    Npcs.only = npc;
     await Promise.all([loadLang(lang), loadLang(S.lang)]);
     Object.assign(this, { lang, stars: endless ? 1 : stars, cont, chal, endless, quiz, test, diff: DIFF[chal || endless || quiz || test ? 'easy' : levelNow(lang)], score: 0, pay: 0, on: true, i: 0, right: 0, wrong: 0, combo: 0, best: 0, hinted: false, hints: quiz ? 0 : DIFF[chal || endless || test ? 'easy' : levelNow(lang)].hints, met: [], waiting: false, learned: new Set(), charm: 0, cv: null });
     this.ver = ver ? verList(lang).find(v => v.id === ver) : verOf(lang, cont); this.T = versionText(lang, this.ver?.id); this.own = lang === S.lang; this.N = this.own ? this.T : DATA[S.lang]; // own: practising the language they already speak, so pictures and sound stand in for translations
     this.prog = test ? { n: 0, w: {}, x: {}, s: newCount(), ach: {} } : progOf(lang); // prog.x holds words that were missed lately
     this.words = this.phrases = []; if (test) { this.words = shuffle(Levels.words(stars)).slice(0, 14); this.phrases = shuffle(phrasesFor(stars)); } this.segs = test || Levels.fix(quiz ? this.planQuiz() : endless ? [this.endlessSeg()] : this.plan()); this.total = this.segs.filter(s => s.k !== 'new').length; this.limit = 0; this.goals = endless || quiz || test ? [] : this.makeGoals();
-    this.who = chal ? CREW[chal]() : stranger(); this.used = 0; this.last = performance.now(); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 250);
+    this.who = chal ? CREW[chal]() : Npcs.pick(); this.used = 0; this.last = performance.now(); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 250);
     const el = $('#lesson'); el.hidden = false; el.dataset.env = chal || (Mode.go ? 'go' : ''); el.style.removeProperty('--st'); el.innerHTML = `${ENV[el.dataset.env] || ''}<header class="lhead ${endless ? 'endless' : ''}"><button class="signbtn round" id="lquit" aria-label="${esc(t('quit'))}">${woodSign(66, 52)}${ICON.back}</button><div class="bar" role="progressbar"><i></i></div>${endless ? '' : '<b class="qnum" dir="ltr"></b>'}${endless ? `<div class="endhud"><span class="ehs"></span><span class="ehn"></span><span class="ehc">${ICON.coin}<b></b></span></div>` : ''}<div class="goals" aria-label="${esc(t('bonus'))}">${this.goals.map(g => `<span class="goal" data-g="${g.k}" title="${esc(g.text)}">${ICON[g.k]}<em>${esc(g.text)}</em></span>`).join('')}</div></header><main id="lbody"></main><footer id="lfoot"></footer>`;
     applyDir(); this.goalsDraw(); this.show();
   },
@@ -151,7 +152,8 @@ const Lesson = {
     const was = Math.ceil(this.limit - this.used); this.used += Math.min(d, 1); const is = Math.ceil(this.limit - this.used); if (this.limit && is < 10 && is >= 0 && is !== was) Sound.play('tick'); this.goalsDraw(); if (this.seg?.k === 'hang') this.hangTick(Math.min(d, 1)); },
 
   // --- drawing one segment ---
-  say(text) { return Voice.say(text, this.lang, 0, this.T.voice); },
+  // The other one has a voice of their own. In questions with only them on the picture, everything is said by them.
+  say(text, sex = $('#lbody .scene.one.them') ? this.who?.voice : '') { return Voice.say(text, this.lang, 0, this.T.voice, sex); },
   sayBtn: () => `<button class="say" data-say aria-label="${esc(t('listen'))}">${ICON.sound}</button>`,
   bubble(html, who = 'you', o = {}) { return `<div class="scene one ${who}">${avatar(who === 'you' ? S.av : this.who, { cls: 'idle', rig: Model.start() })}<div class="bub">${o.say ? this.sayBtn() : ''}<div>${html}</div></div></div>`; },
   opts(list, code, right, cls = '') { if (Mode.go && !cls && list.length > 3 && list.every(o => !o.n && o.s.length < 13)) cls = 'two'; return `<div class="opts ${cls}">${list.map((o, i) => `<button class="opt" data-v="${o.v}">${o.pic ? `<span class="pic">${o.pic}</span>` : ''}${tx(o.s, code)}${o.r ? `<small>${esc(o.r)}</small>` : ''}${o.n ? `<small class="means" lang="${S.lang}" dir="auto">${esc(o.n)}</small>` : ''}</button>`).join('')}</div>`; },
@@ -200,7 +202,7 @@ const Lesson = {
       h = this.sentence(nw, nat) + `<p class="gap" lang="${L}" dir="${LANGS[L].rtl ? 'rtl' : 'ltr'}">${esc(tk.slice(0, hole).join(gap))}${gap}${esc(pre || '')}<u></u>${esc(post || '')}${gap}${esc(tk.slice(hole + 1).join(gap))}</p>` + this.opts(shuffle(o).map(x => ({ v: esc(x), s: x })), L, good, 'small');
     }
     if (s.k === 'talk') {
-      title = t('reply'); const chat = s.chat; if (!chat.who) { if (!this.test && Math.random() < .005) { chat.guest = pick(Object.keys(GUESTS)); chat.who = GUESTS[chat.guest]; this.met.push(chat.guest); } else chat.who = stranger(); chat.fresh = true; }
+      title = t('reply'); const chat = s.chat; if (!chat.who) { if (!this.test && Math.random() < .005) { chat.guest = pick(Npcs.SPECIAL); chat.who = Npcs.guest(chat.guest); this.met.push(chat.guest); } else chat.who = Npcs.pick(); chat.fresh = true; }
       const guest = chat.guest, meet = chat.fresh; chat.fresh = false; this.who = chat.who;
       const [a, b, mine, theirs, , other, wrong = []] = s.x, fits = ALSO[a] || [], chosen = wrong.filter(x => T.p[x] && N.p[x]), rest = shuffle(chosen.length ? chosen : REPLIES.filter(x => x !== b && x !== a && !fits.includes(x) && T.p[x] && N.p[x])).slice(0, Levels.num(stars, 'replies', 'talk') - 1), ear = stars > 4 && Voice.can(L); // the hardest levels only let you hear the question
       this.answer = String(b); this.speak = showP(L, b); this.auto = showP(L, a); const m = i => rom('p', i);
@@ -227,9 +229,10 @@ const Lesson = {
   // Moves the speaker's mouth while the voice (or the little talking sounds) plays.
   talk(sel, text) {
     const page = $('#lbody'); if (!page) return; const av = $(`${sel} .av`, page), n = clamp(Math.round(text.length / 2.5), 3, 16); if (av) { av.classList.add('talking'); setTimeout(() => av.classList.remove('talking'), n * 110); }
-    if (!this.say(text)) for (let i = 0; i < n; i++) setTimeout(() => Sound.play('talk', i % 4), i * 105);
+    if (!(sel === '.them' ? this.say(text, this.who?.voice) : this.say(text))) for (let i = 0; i < n; i++) setTimeout(() => Sound.play('talk', i % 4), i * 105);
   },
-  react(a, ok) { if (a) a.classList.contains('rig') ? Rig.react(a, ok) : a.classList.add(ok ? 'cheer' : 'shake'); },
+  // big: the end of a conversation, when the other one does their own victory animation.
+  react(a, ok, big) { if (a) a.classList.contains('rig') ? ok && big && Rig.show(a) || Rig.react(a, ok) : a.classList.add(ok ? 'cheer' : 'shake'); },
   value() { const s = this.seg; if (s.k === 'spell') return $$('.slots .tile').map(e => e.dataset.x).join(''); if (s.k === 'build' || s.k === 'convo') return $$('.slots .tile').map(e => e.dataset.x).join('\u0001'); return this.picked; },
   ready() { if (this.cv?.busy && this.seg.k === 'convo') return; if (this.endless && this.seg.k !== 'convo') return this.soon(); const v = this.value(); $('#lcheck').disabled = !v || !v.trim(); },
   // The endless mode has no check button: an answer counts as soon as it is picked, or when its last tile is in place.
@@ -299,7 +302,7 @@ const Lesson = {
     const s = this.seg, v = this.value(); if (!v) return; if (s.k === 'convo') return this.convoSend(); if (this.quiz) return this.quizAnswer(v); let ok;
     ok = v === this.answer;
     $$('.opt').forEach(o => { if (o.dataset.v === this.answer) o.classList.add('yes'); else if (o.classList.contains('on')) o.classList.add('no'); });
-    if (s.k === 'talk') { const m = $('.mine'); m.hidden = false; m.innerHTML = `<div>${tx(showP(this.lang, +v), this.lang)}${this.own ? '' : `<small class="means">${tx(showP(S.lang, +v), S.lang)}</small>`}</div>`; $('.scene.two').classList.add('said'); this.talk('.you', showP(this.lang, +v)); setTimeout(() => this.react($('.them .av'), ok), 500); }
+    if (s.k === 'talk') { const m = $('.mine'); m.hidden = false; m.innerHTML = `<div>${tx(showP(this.lang, +v), this.lang)}${this.own ? '' : `<small class="means">${tx(showP(S.lang, +v), S.lang)}</small>`}</div>`; $('.scene.two').classList.add('said'); this.talk('.you', showP(this.lang, +v)); setTimeout(() => this.react($('.them .av'), ok, true), 500); }
     else this.say(this.speak);
     this.result(ok, s.k === 'talk' ? showP(this.lang, s.x[1]) : s.k === 'choose' ? (s.p != null ? showP(S.lang, s.p) : this.N.w[s.w]) : this.speak);
   },

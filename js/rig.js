@@ -490,7 +490,7 @@ const Rig = (() => {
     for (const [n, m] of [['L', -1], ['R', 1]]) { const a = add(add(K, rs, m * 28), d2, 2); let g = p.abs ? p[n] : p.goal && n === st.near ? mix(add(K, chest(p[n])), pat(), p.goal) : add(K, chest(p[n])); const gap = 34 - hypot(...add(g, a, -1)); if (!p.abs && !p.fold && gap > 0) g = add(add(g, rs, m * gap), fs, gap * .5); const [j, e] = limb(a, g, UP * p.reach, LOW * p.reach, chest(p['e' + n]), 1), li = { a, j, e }; if (!p.abs) clear(J, li); const T = unit(add(li.j, a, -1)); let s = add(rs, T, -dot(rs, T)); if (hypot(...s) < .45) s = add(d2.map(v => v * -m), T, m * dot(d2, T)); J.arms[n] = { ...li, s: unit(s), f: !!p['f' + n] }; }
     if (p.phone > .02) { const h = add(K, chest(add(p.L, [11, -13, 6]))); J.phoneAt = mat(rs, unit(add(d2, fs, .25)), unit(add(fs, d2, -.25)), h); }
     // What is held stays upright and turns only a little with the body, so that it can always be read.
-    for (const n of ['L', 'R']) { const h = st.held?.[n]; if (h) (J.held ||= []).push({ parts: h, at: Model.inside(W, mul(mul(Model.move(...at(W, J.arms[n].e)), Model.spinY(sin(turned * DEG) * 24)), Model.move(0, -100, 8))) }); }
+    for (const n of ['L', 'R']) { const h = st.held?.[n], z = st.grasp ?? 1; if (h && z > .05) (J.held ||= []).push({ parts: h, at: Model.inside(W, mul(mul(Model.move(...at(W, J.arms[n].e)), Model.spinY(sin(turned * DEG) * 24)), mul(Model.size(z, z, z), Model.move(0, -100, 8)))) }); }
     // The things of an idle or a victory animation, see js/idles.js.
     if (p.props && st.fig) for (const [n, place, q, r, z = 1, a] of p.props) {
       const parts = prop(n); if (!parts) continue; const A = J.arms, [x, y, d] = place === 'B' ? [0, floorY, 0] : place === 'M' ? add(A.L.e, add(A.R.e, A.L.e, -1), .5) : place === 'H' ? D : A[place].e, sz = Array.isArray(z) ? z : [z, z, z];
@@ -508,17 +508,18 @@ const Rig = (() => {
 
   /* ---------- Keeping them moving ---------- */
   const live = document.getElementsByClassName('rig'), known = new WeakMap(); let going = 0, frame = 0;
-  const state = el => { let st = known.get(el); if (!st) { st = { b: {}, turn: 0, t0: performance.now(), el, em: el.dataset.em, style: +el.dataset.hair, hood: !!el.dataset.hood, small: !!el.closest('.emoteart'), hover: !!el.dataset.hover }; const f = figs.get(el.dataset.fig); if (f) { figs.delete(el.dataset.fig); st.fig = f.F; st.look3 = f.a; st.things = things; if (f.o.hold && (f.o.hold.L || f.o.hold.R)) { st.hold = f.o.hold; grip(st, st.hold); } const c = el.firstChild; st.cx = c.getContext('2d'); if (st.small) el.classList.add('snug'); } for (const e of el.querySelectorAll('[data-j]')) st.b[e.dataset.j] = e; known.set(el, st); } return st; };
-  function put(el, now, first) { const st = state(el); if (!first && st.small && frame % 2) return; const on = animOn(), t = on ? (now - st.t0) / 1000 : POSTER[st.em] || 0, id = on ? 0 : 'x' + st.turn; if (!first && id && st.id === id && (!st.fig || st.still === st.fig.ready)) return; st.id = id; st.still = st.fig?.ready; let p = EM[st.em](t); const d = st.doing;
-    if (d) { const q = (now - d.at) / 1000, [len, pose] = EXTRA[d.k]; if (on && !d.off) for (const [at, s] of CUES[d.k] || []) if (at > (d.said ?? -1) && at <= q && !(d.idle && hush(st.el))) Sound.play(s); d.said = q; if (!on || q >= len || d.off && now - d.off > 400) { st.doing = null; d.then?.(); } else p = blend(p, pose(q), (st.from || d.k === 'walk' ? 1 : min(1, q / .3)) * (d.off ? ease(1 - max(0, now - d.off) / 400) : 1)); }
+  const state = el => { let st = known.get(el); if (!st) { st = { b: {}, turn: 0, t0: performance.now(), el, em: el.dataset.em, style: +el.dataset.hair, hood: !!el.dataset.hood, small: !!el.closest('.emoteart'), hover: !!el.dataset.hover }; const f = figs.get(el.dataset.fig); if (f) { figs.delete(el.dataset.fig); st.fig = f.F; st.look3 = f.a; st.npc = !!f.a.npc; st.things = things; if (f.o.hold && (f.o.hold.L || f.o.hold.R)) { st.hold = f.o.hold; grip(st, st.hold); } const c = el.firstChild; st.cx = c.getContext('2d'); if (st.small) el.classList.add('snug'); } for (const e of el.querySelectorAll('[data-j]')) st.b[e.dataset.j] = e; known.set(el, st); } return st; };
+  function put(el, now, first) { const st = state(el); if (!first && st.small && frame % 2) return; const on = animOn(), t = on ? (now - st.t0) / 1000 : POSTER[st.em] || 0, id = on ? 0 : 'x' + st.turn; if (!first && id && st.id === id && (!st.fig || st.still === st.fig.ready)) return; st.id = id; st.still = st.fig?.ready; let p = EM[st.em](t); const d = st.doing; if (d?.idle && st.npc && !d.off && el.classList.contains('talking')) d.off = now; // whoever talks stops playing around
+    if (d) { const q = (now - d.at) / 1000, [len, pose] = d.pose || EXTRA[d.k]; if (d.pose && q > len - .4) d.off ||= now; if (on && !d.off) for (const [at, s] of CUES[d.k] || []) if (at > (d.said ?? -1) && at <= q && !(d.idle && (st.npc || hush(st.el)))) Sound.play(s); d.said = q; if (!on || q >= len || d.off && now - d.off > 400) { st.doing = null; d.then?.(); } else p = blend(p, pose(q), (st.from || d.k === 'walk' ? 1 : min(1, q / .3)) * (d.off ? ease(1 - max(0, now - d.off) / 400) : 1)); }
     st.away = st.doing?.k === 'walk' ? 1 - min(1, (now - st.doing.at) / 1250) : 0; if (p.side3) p.yaw -= (st.side || 0) * 48 * p.side3;
     // Something that starts in the middle of something else takes over from the exact pose the character is in.
     if (st.from) { const u = (now - st.from.at) / 420; if (u < 1 && on) p = blend(st.from.p, p, ease(u)); else st.from = null; }
+    if (st.hold) { const to = st.doing?.free ? 0 : 1; st.grasp = on ? max(0, min(1, (st.grasp ?? 1) + (to ? .07 : -.12))) : 1; }
     if (st.hold || st.gab || el.classList.contains('talking')) hands(st, p, t, now); if (st.hover) hover(st, p, t, now, on); st.last = { ...p, y: p.y - (st.lift || 0) }; if (p.low) crouch(st, p); if (st.fig && st.over !== p.goal > .3) { st.over = p.goal > .3; el.classList.toggle('over', st.over); } pose(st, p);
   }
   // Hands that hold something stay in front of the body; a free one speaks along.
   function hands(st, p, t, now) {
-    const say = st.el.classList.contains('talking') ? 1 : 0; st.gab = max(0, min(1, (st.gab || 0) + (say ? .08 : -.05))); const a = ease(st.gab), h = st.hold || {}, up = st.doing?.k === 'walk' ? .8 : 1; for (const [n, m] of [['L', -1], ['R', 1]]) { if (h[n]) { p[n] = mix(p[n], Things.low(h[n]) ? [m * 57, 47 + beat(t + m, 2.8) * .7, 12] : add(st.spot?.[n] || [m * 54, 9, 40], [0, beat(t + m, 2.8) * 1.5, 0]), up); if (st.spot?.[n]) p.reach = max(p.reach, 1.1); p['e' + n] = [m, .7, -.2]; } else if (a && m === (st.side ? -st.side : 1)) { p[n] = mix(p[n], [m * (50 + 7 * sin(t * 6)), -2 + 12 * sin(t * 4.3), 36], a); p['e' + n] = [m, .8, -.2]; } } p.nod += sin(t * 7) * 3 * a; p.tilt += sin(t * 3.1) * 4 * a;
+    const say = st.el.classList.contains('talking') ? 1 : 0; st.gab = max(0, min(1, (st.gab || 0) + (say ? .08 : -.05))); const a = ease(st.gab), h = st.hold || {}, up = (st.doing?.k === 'walk' ? .8 : 1) * (st.grasp ?? 1); for (const [n, m] of [['L', -1], ['R', 1]]) { if (h[n] && up > .02) { p[n] = mix(p[n], Things.low(h[n]) ? [m * 57, 47 + beat(t + m, 2.8) * .7, 12] : add(st.spot?.[n] || [m * 54, 9, 40], [0, beat(t + m, 2.8) * 1.5, 0]), up); if (up > .5) { if (st.spot?.[n]) p.reach = max(p.reach, 1.1); p['e' + n] = [m, .7, -.2]; } } else if (a && m === (st.side ? -st.side : 1)) { p[n] = mix(p[n], [m * (50 + 7 * sin(t * 6)), -2 + 12 * sin(t * 4.3), 36], a); p['e' + n] = [m, .8, -.2]; } } p.nod += sin(t * 7) * 3 * a; p.tilt += sin(t * 3.1) * 4 * a;
   }
   // Things to hold, as solids. Round things turn into round shapes, boxes get their depth.
   const grip = (st, h) => { st.held = {}; for (const n of ['L', 'R']) if (h[n]) Things.get(h[n], n).then(a => { if (a && st.hold === h) { st.held[n] = a; if (!Things.low(h[n])) (st.spot ||= {})[n] = spotFor(a, n === 'L' ? -1 : 1, st.turn); } }); };
@@ -566,7 +567,7 @@ const Rig = (() => {
   const always = () => !!(S && S.set.idle), list = (st, el) => Idles.of(st.look3 || S?.av, !!el.querySelector('.mypet')).filter(k => st.fig || k === 'pet' || Idles.flat(k));
   const QUIET = 60000; let last = performance.now(), swaps = [];
   function wake() {
-    const now = performance.now(), was = now - last; last = now; if (was < 1000 && !swaps.length) return; for (const el of live) { const d = known.get(el)?.doing; if (d && d.idle && !d.off && !always()) d.off = now; }
+    const now = performance.now(), was = now - last; last = now; if (was < 1000 && !swaps.length) return; for (const el of live) { const d = known.get(el)?.doing; if (d && d.idle && !d.off && !known.get(el).npc && !always()) d.off = now; }
     if (swaps.length && !always()) { const back = swaps; swaps = []; setTimeout(() => { for (const [rig, still] of back) if (rig.isConnected) rig.replaceWith(still); }, animOn() ? 420 : 0); }
   }
   for (const n of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input']) addEventListener(n, wake, { passive: true, capture: true }); document.addEventListener('visibilitychange', wake);
@@ -574,9 +575,19 @@ const Rig = (() => {
     if (now - last < (always() ? 900 : QUIET) || document.hidden || !animOn() || !S) return;
     // In a level the player is a still character: a jointed one takes its place for as long as nothing happens. Not while it holds something.
     for (const e of document.querySelectorAll('.scene.one.you .av:not(.rig), .scene .side.you .av:not(.rig)')) { if (e.querySelector('.holds') || !e.classList.contains('idle')) continue; const box = document.createElement('div'); box.innerHTML = avatar(S.av, { cls: 'idle', rig: 1 }); const r = box.firstChild; e.replaceWith(r); swaps.push([r, e]); }
-    for (const el of live) { const st = state(el); if (st.em !== 'idle' || st.small || st.hold || st.doing || now < (st.next || 0)) continue; const k = list(st, el).filter(x => x !== st.did); if (!k.length) { if (st.did && list(st, el).length) st.did = null; continue; } st.did = k[Math.floor(Math.random() * k.length)]; if (st.did === 'pet') petPal(el.querySelector('.mypet'), hush(el)); else { begin(st, st.did); st.doing.idle = 1; } st.next = now + EXTRA[st.did][0] * 1000 + (always() ? 1800 + Math.random() * 2600 : 1200); }
+    for (const el of live) { const st = state(el); if (st.em !== 'idle' || st.small || st.npc || st.hold || st.doing || now < (st.next || 0)) continue; const k = list(st, el).filter(x => x !== st.did); if (!k.length) { if (st.did && list(st, el).length) st.did = null; continue; } st.did = k[Math.floor(Math.random() * k.length)]; if (st.did === 'pet') petPal(el.querySelector('.mypet'), hush(el)); else { begin(st, st.did); st.doing.idle = 1; } st.next = now + EXTRA[st.did][0] * 1000 + (always() ? 1800 + Math.random() * 2600 : 1200); }
   }
-  setInterval(bored, 700);
+  // The characters of levels (js/npcs.js) don't wait for a quiet minute: they do their own idle animations every few seconds, and put away what they hold for that long.
+  function lively(now = performance.now()) {
+    if (document.hidden || !animOn()) return;
+    for (const el of live) {
+      const st = state(el); if (!st.npc || !st.fig || st.em !== 'idle' || st.small || st.doing || el.classList.contains('talking')) continue; st.next ??= now + 4000 + Math.random() * 3000; if (now < st.next) continue;
+      const all = list(st, el), l = all.filter(k => k !== st.did), k = (l.length ? l : all)[Math.floor(Math.random() * (l.length || all.length))]; if (!k) continue; st.did = k; if (k === 'pet') petPal(el.querySelector('.mypet'), true); else { begin(st, k); st.doing.idle = 1; } if (st.doing) st.doing.free = 1; st.next = now + EXTRA[k][0] * 1000 + 5000 + Math.random() * 5000;
+    }
+  }
+  // Their victory animation, once a conversation went well. Answers whether they have one.
+  function show(el) { const st = state(el), k = st.npc && st.fig && st.look3.emote && cut(st.look3.emote).s; if (!k || !EM[k] || !animOn()) return false; begin(st, 'show'); st.doing.pose = [4, EM[k]]; st.doing.free = 1; return true; }
+  setInterval(() => { bored(); lively(); }, 700);
   Model.redo.add(() => { things.asked = false; built.clear(); for (const el of live) { const st = known.get(el); if (st?.fig) { st.fig = Model.dress(st.look3); if (st.hold) grip(st, st.hold); } } }); // the graphics card came back
   function run(now) { going = 0; frame++; if (!live.length) return; for (const el of [...live]) { const r = el.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) put(el, now); } going = requestAnimationFrame(run); }
   // A character is posed the moment it lands on the page, before it is ever seen.
@@ -589,5 +600,5 @@ const Rig = (() => {
     const st = state(el); st.turn = was.turn; st.air = was.air; st.fire = was.fire; if (!st.cx || !was.cx || !was.shown) return;
     const c = st.cx.canvas, o = was.cx.canvas; c.width = o.width; c.height = o.height; st.cx.drawImage(o, 0, 0);
   }
-  return { tools: { rest, key, mix, ease, loop, both }, CUES, draw, follow, clear, EM, EXTRA, POSTER, state, spotFor, apply: pose, joints, hatBack, shirtBack, turn, put, pat, stumble, act, react, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
+  return { tools: { rest, key, mix, ease, loop, both }, CUES, draw, follow, clear, EM, EXTRA, POSTER, state, spotFor, apply: pose, joints, hatBack, shirtBack, turn, put, pat, stumble, act, react, show, lively, crouch, bored, quiet(ms) { last = performance.now() - ms; } };
 })();
