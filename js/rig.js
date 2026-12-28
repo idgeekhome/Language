@@ -283,12 +283,14 @@ const Rig = (() => {
       const o = rest(), w = key(t, [[.2, 0], [.9, 1], [3.5, 1], [4.3, 0]]), on = key(t, [[.9, 0], [1.1, 1], [2, 1], [2.15, 0], [2.4, 0], [2.55, 1], [3.3, 1], [3.45, 0]]), s = sin(t * 21) * on;
       o.L = mix([-49, 50, 2], [-22, 30, 44], w); o.eL = [-1, .2, .1]; o.R = mix([49, 50, 2], [-34 + s * 5, 19 - s * 5, 41 + s * 4], w); o.eR = [1, .3, .5]; o.reach = 1 + .16 * w; o.nod = 11 * w; o.turn = -13 * w; o.tilt = -4 * w; o.tw = -7 * w + s * .8; o.hy = w; return o;
     }],
-    // The phone comes out of the back pocket: the hand goes behind the hip, where the body hides it, and brings the phone around. It goes back the same way.
+    // The phone comes out of the back pocket: the hand goes behind the hip, where the body hides it, and brings the phone around the side. Both hands hold it by its edges and the thumbs take turns. It goes back the same way.
     phone: [11.6, t => {
-      const o = rest(), w = key(t, [[1.3, 0], [2, 1], [9.6, 1], [10.2, 0]]), dig = key(t, [[.1, 0], [.6, 1], [1.1, 1], [1.7, 0]]) + key(t, [[9.8, 0], [10.4, 1], [10.8, 1], [11.4, 0]]), type = typing(t) ? 1 : 0, tap = type * max(0, sin(t * 17)), side = type * sin(t * 5.3) * 5, think = key(t, [[5.4, 0], [5.7, 1], [6.3, 1], [6.6, 0]]);
-      o.phone = t > .85 && t < 10.6 ? 1 : 0; o.nod = w * (15 - think * 22) + dig * 3; o.pitch = w * 3; o.hy = 1 + w; o.hx = w * 4 + dig * 5; o.tilt = w * 3 + think * 6 - dig * 5; o.tw = dig * 13; o.lean = -dig * 3; o.turn = -dig * 16; o.rf = [18 + w * 3, 0, w * 3];
-      const wiggle = dig * sin(t * 15) * 1.6; o.L = key(t, [[0, [-49, 50, 0]], [.25, [-55, 48, -10]], [.65, [-24, 57, -27]], [1.05, [-24, 57, -27]], [1.4, [-54, 48, -8]], [2, [-9, 30, 44]], [9.5, [-9, 30, 44]], [10.05, [-54, 48, -8]], [10.4, [-24, 57, -27]], [10.75, [-24, 57, -27]], [11.1, [-55, 48, -10]], [11.5, [-49, 50, 0]]]); o.L = [o.L[0], o.L[1] + wiggle, o.L[2]];
-      o.R = key(t, [[1.6, [49, 50, 0]], [2.2, [19, 24, 50]], [9.3, [19, 24, 50]], [9.9, [49, 50, 0]]]); o.R = [o.R[0] - side * w, o.R[1] + tap * 5 * w, o.R[2]]; o.eL = [-1, .6, -.2 - dig * .6]; o.eR = [1, .6, -.2]; return o;
+      const T = 11.4, o = rest(), r = min(t, T - t), w = key(r, [[1.4, 0], [2.1, 1]]), dig = key(r, [[.1, 0], [.6, 1], [1.1, 1], [1.7, 0]]), type = typing(t) ? 1 : 0, tap = type * max(0, sin(t * 17)), odd = Math.floor(t * 17 / TAU) % 2, think = key(t, [[5.4, 0], [5.7, 1], [6.3, 1], [6.6, 0]]);
+      o.phone = r > .85 ? 1 : 0; o.nod = w * (15 - think * 22) + dig * 3; o.pitch = w * 3; o.hy = 1 + w; o.hx = w * 4 + dig * 5; o.tilt = w * 3 + think * 6 - dig * 5; o.tw = dig * 13; o.lean = -dig * 3; o.turn = -dig * 16; o.rf = [18 + w * 3, 0, w * 3];
+      const wiggle = dig * sin(t * 15) * 1.6, press = (m, on) => [m * -5 * on, -7 * on, -2 * on], l = press(-1, odd ? tap : 0);
+      o.L = add(key(r, [[0, [-49, 50, 0]], [.25, [-55, 48, -10]], [.65, [-24, 57, -27]], [1.05, [-24, 57, -27]], [1.4, [-56, 48, -8]], [1.7, [-52, 38, 28]], [2.1, [-17, 31, 47]]]), l); o.L[1] += wiggle;
+      o.R = add(key(r, [[1.6, [49, 50, 0]], [1.95, [46, 36, 38]], [2.3, [17, 31, 47]]]), press(1, odd ? 0 : tap)); o.eL = [-1, .6, -.2 - dig * .6]; o.eR = [1, .6, -.2];
+      const f = key(r, [[1.55, 0], [2.1, 1]]); if (o.phone) o.props = [['i-cell', 'L', [17 * f - l[0], -8 + 7 * f + l[1], 3 * f - l[2]], [f * -20, 90 - f * 90, 0], 1]]; return o;
     }],
     // Pushed: thrown back with waving arms, two quick steps to stay up, and forward again to the old place.
     stumble: [2.1, t => {
@@ -488,7 +490,6 @@ const Rig = (() => {
     }
     const y0 = cos(p.tw * DEG), y1 = sin(p.tw * DEG), a0 = a2 * DEG, chest = v => { const x = v[0] * y0 + v[2] * y1, z = v[2] * y0 - v[0] * y1; return [x * cos(a0) - v[1] * sin(a0), x * sin(a0) + v[1] * cos(a0), z]; }, pat = () => back(W, [st.pet[0] - 100 + (p.rub || 0), st.pet[1] + p.dab, 16]);
     for (const [n, m] of [['L', -1], ['R', 1]]) { const a = add(add(K, rs, m * 28), d2, 2); let g = p.abs ? p[n] : p.goal && n === st.near ? mix(add(K, chest(p[n])), pat(), p.goal) : add(K, chest(p[n])); const gap = 34 - hypot(...add(g, a, -1)); if (!p.abs && !p.fold && gap > 0) g = add(add(g, rs, m * gap), fs, gap * .5); const [j, e] = limb(a, g, UP * p.reach, LOW * p.reach, chest(p['e' + n]), 1), li = { a, j, e }; if (!p.abs) clear(J, li); const T = unit(add(li.j, a, -1)); let s = add(rs, T, -dot(rs, T)); if (hypot(...s) < .45) s = add(d2.map(v => v * -m), T, m * dot(d2, T)); J.arms[n] = { ...li, s: unit(s), f: !!p['f' + n] }; }
-    if (p.phone > .02) { const h = add(K, chest(add(p.L, [11, -13, 6]))); J.phoneAt = mat(rs, unit(add(d2, fs, .25)), unit(add(fs, d2, -.25)), h); }
     // What is held stays upright and turns only a little with the body, so that it can always be read.
     for (const n of ['L', 'R']) { const h = st.held?.[n], z = st.grasp ?? 1; if (h && z > .05) (J.held ||= []).push({ parts: h, at: Model.inside(W, mul(mul(Model.move(...at(W, J.arms[n].e)), Model.spinY(sin(turned * DEG) * 24)), mul(Model.size(z, z, z), Model.move(0, -100, 8)))) }); }
     // The things of an idle or a victory animation, see js/idles.js.
@@ -496,7 +497,7 @@ const Rig = (() => {
       const parts = prop(n); if (!parts) continue; const A = J.arms, [x, y, d] = place === 'B' ? [0, floorY, 0] : place === 'M' ? add(A.L.e, add(A.R.e, A.L.e, -1), .5) : place === 'H' ? D : A[place].e, sz = Array.isArray(z) ? z : [z, z, z];
       (J.props ||= []).push({ parts, a, at: mul(Model.move(x + q[0], y - q[1], d + q[2]), mul(mul(Model.spinZ(r[2]), mul(Model.spinX(r[0]), Model.spinY(r[1]))), mul(Model.size(...sz), Model.move(0, -100, 0)))) });
     }
-    J.shut = p.shut; J.open = p.open; J.dizzy = p.dizzy; J.phone = p.phone; J.fire = (st.fire || 0) * p.burn; const c = at(W, [H[0], HIP, H[2]]); J.shadow = [c[0], 52 * p.sh * max(.55, 1 + min(0, p.y) / 140)]; return J;
+    J.shut = p.shut; J.open = p.open; J.dizzy = p.dizzy; J.fire = (st.fire || 0) * p.burn; const c = at(W, [H[0], HIP, H[2]]); J.shadow = [c[0], 52 * p.sh * max(.55, 1 + min(0, p.y) / 140)]; return J;
   }
   // Closed eyes and a wide open mouth, for a yawn.
   function face(st, shut, open) {
@@ -548,7 +549,7 @@ const Rig = (() => {
   const things = {}, built = new Map();
   // A thing from js/things.js by name, as soon as it is ready.
   function prop(n) { if (!built.has(n)) { built.set(n, null); Things.get(n, 'R').then(a => built.set(n, a)); } return built.get(n); }
-  function pose(st, p) { if (!st.fig) return apply(st, p); if (!things.asked) { things.asked = true; Model.starArt().then(a => things.star = a); Model.phoneArt().then(a => things.phone = a); } st.J = joints(st, p); if (!st.stage) Model.show(st, st.J); }
+  function pose(st, p) { if (!st.fig) return apply(st, p); if (!things.asked) { things.asked = true; Model.starArt().then(a => things.star = a); } st.J = joints(st, p); if (!st.stage) Model.show(st, st.J); }
   function begin(st, k) { const now = performance.now(); st.from = (st.doing || st.from) && st.last ? { p: st.last, at: now } : null; st.doing = { k, at: now }; }
   // Bends down as far as the pet needs: only a little for a big one, and not at all for a bird on the shoulder.
   function crouch(st, p) {

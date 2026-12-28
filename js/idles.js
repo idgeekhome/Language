@@ -39,6 +39,8 @@ const Idles = (() => {
     apple0: apple(0), apple1: apple(1), apple2: apple(2), apple3: apple(3), apple4: apple(4),
     taco0: taco(0), taco1: taco(1), taco2: taco(2), taco3: taco(3), crumb: k => k.ball(0, 0, 0, 1.9, '#f0b04a', 1, 1, 6),
     burrito0: burrito(0), burrito1: burrito(1), burrito2: burrito(2), burrito3: burrito(3),
+    // The phone to type on: the messages are on the side of its owner.
+    cell: k => { k.box(0, -14, 0, 24, 44, 4.5, '#3d4d73', 2).box(0, -11, -2.6, 20, 38, .8, '#eaf6ff', 1).box(-5, 17, 2.4, 9, 9, 2, '#23304a', 1).ball(-5, 21.5, 4, 2.6, '#8fd0ff', 1, .5, 10); for (const [x, h, w, c] of [[-3, 18, 11, '#1c9cea'], [3, 11, 11, '#35b84b'], [-2, 4, 13, '#1c9cea'], [0, -9, 17, '#c3ccd6']]) k.box(x, h, -3.1, w, c === '#c3ccd6' ? 9 : 5, .8, c, .4); },
     selfie: k => k.box(0, -14, 0, 24, 44, 4.5, DARK, 2).box(0, -11, -2.6, 20, 38, .8, '#8fe0ff', 1).box(-5, 17, 2.4, 9, 9, 2, '#454e6b', 1).ball(-5, 21.5, 4, 2.6, '#8fd0ff', 1, .5, 10),
     flash: k => k.ball(0, 0, 0, 16, '#ffffff', 1, 1, 14),
     // The folding chair in three pieces that turn around the same axle: the back with the front legs, the back legs and the seat.
