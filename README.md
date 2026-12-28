@@ -10,7 +10,7 @@ The live site is GitHub Pages, served from the root of `main`. The app installs 
 | `js/live.js` | what admins changed for everyone (shop, passes, quiz, text), who is an admin, and bans |
 | `js/admin.js`, `css/admin.css` | the Admin tab and admin mode |
 | `js/levels.js` | what admins changed or added in levels, laid on top of the words, sentences and conversations of the app |
-| `js/npcs.js` | the people players talk to in levels: ten to start with and Justin, Cali and Dawson, with their looks, voices and animations, and what admins changed about them |
+| `js/npcs.js` | the people players talk to in levels: ten to start with and Justin, Fred the alien and Dawson, with their looks, voices and animations, and what admins changed about them |
 | `js/creator.js` | the Level creator tab, with the NPC editor |
 | `js/translate.js` | translating level text into every language with Google Gemini, with the admin's own free key, which stays on the device |
 | `js/players.js` | changing one player as an admin, locks, and the account all admins share |

@@ -4,7 +4,9 @@
 const Npcs = {
   MAX: 10, only: null, last: '',
   // Achievements count who was met by these names (see ACH in js/items.js), so the special ones can't be renamed or removed.
-  SPECIAL: ['Justin', 'Cali', 'Dawson'],
+  SPECIAL: ['Justin', 'Fred', 'Dawson'],
+  // Fred the alien took the place of Cali. Players' saves still say Cali, so everyone who met Cali keeps the achievement.
+  key: name => name === 'Fred' ? 'Cali' : name,
   BASE: (() => {
     const e = k => `emote:${k}:plain:ffd23f:ff5a1f`, o = (g, name, v, emote, idles, av) => ({ g, name, v, av: { look: '', glasses: '', hat: '', extra: '', back: '', neck: '', ...av, emote: e(emote), idles } });
     return {
@@ -19,7 +21,7 @@ const Npcs = {
       f4: o('f', 'Yuki', 'f', 'disco', ['bubbles', 'selfie', 'phone', 'yawn'], { skin: 0, face: 6, hair: 9, hairC: 12, shirt: 'shirt:polo:plain:8fc9ff:ffffff', pants: 'pants:shorts:plain:22304a:ffffff', shoes: 'shoes:sneaker:plain:ffffff:1c9cea', glasses: 'glasses:round:plain:e0529c:ffe3f0' }),
       f5: o('f', 'Nina', 'f', 'twist', ['chair', 'burrito', 'phone', 'itchHead'], { skin: 2, face: 0, hair: 6, hairC: 5, shirt: 'shirt:tee:flower:ff8a3c:ffffff', pants: 'pants:baggy:plain:2f5fa8:ffffff', shoes: 'shoes:sandal:plain:2b3147:ffffff', hat: 'hat:bucket:plain:ffcf3a:ff8a3c' }),
       Justin: o('s', 'Justin', 'm', 'cheer', ['phone', 'yawn', 'soda', 'selfie'], { skin: 1, face: 1, hair: 1, hairC: 1, shirt: 'shirt:hoodie:bolt:1c9cea:ffd21f', pants: 'pants:long:plain:2b3147:ffffff', shoes: 'shoes:sneaker:plain:ffffff:e02d3c', hat: 'hat:cap:talk:e02d3c:ffffff' }),
-      Cali: o('s', 'Cali', 'f', 'disco', ['selfie', 'phone', 'apple', 'yawn'], { skin: 3, face: 3, hair: 4, hairC: 3, shirt: 'shirt:tee:heart:ffd23f:f06bb0', pants: 'pants:shorts:plain:2f9fd8:ffffff', shoes: 'shoes:sandal:plain:f06bb0:ffffff', hat: 'hat:flower:plain:ff7a3d:ffd23f', glasses: 'glasses:heart:plain:f06bb0:ffd6ea' }),
+      Fred: o('s', 'Fred', 'm', 'disco', ['selfie', 'phone', 'juggle', 'yawn'], { skin: 1, face: 0, hair: 0, hairC: 0, look: 'look:alien:plain:ffffff:000000', shirt: 'shirt:hoodie:greenie:3a2f8a:8ee07a', pants: 'pants:cargo:saucer:241d5c:b8a8ff', shoes: 'shoes:high:saucer:8ee07a:3a2f8a', hat: 'hat:antenna:plain:8ee07a:ffd23f' }),
       Dawson: o('s', 'Dawson', 'm', 'clap', ['chair', 'phone', 'taco', 'yawn'], { skin: 5, face: 2, hair: 3, hairC: 0, shirt: 'shirt:jacket:plain:2fb457:ffffff', pants: 'pants:baggy:camo:8a7a4a:5a5230', shoes: 'shoes:boot:plain:8a5a34:2b3147', glasses: 'glasses:round:plain:2b3147:bfe6ff', neck: 'extra:chain:star:f7c21f:f7c21f' }),
     };
   })(),
