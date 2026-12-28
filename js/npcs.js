@@ -4,9 +4,9 @@
 const Npcs = {
   MAX: 10, only: null, last: '',
   // Achievements count who was met by these names (see ACH in js/items.js), so the special ones can't be renamed or removed.
-  SPECIAL: ['Justin', 'Fred', 'Dawson'],
-  // Fred the alien took the place of Cali. Players' saves still say Cali, so everyone who met Cali keeps the achievement.
-  key: name => name === 'Fred' ? 'Cali' : name,
+  SPECIAL: ['Andrewoid', 'Fred', 'Dawson'],
+  // Andrewoid (the robot player from js/bots.js) and Fred the alien took the places of Justin and Cali. Players' saves still use the old names, so everyone who met those two keeps the achievements.
+  key: name => ({ Andrewoid: 'Justin', Fred: 'Cali' })[name] || name,
   BASE: (() => {
     const e = k => `emote:${k}:plain:ffd23f:ff5a1f`, o = (g, name, v, emote, idles, av) => ({ g, name, v, av: { look: '', glasses: '', hat: '', extra: '', back: '', neck: '', ...av, emote: e(emote), idles } });
     return {
@@ -20,7 +20,7 @@ const Npcs = {
       f3: o('f', 'Aisha', 'f', 'clap', ['book', 'phone', 'apple', 'chair'], { skin: 6, face: 3, hair: 8, hairC: 12, shirt: 'shirt:hoodie:plain:1fa8a0:ffffff', pants: 'pants:long:plain:4a3b6b:ffffff', shoes: 'shoes:high:plain:ffcf3a:2b3147' }),
       f4: o('f', 'Yuki', 'f', 'disco', ['bubbles', 'selfie', 'phone', 'yawn'], { skin: 0, face: 6, hair: 9, hairC: 12, shirt: 'shirt:polo:plain:8fc9ff:ffffff', pants: 'pants:shorts:plain:22304a:ffffff', shoes: 'shoes:sneaker:plain:ffffff:1c9cea', glasses: 'glasses:round:plain:e0529c:ffe3f0' }),
       f5: o('f', 'Nina', 'f', 'twist', ['chair', 'burrito', 'phone', 'itchHead'], { skin: 2, face: 0, hair: 6, hairC: 5, shirt: 'shirt:tee:flower:ff8a3c:ffffff', pants: 'pants:baggy:plain:2f5fa8:ffffff', shoes: 'shoes:sandal:plain:2b3147:ffffff', hat: 'hat:bucket:plain:ffcf3a:ff8a3c' }),
-      Justin: o('s', 'Justin', 'm', 'cheer', ['phone', 'yawn', 'soda', 'selfie'], { skin: 1, face: 1, hair: 1, hairC: 1, shirt: 'shirt:hoodie:bolt:1c9cea:ffd21f', pants: 'pants:long:plain:2b3147:ffffff', shoes: 'shoes:sneaker:plain:ffffff:e02d3c', hat: 'hat:cap:talk:e02d3c:ffffff' }),
+      Andrewoid: o('s', 'Andrewoid', 'm', 'moonwalk', ['phone', 'yawn', 'soda', 'selfie'], { skin: 0, face: 0, hair: 0, hairC: 0, look: 'look:robot:plain:ffffff:000000', shirt: 'shirt:armor:comet:2a2f7a:e9eef8', pants: 'pants:cargo:battery:dfe6f2:5a6a8a', shoes: 'shoes:rocket:orbit:ff7a3d:2a2f7a', hat: 'hat:p-space-planet:plain:1a1f5c:7a3df0', extra: 'extra:p-space-rover-p:plain:1a1f5c:7a3df0', back: 'extra:p-space-satellite-b:plain:1a1f5c:7a3df0' }),
       Fred: o('s', 'Fred', 'm', 'disco', ['selfie', 'phone', 'juggle', 'yawn'], { skin: 1, face: 0, hair: 0, hairC: 0, look: 'look:alien:plain:ffffff:000000', shirt: 'shirt:hoodie:greenie:3a2f8a:8ee07a', pants: 'pants:cargo:saucer:241d5c:b8a8ff', shoes: 'shoes:high:saucer:8ee07a:3a2f8a', hat: 'hat:antenna:plain:8ee07a:ffd23f' }),
       Dawson: o('s', 'Dawson', 'm', 'clap', ['chair', 'phone', 'taco', 'yawn'], { skin: 5, face: 2, hair: 3, hairC: 0, shirt: 'shirt:jacket:plain:2fb457:ffffff', pants: 'pants:baggy:camo:8a7a4a:5a5230', shoes: 'shoes:boot:plain:8a5a34:2b3147', glasses: 'glasses:round:plain:2b3147:bfe6ff', neck: 'extra:chain:star:f7c21f:f7c21f' }),
     };
