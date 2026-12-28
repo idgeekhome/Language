@@ -125,6 +125,8 @@ lcPlace lcThey lcYou lcWrong lcAuto lcMine lcTheirs lcMore lcDel lcDelT lcHold l
 const UI_TR = 'lcTr trQ trEmpty trAll trBusy trOk trPart trSrc trKey trNew trPaste trBad trMax trEdit trEditT'.split(' ');
 // The characters of levels, see js/npcs.js.
 const UI_NPC = 'npcTab npcMale npcFem npcSpec npcSpecT npcName npcVoice npcLook npcNote npcFull npcLast'.split(' ');
+// Added with searching and sorting cosmetics, see js/find.js.
+const UI_30 = 'cosFind c84 sDef'.split(' ');
 // Added with the slang conversations.
 const UI_CV = 'convo convoSay convoSend convo2 convo1 convo0 quizMix c80 c81'.split(' ');
 // Added with the second round of animations and cosmetics. The names in the middle are items.
@@ -171,6 +173,7 @@ function LR(code, u) { u = u.split('|'); UI_26.forEach((x, i) => DATA[code].ui[x
 function LS(code, u) { u = u.split('|'); UI_27.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LFX(code, u) { u = u.split('|'); UI_FX.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LC(code, u) { u = u.split('|'); UI_LC.forEach((x, i) => DATA[code].ui[x] = u[i]); }
+function LSF(code, u) { u = u.split('|'); UI_30.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LNPC(code, u) { u = u.split('|'); UI_NPC.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 function LZ(code, u) { u = u.split('|'); UI_TR.forEach((x, i) => DATA[code].ui[x] = u[i]); }
 // Slang conversations (js/convo.js), in the order of CONVOS. Every line is a turn: the question, then a good, a so-so and a bad reply, then what the other one

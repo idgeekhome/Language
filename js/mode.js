@@ -85,18 +85,19 @@ const Mode = {
   tierName: k => t(k === 'owned' ? 'owned' : k === 'legendary' ? 'tierLegendary' : RNAME[k]),
   // Draws the first two steps. The pass itself is the same page as in Classic, so then this says false.
   passes(b) {
-    if (this.pass && Live.off(this.pass) && !Admin.on) this.pass = null; if (!this.go || this.pass && PASS[this.pass]) return false; if (this.shelf && !inTier(this.shelf).length) this.shelf = null;
+    if (this.pass && Live.off(this.pass) && !Admin.on) this.pass = null; if (!this.go || this.pass && PASS[this.pass]) return false; const q = Find.text('rewards'); if (this.shelf && !inTier(this.shelf).length) this.shelf = null;
     const ends = Object.fromEntries(limitedNow().map(x => [x.p.id, x.end])), look = p => `style="--p1:#${p.bg[0]};--p2:#${p.bg[1]}"`, news = p => S.passes[p.id] && claimable(p.id).length;
-    if (!this.shelf) {
+    if (!this.shelf && !q) {
       b.innerHTML = `<div class="shelf">${['owned', 'basic', 'cool', 'awesome', 'legendary', 'limited'].map(k => [k, inTier(k)]).filter(([k, l]) => l.length).map(([k, l], i) => `<button class="t-${k}" data-shelf="${k}" style="--i:${i}"><b>${esc(this.tierName(k))}</b><span class="many">${ICON.rewards}${l.length}</span><span class="fan">${l.slice(0, 3).map(p => `<i ${look(p)}>${itemArt(passFace(p))}</i>`).join('')}</span>${k === 'owned' && passClaims() ? '<i class="new"></i>' : ''}</button>`).join('')}</div>`;
       $$('[data-shelf]', b).forEach(x => x.onclick = () => { this.shelf = passTab = x.dataset.shelf; this.turn('whoosh'); }); return true;
     }
-    b.innerHTML = `${this.shelf === 'limited' ? `<p class="sub limnote">${esc(t('limNote'))}</p>` : ''}<div class="pgrid">${inTier(this.shelf).map((p, i) => { const o = S.passes[p.id]; return `<button class="pcard ${Live.off(p.id) ? 'adoff' : ''}" data-pass="${p.id}" ${look(p).slice(0, -1)};--i:${i}">${ends[p.id] ? `<em class="ends">${ICON.gTime}<span data-left="${ends[p.id]}">${esc(left(ends[p.id] - Date.now()))}</span></em>` : ''}${itemArt(passFace(p))}<b>${esc(passName(p))}</b><span>${p.id === passNow() ? ICON.tick + esc(t('active')) : o ? `${passLevel(p.id)}/${p.n}` : ICON.coin + p.cost}</span>${news(p) ? '<i class="new"></i>' : ''}</button>`; }).join('')}</div>`;
-    $$('[data-pass]', b).forEach(x => x.onclick = () => { this.pass = passView = x.dataset.pass; this.turn('whoosh'); }); return true;
+    const l = passSort(q ? foundPasses(q) : inTier(this.shelf)); if (!l.length) { b.innerHTML = Find.none(); return true; }
+    b.innerHTML = `${this.shelf === 'limited' && !q ? `<p class="sub limnote">${esc(t('limNote'))}</p>` : ''}<div class="pgrid">${l.map((p, i) => { const o = S.passes[p.id]; return `<button class="pcard ${Live.off(p.id) ? 'adoff' : ''}" data-pass="${p.id}" ${look(p).slice(0, -1)};--i:${i}">${ends[p.id] ? `<em class="ends">${ICON.gTime}<span data-left="${ends[p.id]}">${esc(left(ends[p.id] - Date.now()))}</span></em>` : ''}${itemArt(passFace(p))}<b>${esc(passName(p))}</b><span>${p.id === passNow() ? ICON.tick + esc(t('active')) : o ? `${passLevel(p.id)}/${p.n}` : ICON.coin + p.cost}</span>${news(p) ? '<i class="new"></i>' : ''}</button>`; }).join('')}</div>`;
+    $$('[data-pass]', b).forEach(x => x.onclick = () => { this.pass = passView = x.dataset.pass; this.shelf ||= passTab = S.passes[this.pass] ? 'owned' : PASS[this.pass].tier; this.turn('whoosh'); }); return true;
   },
   turn(snd) { Sound.play(snd); open('rewards'); Place.at(0); },
   // One step back, or all the way to the catalogues.
-  up(all) { if (all || !this.pass) this.shelf = null; this.pass = null; this.turn('whoosh'); },
+  up(all) { if (all || !this.pass) { this.shelf = null; Find.q.rewards = ''; } this.pass = null; this.turn('whoosh'); },
   // The two choices in Settings.
   card() {
     const now = this.go ? 'go' : 'classic', pic = go => `<svg viewBox="0 0 40 64" aria-hidden="true"><rect x="2" y="2" width="36" height="60" rx="7" fill="var(--bg)" stroke="var(--selb)" stroke-width="3"/>${go ? '<path d="M6 7H34V13H6Z" fill="var(--selb)"/><rect x="7" y="35" width="26" height="7" rx="3" fill="var(--go)"/><path d="M4 48H36V56Q36 60 32 60H8Q4 60 4 56Z" fill="var(--selb)"/>' : '<path d="M8 4V12M16 4V12" stroke="#8a5a34" stroke-width="1.500"/><rect x="6" y="11" width="12" height="7" rx="1.500" fill="#c98a4b"/><rect x="21" y="11" width="13" height="7" rx="1.500" fill="#c98a4b"/><rect x="8" y="49" width="24" height="7" rx="3.500" fill="var(--selb)"/>'}</svg>`;
