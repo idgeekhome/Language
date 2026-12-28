@@ -317,6 +317,8 @@ const Rig = (() => {
       o.R = mix(mix([49, 50, 2], [60, -88, 8], go), [66 + 6 * sin(t * 17), -6 + 18 * cos(t * 17), 16], back); o.L = mix(mix([-49, 50, 2], [-36, 44, 12], go), [-66 - 6 * sin(t * 17), -6 - 18 * cos(t * 17), 16], back); o.eL = [-1, .2, -.3]; o.eR = [1, .4, 0]; o.reach = 1 + go * .5; o.lf = [-15 - back * 6, go * 5 + max(0, wob) * 14, -go * 10]; o.rf = [15 + back * 6, go * 15 + max(0, -wob) * 14, -go * 16]; o.la = -go * 20; o.ra = go * 20; o.tilt = -wob * 9; return o;
     }],
     joy: [1.15, t => EM.cheer(t)],
+    // Two small nods with a smile: how the characters of levels take a good reply. Their victory animation is for the end.
+    yes: [1.3, t => { const o = rest(), w = key(t, [[0, 0], [.2, 1], [1, 1], [1.3, 0]]); o.nod = (1 - Math.cos(t * 11)) * 6 * w; o.hy = 1 + w; o.pitch = 2 * w; return o; }],
     // A shake of the head with open hands.
     no: [1.5, t => { const o = rest(), w = key(t, [[0, 0], [.25, 1], [1.15, 1], [1.5, 0]]); o.turn = sin(t * 13) * 24 * w; o.nod = 7 * w; o.hy = 1 + w * 2; o.pitch = 3 * w; both(o, m => mix([m * 49, 50, 0], [m * 60, 18, 26], w)); o.eL = [-1, .7, 0]; o.eR = [1, .7, 0]; return o; }],
     // Walks into a scene from the side, then turns towards the other one. The place on the floor is st.away, counted down in put().
@@ -537,7 +539,7 @@ const Rig = (() => {
   // Starts one of the small animations of EXTRA. side: which way it goes.
   function act(el, k) { if (!animOn()) return; const st = state(el); begin(st, k); }
   // How a character takes a right or a wrong answer.
-  const react = (el, ok) => act(el, ok ? 'joy' : 'no');
+  const react = (el, ok, big) => act(el, !ok ? 'no' : state(el).npc && !big ? 'yes' : 'joy');
   // Rocket shoes and jetpacks hold their player a little above the ground. For a victory, and to pet an animal, the flames go out and the feet come down.
   const HOVERS = a => /^shoes:rocket/.test(a.shoes) || /^extra:(jet|p-super-boosters)/.test(a.back || '');
   function hover(st, p, t, now, on) {
@@ -586,7 +588,7 @@ const Rig = (() => {
       const all = list(st, el), l = all.filter(k => k !== st.did), k = (l.length ? l : all)[Math.floor(Math.random() * (l.length || all.length))]; if (!k) continue; st.did = k; if (k === 'pet') petPal(el.querySelector('.mypet'), true); else { begin(st, k); st.doing.idle = 1; } if (st.doing) st.doing.free = 1; st.next = now + EXTRA[k][0] * 1000 + 5000 + Math.random() * 5000;
     }
   }
-  // Their victory animation, once a conversation went well. Answers whether they have one.
+  // Their victory animation, once a whole conversation went well. Answers whether they have one.
   function show(el) { const st = state(el), k = st.npc && st.fig && st.look3.emote && cut(st.look3.emote).s; if (!k || !EM[k] || !animOn()) return false; begin(st, 'show'); st.doing.pose = [4, EM[k]]; st.doing.free = 1; return true; }
   setInterval(() => { bored(); lively(); }, 700);
   Model.redo.add(() => { things.asked = false; built.clear(); for (const el of live) { const st = known.get(el); if (st?.fig) { st.fig = Model.dress(st.look3); if (st.hold) grip(st, st.hold); } } }); // the graphics card came back
